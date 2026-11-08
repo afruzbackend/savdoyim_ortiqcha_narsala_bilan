@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}{% if ONLAYN_TOLOV %}To'lov va rekvizitlar{% else %}Rekvizitlar{% endif %}{% endblock %}
+{% block page_title %}{% if ONLAYN_TOLOV %}To'lov va rekvizitlar{% else %}Rekvizitlar{% endif %}{% endblock %}
+{% block page_sub %}{% if ONLAYN_TOLOV %}Do'konlar qarzini havola orqali to'laydi — pul to'g'ridan-to'g'ri sizning hisobingizga, qarz o'zi kamayadi{% else %}Hisob-faktura va elektron hisob-faktura (ESF) uchun ma'lumotlar{% endif %}{% endblock %}
+{% block extra_css %}
+<style>
+.ot-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;}
+.ot-grid > .card, .ot-url{min-width:0;}
+@media(max-width:900px){.ot-grid{grid-template-columns:1fr;}}
+.ot-holat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;}
+.ot-holat.on{background:rgba(var(--accent-rgb),.12);color:var(--accent);}
+.ot-holat.off{background:var(--bg3);color:var(--text3);border:1px solid var(--border);}
+.ot-url{display:flex;gap:6px;align-items:center;margin-top:6px;}
+.ot-url code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px;border-radius:8px;
+  background:var(--bg3);border:1px solid var(--border);font-size:12.5px;}
+.ot-izoh{font-size:12.5px;color:var(--text3);line-height:1.6;}
+.ot-tavsiya{margin-left:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;
+  background:rgba(var(--accent-rgb),.12);color:var(--accent);vertical-align:middle;}
+.ot-qoshimcha{margin-top:16px;}
+.ot-qoshimcha > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;
+  border-radius:12px;border:1px dashed var(--border2, var(--border));font-size:13.5px;font-weight:700;color:var(--text2);}
+.ot-qoshimcha > summary::-webkit-details-marker{display:none;}
+.ot-qoshimcha > summary span{font-weight:500;color:var(--text3);font-size:12.5px;}
+.ot-qoshimcha > summary::after{content:"\f078";font-family:"Font Awesome 6 Free";font-weight:900;margin-left:auto;font-size:11px;
+  transition:transform .2s ease;}
+.ot-qoshimcha[open] > summary::after{transform:rotate(180deg);}
+.ot-qoshimcha[open] > summary{margin-bottom:12px;}
+.ot-uz{margin-top:12px;color:var(--danger);border-color:rgba(239,68,68,.35);}
+.ot-usul{display:inline-block;margin:2px 4px 0 0;padding:2px 9px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);font-size:12px;font-weight:600;}
+.ot-ogoh{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.5;color:var(--warn);
+  background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.3);}
+</style>
+{% endblock %}
+{% block content %}
+{% if ONLAYN_TOLOV %}{% if s.tezcheck_yoqilgan %}{% include 'partials/tezcheck_yoriqnoma.html' %}{% else %}{% include 'partials/tezcheck_yoriqnoma.html' with ochiq=True %}{% endif %}{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+{% if ONLAYN_TOLOV %}{# 1-bosqichda (pilot) onlayn to'lov o'chiq — .env ONLAYN_TOLOV=True bilan yoqiladi #}
+<div class="card">
+  <div class="card-title" style="justify-content:space-between;">
+    <span><i class="fas fa-bolt"></i> TezCheck — Click, Payme, Uzum, Uzcard/Humo bitta ulanishda <span class="ot-tavsiya">Tavsiya</span></span>
+    <span class="ot-holat {% if s.tezcheck_yoqilgan %}on{% else %}off{% endif %}">{% if s.tezcheck_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
+  </div>
+  <div class="ot-izoh" style="margin-bottom:10px;">Do'kon "Onlayn to'lash"ni bosadi — TezCheck sahifasida o'ziga qulay tizimni tanlab to'laydi,
+    pul sizning TezCheck kassangizga tushadi, qarz o'zi kamayadi.</div>
+  <div class="ot-grid" style="gap:10px;">
+    <div class="form-group"><label class="form-label" for="tcKalit">API kaliti</label>
+      <input id="tcKalit" name="tezcheck_api_kalit" type="password" class="form-control" maxlength="200" autocomplete="off"
+             placeholder="{% if s.tezcheck_api_kalit %}Saqlangan {{ s.tezcheck_api_kalit|maska }} — o'zgartirish uchun yangisini yozing{% else %}Kassa API kaliti (aps_...){% endif %}"></div>
+    <div class="form-group"><label class="form-label" for="tcKassa">Kassa kodi</label>
+      <input id="tcKassa" name="tezcheck_kassa_kodi" type="password" class="form-control" maxlength="64" autocomplete="off"
+             placeholder="{% if s.tezcheck_kassa_kodi %}Saqlangan {{ s.tezcheck_kassa_kodi|maska }} — o'zgartirish uchun yangisini yozing{% else %}cdk_...{% endif %}"></div>
+  </div>
+  <div class="form-group"><label class="form-label" for="tcSir">Webhook siri (signing secret)</label>
+    <input id="tcSir" name="tezcheck_webhook_sir" type="password" class="form-control" maxlength="200" autocomplete="off"
+           placeholder="{% if s.tezcheck_webhook_sir %}Saqlangan {{ s.tezcheck_webhook_sir|maska }} — o'zgartirish uchun yangisini yozing{% else %}wbs_... (endpoint qo'shilganda bir marta ko'rsatiladi){% endif %}"></div>
+  <div class="ot-izoh">TezCheck kabinetida webhook endpoint qo'shing (HTTPS bo'lishi shart), hodisalar — hammasi:</div>
+  <div class="ot-url"><code>{{ tezcheck_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ tezcheck_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:12px 0 4px;">
+    <input type="checkbox" name="tezcheck_sinov" {% if s.tezcheck_sinov %}checked{% endif %}>
+    Sinov to'lovlarini ham qabul qilish (faqat tekshirish uchun — sinov to'lovi ham qarzni kamaytiradi)</label>
+  {% if s.tezcheck_usullar %}
+  <div class="ot-izoh" style="margin-top:6px;">Kassadagi to'lov usullari (do'konga shular ko'rinadi):
+    {% for u in s.tezcheck_usullar %}<span class="ot-usul">{{ u.name }}</span>{% endfor %}</div>
+  {% endif %}
+  {% if s.tezcheck_api_kalit and s.tezcheck_kassa_kodi and not s.tezcheck_webhook_sir %}
+  <div class="ot-ogoh"><i class="fas fa-circle-info"></i> Webhook siri yo'q: to'lov do'kon sahifaga qaytganda tekshirib yoziladi.
+    Webhook qo'shsangiz (sayt HTTPS domenda bo'lganda) — to'lov darhol yoziladi.</div>
+  {% endif %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+  {% if s.tezcheck_api_kalit and s.tezcheck_kassa_kodi %}
+  <button type="submit" form="tcTekshirForma" class="btn btn-outline btn-sm">
+    <i class="fas fa-plug-circle-check"></i> Ulanishni tekshirish</button>
+  {% endif %}
+  {% if s.tezcheck_api_kalit or s.tezcheck_kassa_kodi or s.tezcheck_webhook_sir %}<button type="submit" form="uzTezCheck" class="btn btn-outline btn-sm ot-uz" style="margin-top:0;"><i class="fas fa-link-slash"></i> Uzish</button>{% endif %}
+  </div>
+</div>
+<details class="ot-qoshimcha"{% if s.payme_yoqilgan or s.click_yoqilgan %} open{% endif %}>
+  <summary><i class="fas fa-plug"></i> Payme yoki Click'ni TezCheck'siz, to'g'ridan-to'g'ri ulash <span>(ixtiyoriy — TezCheck ulangan bo'lsa kerak emas)</span></summary>
+<div class="ot-grid">
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span><i class="fas fa-wallet"></i> Payme</span>
+      <span class="ot-holat {% if s.payme_yoqilgan %}on{% else %}off{% endif %}">{% if s.payme_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
+    </div>
+    <div class="form-group"><label class="form-label" for="pmId">Kassa ID (merchant id)</label>
+      <input id="pmId" name="payme_merchant_id" type="password" class="form-control" maxlength="64" autocomplete="off"
+             placeholder="{% if s.payme_merchant_id %}Saqlangan {{ s.payme_merchant_id|maska }} — o'zgartirish uchun yangisini yozing{% else %}Payme Business kabinetidagi kassa ID{% endif %}"></div>
+    <div class="form-group"><label class="form-label" for="pmKey">Kalit (KEY)</label>
+      <input id="pmKey" name="payme_kalit" type="password" class="form-control" maxlength="128" autocomplete="off"
+             placeholder="{% if s.payme_kalit %}Saqlangan {{ s.payme_kalit|maska }} — o'zgartirish uchun yangisini yozing{% else %}Payme Business kabinetidagi kalit{% endif %}"></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px;">
+      <input type="checkbox" name="payme_test" {% if s.payme_test %}checked{% endif %}> Test rejimi (checkout.test.paycom.uz)</label>
+    <div class="ot-izoh">Payme Business kabinetida kassa sozlamalariga yozing:</div>
+    <div class="ot-izoh" style="margin-top:6px;">Endpoint:</div>
+    <div class="ot-url"><code>{{ payme_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ payme_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div>
+    <div class="ot-izoh" style="margin-top:6px;">Hisob (account) maydoni: <b style="color:var(--text);">{{ hisob_maydoni }}</b></div>
+    {% if s.payme_merchant_id or s.payme_kalit %}<button type="submit" form="uzPayme" class="btn btn-outline btn-sm ot-uz"><i class="fas fa-link-slash"></i> Uzish</button>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;">
+      <span><i class="fas fa-credit-card"></i> Click</span>
+      <span class="ot-holat {% if s.click_yoqilgan %}on{% else %}off{% endif %}">{% if s.click_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group"><label class="form-label" for="clS">service_id</label>
+        <input id="clS" name="click_service_id" type="password" class="form-control" maxlength="32" inputmode="numeric" autocomplete="off"
+               placeholder="{% if s.click_service_id %}Saqlangan {{ s.click_service_id|maska }}{% else %}Click kabinetidan{% endif %}"></div>
+      <div class="form-group"><label class="form-label" for="clM">merchant_id</label>
+        <input id="clM" name="click_merchant_id" type="password" class="form-control" maxlength="32" inputmode="numeric" autocomplete="off"
+               placeholder="{% if s.click_merchant_id %}Saqlangan {{ s.click_merchant_id|maska }}{% else %}Click kabinetidan{% endif %}"></div>
+    </div>
+    <div class="form-group"><label class="form-label" for="clK">SECRET_KEY</label>
+      <input id="clK" name="click_secret" type="password" class="form-control" maxlength="128" autocomplete="off"
+             placeholder="{% if s.click_secret %}Saqlangan {{ s.click_secret|maska }} — o'zgartirish uchun yangisini yozing{% else %}Click kabinetidagi maxfiy kalit{% endif %}"></div>
+    <div class="ot-izoh">Click kabinetida yozing — Prepare URL:</div>
+    <div class="ot-url"><code>{{ click_prepare_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ click_prepare_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div>
+    <div class="ot-izoh" style="margin-top:6px;">Complete URL:</div>
+    <div class="ot-url"><code>{{ click_complete_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ click_complete_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div>
+    {% if s.click_service_id or s.click_merchant_id or s.click_secret %}<button type="submit" form="uzClick" class="btn btn-outline btn-sm ot-uz"><i class="fas fa-link-slash"></i> Uzish</button>{% endif %}
+  </div>
+</div>
+</details>
+{% endif %}
+<div class="card"{% if ONLAYN_TOLOV %} style="margin-top:16px;"{% endif %}>
+  <div class="card-title"><i class="fas fa-file-invoice"></i> Hisob-faktura rekvizitlari</div>
+  <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;">
+    <div class="form-group"><label class="form-label" for="rqNom">Yuridik nom (MCHJ)</label>
+      <input id="rqNom" name="mchj_nomi" class="form-control" value="{{ profil.mchj_nomi }}" maxlength="200" placeholder="{{ profil.kompaniya_nomi }}"></div>
+    <div class="form-group"><label class="form-label" for="rqInn">STIR (INN)</label>
+      <input id="rqInn" name="soliq_raqami" class="form-control" value="{{ profil.soliq_raqami }}" maxlength="20" inputmode="numeric" placeholder="9 raqam"></div>
+    <div class="form-group"><label class="form-label" for="rqQqs">QQS stavkasi, %</label>
+      <input id="rqQqs" name="qqs_stavka" type="number" min="0" max="50" step="0.01" class="form-control"
+             value="{% if profil.qqs_stavka %}{{ profil.qqs_stavka|floatformat:'-2' }}{% endif %}" placeholder="0 — QQSsiz"></div>
+  </div>
+  <div class="form-group" style="margin-bottom:0;"><label class="form-label" for="rqMan">Yuridik manzil</label>
+    <input id="rqMan" name="manzil" class="form-control" value="{{ profil.manzil }}" maxlength="500"></div>
+  <div class="ot-izoh" style="margin-top:8px;">Har jo'natmaning hisob-fakturasi (PDF) "Jo'natmalar" ro'yxatida. Narxlar QQS bilan deb hisoblanadi.</div>
+</div>
+<button class="btn btn-primary" style="margin:14px 0 20px;"><i class="fas fa-floppy-disk"></i> Saqlash</button>
+</form>
+{% if ONLAYN_TOLOV %}<form id="tcTekshirForma" method="post" hidden>{% csrf_token %}<input type="hidden" name="amal" value="tezcheck_tekshir"></form>
+{% for kod, nom in uzish_formalar %}<form id="uz{{ nom }}" method="post" hidden data-nom="{{ nom }}" onsubmit="return uzishTasdiq(this)">{% csrf_token %}<input type="hidden" name="amal" value="uzish_{{ kod }}"></form>
+{% endfor %}{% endif %}
+
+{% with e=efaktura %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title" style="justify-content:space-between;">
+    <span><i class="fas fa-file-signature"></i> Elektron hisob-faktura (ESF) tayyorligi</span>
+    <span class="ot-holat {% if e.tayyor %}on{% else %}off{% endif %}">{% if e.tayyor %}<i class="fas fa-circle-check"></i> Tayyor{% else %}To'ldirish kerak{% endif %}</span>
+  </div>
+  <div class="ot-izoh" style="margin-bottom:10px;">Didox / Faktura.uz orqali ESF yuborishda shu ma'lumotlar majburiy. Hozirdan to'ldirib qo'ysangiz,
+    operatorga ulangan kuni hammasi tayyor bo'ladi.</div>
+  <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px;">
+    {% for nom, ok in e.rekvizit %}
+    <li><i class="fas {% if ok %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}" style="color:{% if ok %}var(--accent3){% else %}var(--warn){% endif %};"></i>
+      Sotuvchi: {{ nom }}{% if not ok %} — yuqoridagi rekvizitlarda to'ldiring{% endif %}</li>
+    {% endfor %}
+    <li><i class="fas {% if e.ikpusiz_soni %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" style="color:{% if e.ikpusiz_soni %}var(--warn){% else %}var(--accent3){% endif %};"></i>
+      Katalogda IKPU (MXIK) kodi: {{ e.katalog_soni|add:"0" }} tadan {% if e.ikpusiz_soni %}<b>{{ e.ikpusiz_soni }} tasida yo'q</b>{% else %}hammasida bor{% endif %}
+      {% if e.ikpusiz %}<div style="margin:6px 0 0 22px;display:flex;flex-wrap:wrap;gap:6px;">
+        {% for m in e.ikpusiz %}<a href="{% url 'mahsulot_tahrir' m.id %}" class="hajm-chip" style="text-decoration:none;">{{ m.nomi|truncatechars:32 }}</a>{% endfor %}
+        {% if e.ikpusiz_soni > e.ikpusiz|length %}<span class="ot-izoh" style="align-self:center;">va yana {{ e.ikpusiz_soni|add:"0" }}…</span>{% endif %}
+      </div>
+      <div class="ot-izoh" style="margin:4px 0 0 22px;">Kodni <a href="https://tasnif.soliq.uz" target="_blank" rel="noopener">tasnif.soliq.uz</a> dan topib, tovarni tahrirlashda kiriting.</div>{% endif %}
+    </li>
+    <li><i class="fas {% if e.stirsiz_soni %}fa-circle-exclamation{% else %}fa-circle-check{% endif %}" style="color:{% if e.stirsiz_soni %}var(--warn){% else %}var(--accent3){% endif %};"></i>
+      Xaridor do'konlar STIR'i: {{ e.dokon_soni }} tadan {% if e.stirsiz_soni %}<b>{{ e.stirsiz_soni }} tasida yo'q</b>{% else %}hammasida bor{% endif %}
+      {% if e.stirsiz %}<div class="ot-izoh" style="margin:4px 0 0 22px;">{{ e.stirsiz|join:", " }}{% if e.stirsiz_soni > e.stirsiz|length %} …{% endif %}</div>
+      <form method="post" style="margin:6px 0 0 22px;">{% csrf_token %}<input type="hidden" name="amal" value="stir_eslat">
+        <button class="btn btn-outline btn-sm"><i class="fas fa-bell"></i> Do'konlarga eslatma yuborish</button></form>{% endif %}
+    </li>
+  </ul>
+</div>
+{% endwith %}
+
+{% if ONLAYN_TOLOV %}
+<div class="card">
+  <div class="card-title"><i class="fas fa-list"></i> Oxirgi onlayn to'lovlar</div>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Do'kon</th><th>Usul</th><th>Summa</th><th>Holat</th><th>Sana</th></tr>
+    {% for t in tolovlar %}
+    <tr><td>{{ t.id }}</td><td>{{ t.dokon.dokon_nomi }}</td><td>{{ t.usul_nomi }}</td>
+      <td style="font-weight:700;">{{ t.summa|pul }}</td>
+      <td><span class="status {% if t.holat == 'tolandi' %}status-green{% elif t.holat == 'bekor' %}status-red{% else %}status-blue{% endif %}">{{ t.get_holat_display }}</span></td>
+      <td style="font-size:12px;color:var(--text3);">{{ t.yaratilgan|date:"d.m.Y H:i" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text3);">Hali onlayn to'lov bo'lmagan</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+<script>
+function nusxa(t){ navigator.clipboard.writeText(t).then(() => showToast('Nusxa olindi', 'success')); }
+function uzishTasdiq(f){
+  if (f.dataset.ok) return true;
+  svTasdiq(f.dataset.nom + " ulanishi uziladi va kalitlar bazadan o'chiriladi. Do'konlar bu usulda to'lay olmaydi.",
+           {sarlavha: 'Ulanishni uzish', ha: 'Uzish', yoq: 'Bekor', xavfli: true, ikon: 'fa-link-slash'})
+    .then(ok => { if (ok) { f.dataset.ok = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
+  return false;
+}
+</script>
+{% endblock %}

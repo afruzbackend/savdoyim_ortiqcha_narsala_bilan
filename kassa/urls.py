@@ -1,0 +1,31 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('kassa/', views.kassa_view, name='kassa'),
+    path('kassa/savat/', views.savat_action, name='kassa_savat'),
+    path('kassa/savdo/', views.savdo_qilish, name='savdo_qilish'),
+    path('kassa/skan/', views.kassa_skan, name='kassa_skan'),
+    path('kassa/oflayn-sinx/', views.kassa_oflayn_sinx, name='kassa_oflayn_sinx'),
+    path('kassa/smena/ochish/', views.smena_ochish, name='smena_ochish'),
+    path('kassa/smena/yopish/', views.smena_yopish, name='smena_yopish'),
+    path('kassa/qarzlar/', views.qarz_royxat, name='qarz_royxat'),
+    path('kassa/qaytarish/', views.qaytarish_view, name='qaytarish'),
+    path('kassa/qaytarish/qil/', views.qaytarish_qil, name='qaytarish_qil'),
+    path('kassa/sotuvchilar/', views.sotuvchilar_kpi, name='sotuvchilar_kpi'),
+    path('kassa/qarz/<int:qarz_id>/tolash/', views.qarz_tolash, name='qarz_tolash'),
+    path('kassa/qarzdor/<int:qarzdor_id>/', views.qarzdor_detail, name='qarzdor_detail'),
+    path('kassa/qarzdor/<int:qarzdor_id>/tolash/', views.qarzdor_tolash_view, name='qarzdor_tolash'),
+    path('kassa/hisobot/', views.hisobot_view, name='hisobot'),
+    path('kassa/hisobot/export/<str:fmt>/', views.hisobot_export, name='hisobot_export'),
+    path('kassa/hisobot/avto/', views.avto_hisobot_saqlash, name='avto_hisobot_saqlash'),
+    path('kassa/hisobot/ai/tahlil/', views.ai_tahlil, name='ai_tahlil'),
+    path('kassa/hisobot/ai/chat/', views.ai_chat, name='ai_chat'),
+    path('kassa/onlayn/', views.onlayn_sozlama, name='kassa_onlayn_sozlama'),
+    path('kassa/onlayn/qr/', views.qr_yarat, name='kassa_qr_yarat'),
+    path('kassa/onlayn/qr/isit/', views.qr_isit, name='kassa_qr_isit'),
+    path('kassa/onlayn/qr/<int:qr_id>/', views.qr_holat, name='kassa_qr_holat'),
+    path('kassa/onlayn/qr/<int:qr_id>/bekor/', views.qr_bekor, name='kassa_qr_bekor'),
+    path('kassa/onlayn/tezcheck/<int:dokon_id>/', views.qr_webhook, name='kassa_qr_webhook'),
+    path('chek/<uuid:token>/', views.chek_korish, name='chek_korish'),
+]

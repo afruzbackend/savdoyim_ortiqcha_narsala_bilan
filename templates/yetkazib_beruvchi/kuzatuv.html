@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Jonli kuzatuv{% endblock %}
+{% block page_title %}Jonli kuzatuv{% endblock %}
+{% block page_sub %}Yuk qayerda — xaritada real vaqtda{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+.kz-wrap{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px;align-items:start;}
+@media (max-width:900px){.kz-wrap{grid-template-columns:1fr;}}
+#kzMap{height:calc(100vh - 190px);min-height:420px;border-radius:16px;overflow:hidden;z-index:1;border:1px solid var(--border);}
+@media (max-width:900px){#kzMap{height:60vh;}}
+.kz-list{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 190px);overflow:auto;}
+.kz-item{padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;background:var(--card);cursor:pointer;transition:border-color .2s,box-shadow .2s;}
+.kz-item:hover{border-color:var(--border2);}
+.kz-item.tanlangan{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring);}
+.kz-top{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.kz-nom{font-weight:800;font-size:14px;}
+.kz-meta{font-size:12px;color:var(--text3);margin-top:4px;line-height:1.6;}
+.kz-jonli{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--accent3);}
+.kz-jonli::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;animation:kzPuls 1.4s infinite;}
+.kz-signal{font-size:11px;font-weight:700;color:var(--danger);}
+@keyframes kzPuls{0%,100%{opacity:1}50%{opacity:.25}}
+.kz-truck{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:17px;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.kz-truck.ochiq{background:#9ca3af;}
+.kz-manzil{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--accent3);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);}
+.kz-bosh{text-align:center;padding:40px 16px;color:var(--text3);}
+</style>
+{% endblock %}
+{% block content %}
+<div class="kz-wrap">
+  <div>
+    <div class="kz-list" id="kzList"><div class="kz-bosh"><i class="fas fa-spinner fa-spin"></i></div></div>
+  </div>
+  <div id="kzMap"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const KZ_URL = "{% url 'kuzatuv_json' %}";
+let tanlangan = {{ tanlangan|default:'null' }};
+const map = L.map('kzMap', {zoomControl: true}).setView([41.31, 69.27], 11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: '© OpenStreetMap', maxZoom: 19}).addTo(map);
+const qatlamlar = {};   // id -> {truck, yol, manzil}
+let birinchi = true;
+
+function rang(){ return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f07c1e'; }
+function oldin(s){
+  if (s == null) return '';
+  if (s < 60) return s + ' soniya oldin';
+  if (s < 3600) return Math.floor(s / 60) + ' daqiqa oldin';
+  return Math.floor(s / 3600) + ' soat oldin';
+}
+function ikonka(signalYoq){
+  return L.divIcon({className: '', html: `<div class="kz-truck${signalYoq ? ' ochiq' : ''}"><i class="fas fa-truck"></i></div>`,
+                    iconSize: [38, 38], iconAnchor: [19, 19]});
+}
+const manzilIkonka = L.divIcon({className: '', html: '<div class="kz-manzil"></div>', iconSize: [30, 30], iconAnchor: [15, 30]});
+
+function chiz(j){
+  let q = qatlamlar[j.id];
+  if (!q) q = qatlamlar[j.id] = {};
+  // O'tilgan iz — faqat nuqtalar (siyrak GPS nuqtalarini chiziq bilan ulash binolar/temir yo'l ustidan
+  // o'tadigan yolg'on yo'l chizadi). Oxirgi nuqta — mashina belgisi.
+  if (j.yol && j.yol.length && q.izSoni !== j.yol.length) {
+    q.izSoni = j.yol.length;
+    if (q.iz) q.iz.remove();
+    q.iz = L.layerGroup(j.yol.slice(0, -1).map(p => L.circleMarker(p, {radius: 3, color: rang(), weight: 1,
+      fillOpacity: .55, opacity: .6}))).addTo(map);
+  }
+  if (j.manzil && !q.manzil) q.manzil = L.marker([j.manzil.lat, j.manzil.lng], {icon: manzilIkonka})
+    .bindTooltip(escHtml(j.manzil.nomi || 'Manzil')).addTo(map);
+  if (j.oxirgi) {
+    const pos = [j.oxirgi.lat, j.oxirgi.lng];
+    const matn = `<b>#${j.id} · ${escHtml(j.haydovchi || '')}</b><br>${escHtml(j.mashina || '')}<br>${escHtml(j.holat_nomi)} · ${oldin(j.oxirgi.soniya_oldin)}` +
+                 (j.oxirgi.tezlik_kmh != null ? ` · ${j.oxirgi.tezlik_kmh} km/soat` : '') +
+                 (q.qolgan ? `<br>Manzilgacha: <b>${q.qolgan}</b>` : '');
+    if (!q.truck) q.truck = L.marker(pos, {icon: ikonka(j.signal_yoq), zIndexOffset: 1000}).bindPopup(matn).addTo(map);
+    else { q.truck.setLatLng(pos); q.truck.setIcon(ikonka(j.signal_yoq)); q.truck.setPopupContent(matn); }
+    // Yo'ldagi jo'natma: mashinadan manzilgacha QOLGAN yo'l — ko'chalar bo'ylab
+    if (j.faol && j.manzil) qolganYol(q, pos, [j.manzil.lat, j.manzil.lng]);
+    else if (q.marshrut) { q.marshrut.remove(); q.marshrut = null; }
+  }
+}
+
+// Mashina ~80 m dan ko'p siljisa marshrut qayta hisoblanadi (har 5 soniyada so'rov yubormaslik uchun)
+async function qolganYol(q, dan, ga){
+  if (q.marshrutDan && map.distance(q.marshrutDan, dan) < 80) return;
+  q.marshrutDan = dan;
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${dan[1]},${dan[0]};${ga[1]},${ga[0]}?overview=full&geometries=geojson`;
+    const d = await (await fetch(url)).json();
+    if (d.code !== 'Ok' || !d.routes || !d.routes.length) return;
+    const r = d.routes[0], chiziq = r.geometry.coordinates.map(c => [c[1], c[0]]);
+    if (q.marshrut) q.marshrut.setLatLngs(chiziq);
+    else q.marshrut = L.polyline(chiziq, {color: rang(), weight: 5, opacity: .85}).addTo(map);
+    const daq = Math.round(r.duration / 60);
+    q.qolgan = `${(r.distance / 1000).toFixed(1)} km · ~${daq} daq`;
+    q.marshrut.bindTooltip('Manzilgacha: ' + q.qolgan);
+  } catch (e) { /* yo'l xizmati javob bermadi — faqat mashina va manzil belgisi qoladi */ }
+}
+
+function royxat(list){
+  const el = document.getElementById('kzList');
+  if (!list.length) {
+    el.innerHTML = `<div class="card kz-bosh"><i class="fas fa-truck" style="font-size:34px;margin-bottom:10px;display:block;opacity:.5;"></i>Hozir yo'lda jo'natma yo'q</div>`;
+    return;
+  }
+  el.innerHTML = list.map(j => {
+    const holat = j.faol
+      ? (j.signal_yoq ? `<span class="kz-signal"><i class="fas fa-triangle-exclamation"></i> GPS signal yo'q${j.oxirgi ? ' · ' + oldin(j.oxirgi.soniya_oldin) : ''}</span>`
+                      : `<span class="kz-jonli">Jonli · ${oldin(j.oxirgi ? j.oxirgi.soniya_oldin : null)}</span>`)
+      : `<span class="status status-green">${escHtml(j.holat_nomi)}</span>`;
+    return `<div class="kz-item${tanlangan === j.id ? ' tanlangan' : ''}" data-id="${j.id}" onclick="tanla(${j.id})">
+      <div class="kz-top"><span class="kz-nom">#${j.id} → ${escHtml(j.dokon || j.manzil && j.manzil.nomi || '—')}</span>${holat}</div>
+      ${j.shubhali ? `<div class="kz-signal" title="Oldingi nuqtadan imkonsiz sakrash yoki tezlik — soxta joylashuv ilovasi yoki GPS xatosi"><i class="fas fa-user-secret"></i> Shubhali GPS: ${j.shubhali} ta nuqta (xaritada ko'rsatilmadi)</div>` : ''}
+      ${j.yetkazish_masofa > 300 ? `<div class="kz-signal"><i class="fas fa-location-crosshairs"></i> "Yetkazildi" manzildan ${(j.yetkazish_masofa / 1000).toFixed(1)} km uzoqda bosilgan</div>` : ''}
+      <div class="kz-meta"><i class="fas fa-user"></i> ${escHtml(j.haydovchi || 'Haydovchi tayinlanmagan')}${j.mashina ? ' · ' + escHtml(j.mashina) : ''}<br>
+        <i class="fas fa-building"></i> ${escHtml(j.distribyutor)} · ${escHtml(j.holat_nomi)}
+        ${j.telefon ? `<br><a href="tel:${escHtml(j.telefon)}" onclick="event.stopPropagation()"><i class="fas fa-phone"></i> ${escHtml(j.telefon)}</a>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function tanla(id){
+  tanlangan = id;
+  const q = qatlamlar[id];
+  document.querySelectorAll('.kz-item').forEach(e => e.classList.toggle('tanlangan', +e.dataset.id === id));
+  if (q && q.truck) { map.setView(q.truck.getLatLng(), Math.max(map.getZoom(), 14)); q.truck.openPopup(); }
+  else if (q && q.manzil) map.setView(q.manzil.getLatLng(), 14);
+  else showToast("Bu jo'natmaning joylashuvi hali kelmagan", 'info');
+}
+
+async function yangila(){
+  let d;
+  try { d = await (await fetch(KZ_URL + (tanlangan ? '?j=' + tanlangan : ''), {cache: 'no-store'})).json(); }
+  catch (e) { return; }
+  if (!d || d.status !== 'ok') return;
+  const ids = new Set(d.jonatmalar.map(j => j.id));
+  for (const id in qatlamlar) if (!ids.has(+id)) {
+    Object.values(qatlamlar[id]).forEach(l => l && map.removeLayer(l)); delete qatlamlar[id];
+  }
+  d.jonatmalar.forEach(chiz);
+  royxat(d.jonatmalar);
+  if (birinchi) {
+    birinchi = false;
+    const b = [];
+    d.jonatmalar.forEach(j => { if (j.oxirgi) b.push([j.oxirgi.lat, j.oxirgi.lng]); if (j.manzil) b.push([j.manzil.lat, j.manzil.lng]); });
+    if (b.length) map.fitBounds(b, {padding: [40, 40], maxZoom: 15});
+    if (tanlangan) setTimeout(() => tanla(tanlangan), 300);
+  } else if (tanlangan && qatlamlar[tanlangan] && qatlamlar[tanlangan].truck && !map.getBounds().contains(qatlamlar[tanlangan].truck.getLatLng())) {
+    map.panTo(qatlamlar[tanlangan].truck.getLatLng());   // tanlangan mashina ekrandan chiqsa — ergashamiz
+  }
+}
+yangila();
+setInterval(() => { if (!document.hidden) yangila(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) yangila(); });
+</script>
+{% endblock %}

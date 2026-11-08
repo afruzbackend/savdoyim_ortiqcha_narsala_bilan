@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static savdo_extras %}
+{% block title %}Distribyutorlar hisobi{% endblock %}
+{% block page_title %}Distribyutorlar hisobi{% endblock %}
+{% block page_sub %}Kimga qancha qarzim bor{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card warn">
+    <div class="stat-label"><i class="fas fa-hand-holding-dollar"></i> Jami qarzim</div>
+    <div class="stat-value">{{ jami_qarz|pul }}</div>
+    <div class="stat-sub">so'm — distribyutorlarga</div>
+  </div>
+</div>
+
+<style>
+/* Distribyutorlar ro'yxati: karta bosilsa — akt-sverka; "Onlayn to'lash" — alohida tugma */
+.dh-karta{position:relative;padding:12px;border-radius:10px;border:2px solid var(--border);margin-bottom:8px;
+  transition:border-color .15s ease;}
+.dh-karta:hover{border-color:rgba(var(--accent-rgb),.45);}
+.dh-karta.tanlangan{border-color:var(--accent2);}
+.dh-qator{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.dh-nom{font-weight:700;color:inherit;text-decoration:none;}
+.dh-nom::after{content:"";position:absolute;inset:0;border-radius:inherit;}          /* butun karta bosiladi */
+.dh-nom:focus-visible{outline:none;}
+.dh-karta:has(.dh-nom:focus-visible){outline:2px solid var(--accent);outline-offset:2px;}
+.dh-tolash{position:relative;z-index:1;width:100%;justify-content:center;margin-top:10px;}
+</style>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-warehouse"></i> Distribyutorlar</div>
+    {% for q in qatorlar %}
+    {# Karta butunligicha bosiladi (akt-sverka); "Onlayn to'lash" — alohida tugma, to'g'ridan-to'g'ri to'lov formasiga #}
+    <div class="dh-karta{% if tanlangan and tanlangan.id == q.distribyutor.id %} tanlangan{% endif %}">
+      <div class="dh-qator">
+      <div>
+        <a href="?d={{ q.distribyutor.id }}" class="dh-nom">{{ q.distribyutor.kompaniya_nomi }}</a>
+        <div style="font-size:12px;color:var(--text3);">Olingan {{ q.olgan|pul }} · To'langan {{ q.tolagan|pul }}</div>
+        {% if q.muddati_otgan %}<div style="font-size:12px;color:var(--danger);font-weight:700;"><i class="fas fa-clock"></i> Muddati o'tgan: {{ q.muddati_otgan|pul }}</div>
+        {% elif q.yaqin_muddat %}<div style="font-size:12px;color:var(--warn);">To'lash muddati: {{ q.yaqin_muddat|date:"d.m.Y" }}</div>{% endif %}
+      </div>
+      {% if q.qarz > 0 %}<span class="status status-red">{{ q.qarz|pul }}</span>
+      {% elif q.qarz < 0 %}<span class="status status-blue">Avans</span>
+      {% else %}<span class="status status-green"><i class="fas fa-check"></i> Toza</span>{% endif %}
+      </div>
+      {% if q.qarz > 0 and q.distribyutor.id in onlayn_idlar %}
+      <a href="?d={{ q.distribyutor.id }}#onlaynTolov" class="btn btn-primary btn-sm dh-tolash"><i class="fas fa-bolt"></i> Onlayn to'lash</a>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">
+      <i class="fas fa-warehouse" style="font-size:32px;display:block;margin-bottom:10px;opacity:.3;"></i>
+      Distribyutordan hali tovar qabul qilinmagan.
+      <div style="margin-top:12px;"><a href="{% url 'buyurtma_berish' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Buyurtma berish</a></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    {% if onlayn and tanlangan_qarz > 0 %}
+    <!-- Onlayn to'lash: Payme/Click sahifasiga o'tiladi, to'lov tasdiqlansa qarz o'zi kamayadi -->
+    <form method="post" action="{% url 'dokon_onlayn_tolash' tanlangan.id %}" class="onlayn-blok" id="onlaynTolov">{% csrf_token %}
+      <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-bolt" style="color:var(--accent);"></i> Onlayn to'lash — {{ tanlangan.kompaniya_nomi }}</div>
+      <label class="form-label" for="otSumma">Summa (so'm)</label>
+      <input id="otSumma" name="summa" type="text" inputmode="numeric" autocomplete="off" class="form-control" value="{{ tanlangan_qarz|floatformat:0 }}" required>
+      {% if plitkalar %}
+      <!-- TezCheck: tizim plitkasini bosing — to'lov sahifasi ochiladi (Click/Payme — to'g'ridan-to'g'ri o'sha tizim) -->
+      <div class="tt-sarlavha">To'lov tizimini tanlang</div>
+      <div class="tt-qator n{{ plitkalar|length }}" role="group" aria-label="To'lov tizimlari">
+        {# Har logoning ikki varianti: .tt-kun — oq rejim, .tt-tun — qora rejim (CSS mavzuga qarab ko'rsatadi) #}
+        {% if 'click' in plitkalar %}<button name="tc_kanal" value="click" class="tt" aria-label="Click orqali to'lash" title="Click">
+          <img class="tt-kun" src="{% static 'img/tolov/click-light.svg' %}" alt="" width="157" height="40">
+          <img class="tt-tun" src="{% static 'img/tolov/click-dark.svg' %}" alt="" width="157" height="40"></button>{% endif %}
+        {% if 'payme' in plitkalar %}<button name="tc_kanal" value="payme" class="tt" aria-label="Payme orqali to'lash" title="Payme">
+          <img class="tt-kun" src="{% static 'img/tolov/payme-light.png' %}" alt="" width="330" height="96">
+          <img class="tt-tun" src="{% static 'img/tolov/payme-dark.png' %}" alt="" width="330" height="96"></button>{% endif %}
+        {% if 'karta' in plitkalar %}<button name="tc_kanal" value="karta" class="tt tt-juft" aria-label="Uzcard yoki Humo karta bilan to'lash" title="Uzcard · Humo">
+          <img class="tt-kun tt-uzcard" src="{% static 'img/tolov/uzcard-light.png' %}" alt="" width="71" height="96">
+          <img class="tt-tun tt-uzcard" src="{% static 'img/tolov/uzcard-dark.png' %}" alt="" width="71" height="96">
+          <img class="tt-humo" src="{% static 'img/tolov/humo.png' %}" alt="" width="190" height="48"></button>{% endif %}
+        {% if 'uzum' in plitkalar %}<button name="tc_kanal" value="uzum" class="tt" aria-label="Uzum Bank orqali to'lash" title="Uzum Bank">
+          <img class="tt-kun" src="{% static 'img/tolov/uzum-light.png' %}" alt="" width="328" height="96">
+          <img class="tt-tun" src="{% static 'img/tolov/uzum-dark.png' %}" alt="" width="328" height="96"></button>{% endif %}
+      </div>
+      {% endif %}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        {% if onlayn.payme_yoqilgan %}<button name="provayder" value="payme" class="btn btn-primary"><i class="fas fa-wallet"></i> Payme orqali</button>{% endif %}
+        {% if onlayn.click_yoqilgan %}<button name="provayder" value="click" class="btn btn-primary"><i class="fas fa-credit-card"></i> Click orqali</button>{% endif %}
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-top:8px;">Pul to'g'ridan-to'g'ri distribyutor hisobiga o'tadi; to'lov tasdiqlangach qarz avtomatik kamayadi.</div>
+    </form>
+    <style>.onlayn-blok{padding:14px;border:1.5px dashed rgba(var(--accent-rgb),.5);border-radius:14px;background:rgba(var(--accent-rgb),.05);margin-bottom:16px;}
+    /* To'lov tizimlari plitkalari: oq rejimda oq plitka + rasmiy rangli logo, qora rejimda qora plitka + oq yozuvli logo */
+    .tt-sarlavha{margin:16px 0 10px;font-size:11.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;
+        color:var(--text3);text-align:center;}
+    .onlayn-blok{container-type:inline-size;}
+    .tt-qator{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    @container (min-width:540px){.tt-qator{grid-template-columns:repeat(4,minmax(0,1fr));}
+      .tt-qator.n3{grid-template-columns:repeat(3,minmax(0,1fr));}}
+    .tt-qator.n1{grid-template-columns:1fr;}
+    @container (max-width:539px){.tt-qator.n3 .tt:last-child{grid-column:span 2;}}
+    .tt-qator.n2{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .tt{--tt-fon:#ffffff;--tt-hoshiya:#e6e8ef;--tt-soya:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+        height:68px;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;border-radius:16px;
+        background:var(--tt-fon);border:1px solid var(--tt-hoshiya);box-shadow:var(--tt-soya);cursor:pointer;
+        transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;}
+    [data-theme="dark"] .tt{--tt-fon:#0c0c16;--tt-hoshiya:rgba(255,255,255,.09);
+        --tt-soya:0 1px 0 rgba(255,255,255,.04) inset,0 6px 16px rgba(0,0,0,.3);}
+    .tt img{max-width:100%;height:30px;width:auto;object-fit:contain;display:block;}
+    .tt .tt-tun{display:none;}
+    [data-theme="dark"] .tt .tt-kun{display:none;}
+    [data-theme="dark"] .tt .tt-tun{display:block;}
+    .tt-juft img.tt-uzcard{height:36px;}
+    .tt-juft img.tt-humo{height:22px;}
+    .tt:hover{transform:translateY(-2px);border-color:rgba(var(--accent-rgb),.7);
+        box-shadow:0 10px 24px rgba(var(--accent-rgb),.14);}
+    .tt:active{transform:translateY(0);}
+    .tt:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+    @media (prefers-reduced-motion:reduce){.tt{transition:none;}.tt:hover{transform:none;}}
+</style>
+    {% endif %}
+    <div class="card-title"><i class="fas fa-file-invoice"></i> Akt-sverka{% if tanlangan %} — {{ tanlangan.kompaniya_nomi }}{% endif %}</div>
+    {% if tanlangan %}
+    <div class="table-wrap">
+      <table>
+        <tr><th>Sana</th><th>Harakat</th><th>Tovar</th><th>To'lov</th><th>Qoldiq</th></tr>
+        {% for q in sverka %}
+        <tr>
+          <td style="white-space:nowrap;color:var(--text3);font-size:12px;">{{ q.sana|date:"d.m.Y H:i" }}</td>
+          <td>{{ q.nomi }}{% if q.tur == 'jonatma' %} <a href="{% url 'jonatma_hisob_faktura' q.obj.id %}" target="_blank" rel="noopener" title="Hisob-faktura (PDF)" style="color:var(--accent);"><i class="fas fa-file-invoice"></i></a>{% endif %}</td>
+          <td>{% if q.kirim %}{{ q.kirim|pul }}{% endif %}</td>
+          <td style="color:var(--accent3);">{% if q.chiqim %}{{ q.chiqim|pul }}{% endif %}</td>
+          <td style="font-weight:700;">{{ q.qoldiq|pul }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text3);">Harakat yo'q</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-top:10px;"><i class="fas fa-circle-info"></i> To'lovlarni distribyutor kiritadi. Noto'g'ri yozuv bo'lsa — distribyutor bilan chatda aniqlashtiring.</div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">Chapdan distribyutorni tanlang</div>
+    {% endif %}
+  </div>
+</div>
+<script>
+// "Onlayn to'lash" tugmasidan kelindi — to'lov formasi ko'rinsin va tizim tanlashga tayyor tursin
+if (location.hash === '#onlaynTolov') {
+  const f = document.getElementById('onlaynTolov');
+  if (f) {
+    f.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    f.classList.add('diqqat');
+    setTimeout(() => f.classList.remove('diqqat'), 1600);
+  }
+}
+</script>
+<style>.onlayn-blok.diqqat{box-shadow:0 0 0 3px rgba(var(--accent-rgb),.35);transition:box-shadow .3s ease;}</style>
+{% endblock %}

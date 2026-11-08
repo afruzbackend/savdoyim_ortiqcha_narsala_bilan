@@ -1,0 +1,524 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% load l10n %}
+{% block title %}Haydovchi paneli{% endblock %}
+{% block page_title %}Yetkazib Beruvchi{% endblock %}
+{% block page_sub %}{{ profil.foydalanuvchi.get_full_name|default:profil.foydalanuvchi.username }}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+.tolov-panel{margin-top:10px;padding:12px;border:1.5px dashed rgba(var(--accent-rgb),.5);border-radius:12px;background:var(--card);}
+.tolov-turlar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+.tolov-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--border2);
+  background:var(--bg3);color:var(--text2);font:600 13px var(--font);cursor:pointer;}
+.tolov-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.gps-panel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;margin-bottom:14px;font-size:14px;
+  position:sticky;top:70px;z-index:20;box-shadow:var(--shadow-sm);}
+.gps-panel i{font-size:20px;}
+.gps-panel.ok{background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.35);color:var(--accent3);}
+.gps-panel.xato{background:#dc2626;border:1px solid #b91c1c;color:#fff;animation:gpsPuls 1.6s ease-in-out infinite;}
+@keyframes gpsPuls{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.45);}50%{box-shadow:0 0 0 8px rgba(220,38,38,0);}}
+#map {
+  height: 300px;
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 1;
+  position: relative;
+}
+</style>
+{% endblock %}
+{% block content %}
+<!-- GPS holati: yuk olingan bo'lsa joylashuv jonli yuboriladi; o'chsa — qizil ogohlantirish -->
+<div id="gpsPanel" class="gps-panel" style="display:none;" role="status" aria-live="polite">
+  <i class="fas fa-location-crosshairs"></i>
+  <div style="flex:1;min-width:0;"><b id="gpsSarlavha">GPS</b><div id="gpsIzoh" style="font-size:12px;opacity:.85;"></div></div>
+  <button type="button" class="btn btn-sm" id="gpsTugma" onclick="gpsQaytaYoq()" style="display:none;background:#fff;color:#b91c1c;">Yoqish</button>
+</div>
+
+{% include 'partials/onboarding_checklist.html' %}
+
+<!-- Statistika (kunlik hisobot) -->
+<div class="stats-grid">
+  <div class="stat-card green">
+    <div class="stat-label"><i class="fas fa-check-double"></i> Bugun yetkazildi</div>
+    <div class="stat-value">{{ kun_yetkazildi }}</div>
+    <div class="stat-sub">ta jo'natma</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label"><i class="fas fa-coins"></i> Bugungi daromad</div>
+    <div class="stat-value" style="font-size:22px;">{{ kun_daromad|floatformat:0 }}</div>
+    <div class="stat-sub">so'm (yetkazilgan)</div>
+  </div>
+  <div class="stat-card warn">
+    <div class="stat-label"><i class="fas fa-truck-fast"></i> Faol jo'natmalar</div>
+    <div class="stat-value">{{ faol_soni }}</div>
+    <div class="stat-sub">yo'lda / qabul qilingan</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label"><i class="fas fa-star" style="color:#fbbf24;"></i> Reytingim</div>
+    <div class="stat-value">{% if reyting %}{{ reyting }}{% else %}—{% endif %}</div>
+    <div class="stat-sub">{% if reyting %}{{ reyting_n }} ta baho{% else %}hali baho yo'q{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+
+  <!-- Jo'natmalar ro'yxati -->
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span><i class="fas fa-truck"></i> Jo'natmalar</span>
+      <button onclick="skanerModal()" class="btn btn-outline btn-sm"><i class="fas fa-barcode"></i> Skaner</button>
+    </div>
+
+    {% for j in jonatmalar %}
+    <div style="background:var(--bg3);border-radius:10px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          <div style="font-weight:700;font-size:14px;">Jo'natma #{{ j.id }}</div>
+          <div style="font-size:12px;color:var(--text2);">{{ j.distribyutor.kompaniya_nomi }}</div>
+          <div style="font-size:11px;color:var(--text3);">{{ j.yaratilgan|date:"d.m.Y H:i" }}</div>
+        </div>
+        <span class="status
+          {% if j.holat == 'yetkazildi' %}status-green
+          {% elif j.holat == 'yolda' %}status-blue
+          {% elif j.holat == 'qabul_qilindi' %}status-blue
+          {% elif j.holat == 'qabul_kutilmoqda' %}status-warn
+          {% else %}status-warn{% endif %}">
+          {{ j.get_holat_display }}
+        </span>
+      </div>
+
+      <!-- Mahsulotlar -->
+      <div style="margin-bottom:10px;">
+        {% for m in j.mahsulotlar.all %}
+        <div style="font-size:12px;color:var(--text2);padding:2px 0;">
+          <i class="fas fa-box"></i> {{ m.mahsulot_nomi }} × {{ m.soni|son }}
+          <span style="color:var(--accent);">{{ m.narx|floatformat:0 }} so'm</span>
+        </div>
+        {% endfor %}
+        <div style="font-weight:700;font-size:13px;margin-top:6px;color:var(--accent);">
+          Jami: {{ j.jami_summa|floatformat:0 }} so'm
+        </div>
+      </div>
+
+      <!-- Yetkazish manzili + navigatsiya -->
+      {% if j.xaritada_bormi %}
+      <div style="font-size:12px;margin-bottom:10px;padding:8px 10px;background:var(--card);border-radius:8px;">
+        <div><i class="fas fa-location-dot" style="color:var(--danger);"></i> <b>{{ j.manzil_nomi }}</b></div>
+        {% if j.manzil_matn %}<div style="font-size:11px;color:var(--text3);margin-top:2px;">{{ j.manzil_matn|truncatechars:64 }}</div>{% endif %}
+        <button onclick="yolOch({{ j.manzil_lat|unlocalize }},{{ j.manzil_lng|unlocalize }})" class="btn btn-outline btn-sm" style="margin-top:8px;">
+          <i class="fas fa-diamond-turn-right"></i> Yo'l (jonli tirbandlik)
+        </button>
+      </div>
+      {% endif %}
+
+      <!-- Tugmalar -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% if j.holat == 'qabul_kutilmoqda' %}
+        <button onclick="qabulQil({{ j.id }})" class="btn btn-primary btn-sm">
+          <i class="fas fa-check"></i> Qabul Qilish
+        </button>
+        {% endif %}
+        {% if j.holat == 'qabul_qilindi' %}
+        <button onclick="holatO({{ j.id }},'yolda')" class="btn btn-outline btn-sm">
+          <i class="fas fa-truck"></i> Yo'lga Chiqish
+        </button>
+        {% endif %}
+        {% if j.holat == 'yolda' %}
+        <button onclick="holatO({{ j.id }},'yetkazildi')" class="btn btn-success btn-sm">
+          <i class="fas fa-check-double"></i> Yetkazildi
+        </button>
+        {% endif %}
+        {% if j.holat == 'yetkazildi' and not j.dokon_qabul %}
+        <button onclick="qrKorsat({{ j.id }})" class="btn btn-primary btn-sm">
+          <i class="fas fa-qrcode"></i> QR ko'rsatish
+        </button>
+        {% elif j.holat == 'yetkazildi' and j.dokon_qabul %}
+        <span style="font-size:12px;color:var(--accent3);"><i class="fas fa-circle-check"></i> Do'kon qabul qildi</span>
+        {% endif %}
+        {% if j.manzil_dokon_id and j.holat == 'yolda' or j.manzil_dokon_id and j.holat == 'yetkazildi' %}
+        <button onclick="tolovOch({{ j.id }})" class="btn btn-outline btn-sm" style="color:var(--accent3);">
+          <i class="fas fa-money-bill-wave"></i> To'lov oldim
+        </button>
+        {% endif %}
+      </div>
+      {% if j.manzil_dokon_id %}
+      <!-- To'lov: oyna emas — kartaning o'zida. Summa jo'natma summasi bilan to'lgan -->
+      <div class="tolov-panel" id="tolovPanel{{ j.id }}" hidden>
+        <label class="form-label" for="tSumma{{ j.id }}">Qancha oldingiz? (so'm)</label>
+        <input type="number" id="tSumma{{ j.id }}" class="form-control" inputmode="numeric" min="1"
+               value="{% if j.jami_summa %}{{ j.jami_summa|floatformat:0 }}{% endif %}" placeholder="Summa">
+        <div class="tolov-turlar">
+          <button type="button" class="tolov-chip on" data-tur="naqd"><i class="fas fa-money-bill"></i> Naqd</button>
+          <button type="button" class="tolov-chip" data-tur="karta"><i class="fas fa-credit-card"></i> Karta</button>
+          <button type="button" class="tolov-chip" data-tur="otkazma"><i class="fas fa-building-columns"></i> O'tkazma</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="tolovSaqla({{ j.id }}, this)"><i class="fas fa-check"></i> Saqlash</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('tolovPanel{{ j.id }}').hidden = true">Bekor</button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:60px;color:var(--text3);">
+      <i class="fas fa-truck" style="font-size:40px;margin-bottom:14px;display:block;opacity:0.3;"></i>
+      Jo'natma yo'q
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Xarita -->
+  <div class="card" style="overflow:hidden;">
+    <div class="card-title"><i class="fas fa-map"></i> Aqlli Xarita &amp; Marshrut</div>
+    <div id="map"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="meningJoyim()" class="btn btn-primary btn-sm">
+        <i class="fas fa-location-arrow"></i> Joylashuvim
+      </button>
+      <button onclick="optimalMarshrut()" class="btn btn-outline btn-sm">
+        <i class="fas fa-route"></i> Optimal marshrut
+      </button>
+    </div>
+    <div id="marshrutInfo" style="margin-top:10px;"></div>
+  </div>
+
+</div>
+
+{{ manzillar|json_script:"manzillarData" }}
+
+<!-- Skaner Modal -->
+<div id="skaner-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:var(--bg2);border-radius:16px;padding:24px;width:340px;max-width:95vw;">
+    <div style="font-weight:700;font-size:16px;margin-bottom:14px;"><i class="fas fa-barcode"></i> Barkod Skanerlash</div>
+    <input type="text" id="barkod-input" class="form-control" placeholder="Barkodni skanerlang..." style="margin-bottom:12px;">
+    <div style="display:flex;gap:8px;">
+      <button onclick="barkodQabul()" class="btn btn-primary" style="flex:1;"><i class="fas fa-check"></i> Qabul Qilish</button>
+      <button onclick="modalYop()" class="btn btn-outline"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="barkod-natija" style="margin-top:10px;font-size:13px;"></div>
+  </div>
+</div>
+
+<!-- QR modal — do'kon skaner qilishi uchun -->
+<div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;align-items:center;justify-content:center;">
+  <div style="background:var(--bg2);border-radius:16px;padding:24px;width:340px;max-width:95vw;text-align:center;">
+    <div style="font-weight:800;font-size:17px;margin-bottom:6px;"><i class="fas fa-qrcode" style="color:var(--accent);"></i> Do'konga ko'rsating</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Do'kon shu QR ni skaner qilsa, mahsulotlar avtomatik omboriga qo'shiladi.</div>
+    <div style="background:#fff;padding:14px;border-radius:12px;display:inline-block;">
+      <img id="qrImg" src="" alt="QR" style="width:220px;height:220px;display:block;">
+    </div>
+    <div style="margin-top:10px;font-family:monospace;font-weight:700;letter-spacing:1px;" id="qrBarkod"></div>
+    <button onclick="qrOynaYop()" class="btn btn-outline" style="margin-top:16px;width:100%;justify-content:center;"><i class="fas fa-check"></i> Yopish</button>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+// Yetkazish manzillari (faol jo'natmalar)
+let MANZILLAR = [];
+try { MANZILLAR = JSON.parse(document.getElementById('manzillarData').textContent || '[]'); } catch(e){}
+let uLat=null, uLng=null, marshrutQatlam=null, siznMarker=null;
+
+// Ikki nuqta orasidagi masofa (metr) — haversine
+function _hav(a, b){
+  const R=6371000, r=x=>x*Math.PI/180;
+  const dLa=r(b.lat-a.lat), dLo=r(b.lng-a.lng);
+  const s=Math.sin(dLa/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+}
+// Eng yaqin qo'shni tartibi (nearest-neighbor) — sodda marshrut optimizatsiya
+function _nnTartib(start, nuqtalar){
+  const rem=nuqtalar.slice(), order=[]; let cur=start;
+  while(rem.length){
+    let bi=0, bd=Infinity;
+    for(let i=0;i<rem.length;i++){ const d=_hav(cur, rem[i]); if(d<bd){bd=d; bi=i;} }
+    cur=rem[bi]; order.push(cur); rem.splice(bi,1);
+  }
+  return order;
+}
+
+// Xarita init + manzil markerlari
+document.addEventListener('DOMContentLoaded', function() {
+  const map = L.map('map').setView([41.2995, 69.2401], 11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: 'OSM' }).addTo(map);
+  window._map = map;
+  window._manzilMarkerlar = L.layerGroup().addTo(map);
+  const koords=[];
+  MANZILLAR.forEach((m, i) => {
+    const mk = L.marker([m.lat, m.lng]).addTo(window._manzilMarkerlar)
+      .bindPopup(`<b>${escHtml(m.nomi)}</b><br>${escHtml(m.manzil||'')}`);
+    koords.push([m.lat, m.lng]);
+  });
+  if (koords.length) map.fitBounds(L.latLngBounds(koords).pad(0.3));
+  setTimeout(() => map.invalidateSize(), 300);
+});
+
+function meningJoyim() {
+  if (!navigator.geolocation) { showToast("GPS qo'llab-quvvatlanmaydi", 'error'); return; }
+  navigator.geolocation.getCurrentPosition(p => {
+    uLat = p.coords.latitude; uLng = p.coords.longitude;
+    window._map.setView([uLat, uLng], 14);
+    if (siznMarker) siznMarker.remove();
+    siznMarker = L.marker([uLat, uLng]).addTo(window._map).bindPopup('Siz shu yerdasiz').openPopup();
+    apiPost('{% url "update_location" %}', { latitude: uLat, longitude: uLng });
+    showToast('Joylashuv yangilandi!', 'success');
+  }, () => showToast('GPS ruxsati kerak!', 'error'));
+}
+
+// Bitta manzilga navigatsiya — Google Maps (jonli tirbandlik / yopiq yo'llar)
+function yolOch(lat, lng){
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`, '_blank');
+}
+
+// Optimal marshrut — barcha manzillar bo'ylab eng qisqa tartibda haqiqiy yo'l
+async function optimalMarshrut(){
+  if (!MANZILLAR.length){ showToast('Yetkaziladigan manzil yo\'q', 'info'); return; }
+  if (!navigator.geolocation){ showToast("GPS qo'llab-quvvatlanmaydi", 'error'); return; }
+  showToast('Marshrut hisoblanmoqda...', 'info');
+  navigator.geolocation.getCurrentPosition(async p => {
+    uLat=p.coords.latitude; uLng=p.coords.longitude;
+    const start={lat:uLat, lng:uLng};
+    const tartib=_nnTartib(start, MANZILLAR);          // eng yaqindan boshlab
+    const nuqtalar=[start, ...tartib];
+    const coordStr=nuqtalar.map(n=>`${n.lng},${n.lat}`).join(';');
+    let chizildi=false, km=0, mins=0;
+    try{
+      const url=`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+      const d=await fetch(url).then(r=>r.json());
+      if(d.code==='Ok' && d.routes && d.routes.length){
+        const rt=d.routes[0];
+        const line=rt.geometry.coordinates.map(c=>[c[1],c[0]]);
+        if(marshrutQatlam) marshrutQatlam.remove();
+        marshrutQatlam=L.polyline(line, {color:'#00d4ff', weight:5, opacity:.8}).addTo(window._map);
+        km=(rt.distance/1000).toFixed(1); mins=Math.round(rt.duration/60);
+        window._map.fitBounds(marshrutQatlam.getBounds().pad(0.2));
+        chizildi=true;
+      }
+    }catch(e){}
+    if(!siznMarker){ siznMarker=L.marker([uLat,uLng]).addTo(window._map).bindPopup('Siz'); }
+    // Tartiblangan bosqichlar ro'yxati
+    let h=`<div style="font-size:12px;color:var(--text3);margin-bottom:8px;">`;
+    if(chizildi) h+=`<i class="fas fa-route" style="color:var(--accent);"></i> <b>${km} km</b> · ~${mins} daqiqa · ${tartib.length} manzil`;
+    else h+=`<i class="fas fa-triangle-exclamation" style="color:var(--warn);"></i> Yo'l xizmati javob bermadi — tartib quyida`;
+    h+=`</div>`;
+    tartib.forEach((m,i)=>{
+      h+=`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);">
+        <span style="min-width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">${i+1}</span>
+        <span style="flex:1;font-size:13px;"><b>${escHtml(m.nomi)}</b><br><span style="color:var(--text3);font-size:11px;">${escHtml(m.manzil||'')}</span></span>
+        <button onclick="yolOch(${m.lat},${m.lng})" class="btn btn-outline btn-sm"><i class="fas fa-diamond-turn-right"></i></button>
+      </div>`;
+    });
+    document.getElementById('marshrutInfo').innerHTML=h;
+    showToast('Optimal marshrut tayyor!', 'success');
+  }, () => showToast('GPS ruxsati kerak!', 'error'));
+}
+
+/* ══ GPS (majburiy) ═══════════════════════════════════════════════════════
+   Yukni olish, "yo'lda" va "yetkazildi" — faqat joylashuv bilan. Yuk qo'lda bo'lsa telefon
+   har ~10 soniyada joylashuv yuboradi: distribyutor, do'kon va zavod xaritada jonli ko'radi. */
+const FAOL_YUK = {{ faol_soni|default:0 }};
+let gpsOxirgi = null, gpsKuzat = null, gpsYuborildi = 0;
+
+function gpsPanel(holat, sarlavha, izoh){
+  const p = document.getElementById('gpsPanel');
+  p.style.display = 'flex'; p.className = 'gps-panel ' + holat;
+  document.getElementById('gpsSarlavha').textContent = sarlavha;
+  document.getElementById('gpsIzoh').textContent = izoh || '';
+  document.getElementById('gpsTugma').style.display = holat === 'xato' ? '' : 'none';
+}
+function gpsXatoMatni(e){
+  if (!navigator.geolocation) return "Bu qurilmada GPS yo'q — yukni olish uchun GPS'li telefon kerak.";
+  if (e && e.code === 1) return "Joylashuvga ruxsat berilmagan. Brauzer sozlamalarida shu saytga joylashuv ruxsatini yoqing.";
+  if (e && e.code === 3) return "GPS javob bermadi. Telefonda joylashuvni (GPS) yoqing va ochiq joyga chiqing.";
+  return "Telefonda joylashuv (GPS) o'chiq — yoqing.";
+}
+function gpsNuqta(p){
+  return {lat: p.coords.latitude, lng: p.coords.longitude, aniqlik: p.coords.accuracy,
+          tezlik: (p.coords.speed == null || isNaN(p.coords.speed)) ? null : p.coords.speed};
+}
+/* Amal oldidan joriy joylashuv: ruxsat bo'lmasa — reject (amal bajarilmaydi) */
+function gpsOl(){
+  return new Promise((ok, rad) => {
+    if (!navigator.geolocation) return rad(null);
+    navigator.geolocation.getCurrentPosition(p => { gpsOxirgi = gpsNuqta(p); ok(gpsOxirgi); }, rad,
+      {enableHighAccuracy: true, timeout: 15000, maximumAge: 5000});
+  });
+}
+async function gpsBilan(amal){
+  let gps;
+  try { gps = await gpsOl(); }
+  catch (e) {
+    const m = gpsXatoMatni(e);
+    gpsPanel('xato', "GPS yoqilmagan — yukni ololmaysiz", m);
+    showToast(m, 'error');
+    return null;
+  }
+  const res = await amal(gps);
+  if (res && res.gps_kerak) gpsPanel('xato', "GPS kerak", res.error);
+  return res;
+}
+function gpsKuzatishniBoshla(){
+  if (gpsKuzat !== null || !navigator.geolocation) return;
+  gpsPanel('ok', "GPS: joylashuv jonli yuborilmoqda", "Yuk qo'lingizda — distribyutor va do'kon xaritada ko'rib turibdi.");
+  ekranYoqiq();
+  gpsKuzat = navigator.geolocation.watchPosition(p => {
+    gpsOxirgi = gpsNuqta(p);
+    if (Date.now() - gpsYuborildi < 10000) return;   // ~10 soniyada bir marta
+    gpsYuborildi = Date.now();
+    gpsYubor(Object.assign({vaqt: new Date().toISOString()}, gpsOxirgi));
+  }, e => {
+    gpsPanel('xato', "GPS o'chdi! Joylashuvni yoqing", gpsXatoMatni(e));
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    navigator.geolocation.clearWatch(gpsKuzat); gpsKuzat = null;
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+}
+/* Internet uzilsa nuqtalar telefonda navbatga yoziladi (asl vaqti bilan) va aloqa tiklanganda yuboriladi —
+   xaritadagi yo'l uzilib qolmaydi. Navbat 500 nuqtagacha (~1,5 soat). */
+const GPS_NAVBAT = 'sv_gps_navbat';
+function gpsNavbat(){ try { return JSON.parse(localStorage.getItem(GPS_NAVBAT)) || []; } catch (e) { return []; } }
+function gpsNavbatYoz(n){ try { localStorage.setItem(GPS_NAVBAT, JSON.stringify(n.slice(-500))); } catch (e) {} }
+async function gpsYubor(nuqta){
+  let javob = null;
+  try {
+    const navbat = gpsNavbat();
+    if (navbat.length) {                         // avval eski nuqtalar — tartib buzilmasin
+      const r = await fetch('{% url "joylashuv_navbat" %}', {method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+        body: JSON.stringify({nuqtalar: navbat})});
+      if (!r.ok) throw new Error('server');
+      gpsNavbatYoz([]);
+    }
+    const r = await fetch('{% url "joylashuv_yubor" %}', {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(nuqta)});
+    if (!r.ok) throw new Error('server');
+    javob = await r.json();
+  } catch (e) {
+    const n = gpsNavbat(); n.push(nuqta); gpsNavbatYoz(n);
+    gpsPanel('ok', "GPS: internet yo'q — joylashuv telefonda saqlanmoqda",
+      `${n.length} ta nuqta navbatda · aloqa tiklanganda o'zi yuboriladi`);
+    return;
+  }
+  if (javob && javob.status === 'ok') gpsPanel('ok', "GPS: joylashuv jonli yuborilmoqda",
+    "Oxirgi yuborish: " + new Date().toLocaleTimeString().slice(0, 5) + (nuqta.aniqlik ? " · aniqlik ~" + Math.round(nuqta.aniqlik) + " m" : "")
+    + (ekranQulfi ? " · ekran yoqiq turadi" : ""));
+  if (javob && javob.faol === 0) {
+    navigator.geolocation.clearWatch(gpsKuzat); gpsKuzat = null; ekranQoyib();
+    document.getElementById('gpsPanel').style.display = 'none';
+  }
+}
+
+/* Yuk yo'lda bo'lganda ekran o'chmasin: telefon uxlasa brauzer GPS yuborishni to'xtatadi (Wake Lock API). */
+let ekranQulfi = null;
+async function ekranYoqiq(){
+  if (!('wakeLock' in navigator) || ekranQulfi || document.hidden) return;
+  try {
+    ekranQulfi = await navigator.wakeLock.request('screen');
+    ekranQulfi.addEventListener('release', () => { ekranQulfi = null; });
+  } catch (e) { ekranQulfi = null; }      // quvvat tejash rejimi va h.k. — majburiy emas
+}
+function ekranQoyib(){ if (ekranQulfi) { ekranQulfi.release(); ekranQulfi = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && gpsKuzat !== null) { ekranYoqiq(); if (gpsOxirgi && gpsNavbat().length) gpsYubor(Object.assign({vaqt: new Date().toISOString()}, gpsOxirgi)); }
+});
+window.addEventListener('online', () => { if (gpsOxirgi && gpsNavbat().length) gpsYubor(Object.assign({vaqt: new Date().toISOString()}, gpsOxirgi)); });
+
+function gpsQaytaYoq(){
+  gpsOl().then(() => { if (FAOL_YUK) gpsKuzatishniBoshla(); else document.getElementById('gpsPanel').style.display = 'none'; })
+    .catch(e => gpsPanel('xato', "GPS hali ham o'chiq", gpsXatoMatni(e)));
+}
+if (FAOL_YUK) gpsKuzatishniBoshla();
+
+async function qabulQil(id) {
+  const res = await gpsBilan(gps => apiPost(`{% url "jonatma_qabul" 0 %}`.replace('/0/', `/${id}/`), {gps}));
+  if (!res) return;
+  if (res.status === 'ok') { showToast("Qabul qilindi!", 'success'); setTimeout(() => location.reload(), 800); }
+  else showToast(res.error || 'Xatolik!', 'error');
+}
+
+async function holatO(id, holat) {
+  const res = await gpsBilan(gps => apiPost(`{% url "jonatma_holat" 0 %}`.replace('/0/', `/${id}/`), { holat, gps }));
+  if (!res) return;
+  if (res.status === 'ok') {
+    showToast(holat === 'yolda' ? "Yo'lga chiqdingiz — do'konga xabar ketdi" : 'Yetkazildi deb belgilandi', 'success');
+    if (res.ogohlantirish) showToast(res.ogohlantirish, 'error');
+    if (holat === 'yetkazildi' && res.qr) { qrOynaOch(res.qr, res.barkod); }
+    else { setTimeout(() => location.reload(), 800); }
+  } else showToast(res.error || 'Xatolik!', 'error');
+}
+
+async function qrKorsat(id){
+  const res = await apiPost(`{% url "jonatma_qr" 0 %}`.replace('/0/', `/${id}/`), {});
+  if (res.status === 'ok') qrOynaOch(res.qr, res.barkod);
+  else showToast(res.error || 'Xatolik!', 'error');
+}
+
+function qrOynaOch(qr, barkod){
+  document.getElementById('qrImg').src = qr;
+  document.getElementById('qrBarkod').textContent = barkod;
+  document.getElementById('qr-modal').style.display = 'flex';
+}
+function qrOynaYop(){
+  document.getElementById('qr-modal').style.display = 'none';
+  location.reload();
+}
+
+function skanerModal() {
+  const m = document.getElementById('skaner-modal');
+  m.style.display = 'flex';
+  setTimeout(() => document.getElementById('barkod-input').focus(), 100);
+}
+
+function modalYop() {
+  document.getElementById('skaner-modal').style.display = 'none';
+  document.getElementById('barkod-input').value = '';
+  document.getElementById('barkod-natija').textContent = '';
+}
+
+document.getElementById('barkod-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') barkodQabul();
+});
+
+async function barkodQabul() {
+  const barkod = document.getElementById('barkod-input').value.trim();
+  if (!barkod) { showToast("Barkod kiriting!", 'error'); return; }
+  const res = await gpsBilan(gps => apiPost('{% url "barkod_qabul" %}', { barkod, gps }));
+  if (!res) return;
+  const natija = document.getElementById('barkod-natija');
+  if (res.status === 'ok') {
+    natija.innerHTML = `<span style="color:var(--accent3);"><i class="fas fa-check-circle"></i> ${escHtml(res.xabar)}</span>`;
+    showToast(res.xabar, 'success');
+    setTimeout(() => { modalYop(); location.reload(); }, 1200);
+  } else {
+    natija.innerHTML = `<span style="color:var(--danger);"><i class="fas fa-times-circle"></i> ${escHtml(res.error)}</span>`;
+    showToast(res.error, 'error');
+  }
+}
+
+// Do'kondan olingan pul — distribyutor hisobiga yoziladi (naqd bo'lsa kechqurun kassaga topshiriladi)
+function tolovOch(id) {
+  const p = document.getElementById('tolovPanel' + id);
+  p.hidden = !p.hidden;
+  if (!p.hidden) document.getElementById('tSumma' + id).focus();
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('.tolov-panel .tolov-chip');
+  if (!c) return;
+  c.parentElement.querySelectorAll('.tolov-chip').forEach(x => x.classList.toggle('on', x === c));
+});
+async function tolovSaqla(id, btn) {
+  const p = document.getElementById('tolovPanel' + id);
+  const summa = document.getElementById('tSumma' + id).value.replace(/\s/g, '');
+  if (!(parseFloat(summa) > 0)) { showToast("Summani yozing", 'error'); return; }
+  const tur = (p.querySelector('.tolov-chip.on') || {dataset: {tur: 'naqd'}}).dataset.tur;
+  btn.disabled = true;
+  const res = await apiPost(`/delivery_person/tolov/${id}/`, {summa, tolov_turi: tur});
+  btn.disabled = false;
+  if (res.status === 'ok') { showToast(`${Number(summa).toLocaleString('ru-RU')} so'm yozildi`, 'success'); p.hidden = true; }
+  else showToast(res.error || 'Xatolik', 'error');
+}
+</script>
+{% endblock %}

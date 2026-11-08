@@ -1,0 +1,12 @@
+[Unit]
+Description=Savdoyim kunlik zaxira (baza + yuklangan rasmlar)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=savdoyim
+Group=savdoyim
+WorkingDirectory=/srv/savdoyim/app
+ExecStart=/srv/savdoyim/app/deploy/zaxira.sh
+Nice=10
+IOSchedulingClass=idle

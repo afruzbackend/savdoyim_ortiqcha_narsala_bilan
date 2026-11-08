@@ -1,0 +1,18 @@
+{% extends 'xato/_asos.html' %}
+{% block sarlavha %}Sahifa eskirgan{% endblock %}
+{% block rang1 %}var(--accent){% endblock %}{% block rang2 %}#f5920b{% endblock %}
+{% block ikon %}🔄{% endblock %}
+{% block kod %}403{% endblock %}
+{% block h1 %}Sahifa eskirib qolgan{% endblock %}
+{% block matn %}Xavfsizlik tekshiruvi o'tmadi. Odatda sahifa uzoq ochiq qolganda yoki boshqa oynada tizimdan chiqilganda shunday bo'ladi.{% endblock %}
+{% block qoshimcha %}
+<ul class="tavsiya">
+  <li>Sahifani yangilang va amalni qaytadan bajaring</li>
+  <li>Brauzerda cookie'lar yoqilganini tekshiring</li>
+  <li>Bir nechta oynada turli hisob bilan kirmang</li>
+</ul>
+{% endblock %}
+{% block tugmalar %}
+<button type="button" class="btn ikkinchi" onclick="history.back()">← Orqaga</button>
+<a href="/" class="btn">Bosh sahifa</a>
+{% endblock %}

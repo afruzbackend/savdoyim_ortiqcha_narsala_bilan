@@ -1,0 +1,865 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Mahsulot Qo'shish{% endblock %}
+{% block page_title %}Mahsulot Qo'shish{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" integrity="sha512-MQXduO8IQnJVq1qmySpN87QQkiR1bZHtorbJBD0tzy7/0U9+YIC93QWHeGTEoojMVHWWNkoCp8V6OzVSYrX0oQ==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+/* Flatpickr — loyiha (dark) dizayniga moslashtirilgan sana/vaqt tanlagich */
+.flatpickr-calendar{
+  background: var(--card, #111c30) !important;
+  border: 1px solid var(--border, #233552) !important;
+  box-shadow: var(--shadow-lg, 0 20px 60px rgba(0,0,0,.45)) !important;
+  border-radius: 14px !important;
+  font-family: inherit;
+}
+.flatpickr-calendar.arrowTop:before, .flatpickr-calendar.arrowTop:after{ display:none; }
+.flatpickr-months{ padding-top:6px; }
+.flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year{
+  color: var(--text, #f7faff) !important;
+  fill: var(--text, #f7faff) !important;
+}
+.flatpickr-current-month .flatpickr-monthDropdown-months{ background: transparent; }
+.flatpickr-weekday{ color: var(--text3, #7b8ca7) !important; background: transparent !important; }
+.flatpickr-day{ color: var(--text2, #b3c1d8) !important; border-radius:8px !important; }
+.flatpickr-day.today{ border-color: var(--accent) !important; }
+.flatpickr-day:hover{ background: var(--bg3, #101a2d) !important; }
+.flatpickr-day.selected, .flatpickr-day.selected:hover{
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color:#fff !important;
+}
+.flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay{
+  color: var(--text3, #7b8ca7) !important; opacity:.35;
+}
+.flatpickr-time{ border-top: 1px solid var(--border, #233552) !important; }
+.flatpickr-time input, .flatpickr-time .flatpickr-time-separator, .flatpickr-time .flatpickr-am-pm{
+  color: var(--text, #f7faff) !important;
+}
+.flatpickr-time input:hover, .flatpickr-time input:focus{ background: var(--bg3, #101a2d) !important; }
+.numInputWrapper span.arrowUp:after{ border-bottom-color: var(--text3, #7b8ca7) !important; }
+.numInputWrapper span.arrowDown:after{ border-top-color: var(--text3, #7b8ca7) !important; }
+#yaroqInp, .yaroq-alt{ cursor:pointer; background: var(--bg2, #0b1220); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.kat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.kat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 6px;
+  border: 1.5px solid var(--border, #e0e0e0) !important;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: transparent !important;
+  user-select: none;
+}
+.kat-card:hover {
+  border-color: var(--accent) !important;
+  background: rgba(var(--accent-rgb),0.1) !important;
+  transform: translateY(-1px);
+}
+.kat-card.active {
+  border-color: var(--accent) !important;
+  background: rgba(var(--accent-rgb),0.13) !important;
+}
+.kat-emoji { font-size: 24px; line-height: 1; }
+.kat-label {
+  font-size: 11px;
+  color: var(--text-secondary, #555);
+  text-align: center;
+  line-height: 1.3;
+}
+.kat-card.active .kat-label {
+  color: var(--accent);
+  font-weight: 600;
+}
+.kat-card.active .kat-emoji {
+  transform: scale(1.15);
+}
+/* ── Rasm: ikkita katta tugma (kamera / galereya) + tanlangan rasm ko'rinishi ── */
+.rasm-tugmalar{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+.rasm-tugma{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:120px;
+  padding:16px 10px; border:1.5px dashed rgba(var(--accent-rgb),.45); border-radius:16px; background:rgba(var(--accent-rgb),.05);
+  color:var(--text); font-family:var(--font); cursor:pointer; transition:border-color .2s, background .2s, transform .15s; }
+.rasm-tugma:hover{ border-color:var(--accent); background:rgba(var(--accent-rgb),.11); transform:translateY(-2px); }
+.rasm-tugma i{ font-size:30px; color:var(--accent); }
+.rasm-tugma b{ font-size:15px; }
+.rasm-tugma span{ font-size:12px; color:var(--text3); }
+.rasm-prev{ position:relative; margin-bottom:12px; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:var(--bg3); }
+.rasm-prev img{ display:block; width:100%; height:220px; object-fit:contain; }
+.rasm-x{ position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:none; cursor:pointer;
+  background:rgba(0,0,0,.6); color:#fff; font-size:15px; }
+/* ── Qo'shish usuli: barkod (avtomatik) yoki qo'lda ── */
+.usul-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; max-width:700px; margin-bottom:16px; }
+@media(max-width:560px){ .usul-grid{ grid-template-columns:1fr; } }
+.usul{ display:flex; flex-direction:column; gap:8px; padding:22px 20px; text-align:left; border-radius:18px; cursor:pointer;
+  border:1.5px solid var(--border); background:var(--card); color:var(--text); font-family:var(--font);
+  transition:border-color .2s, transform .15s, box-shadow .2s; }
+.usul:hover{ border-color:var(--accent); transform:translateY(-3px); box-shadow:0 10px 26px rgba(var(--accent-rgb),.16); }
+.usul .u-ikon{ width:52px; height:52px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:22px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+.usul b{ font-size:17px; }
+.usul span{ font-size:13px; color:var(--text2); line-height:1.5; }
+.usul .u-teg{ align-self:flex-start; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px;
+  background:rgba(var(--accent-rgb),.12); color:var(--accent); }
+.avto-skan{ display:flex; align-items:center; gap:12px; padding:14px 16px; border:2px dashed var(--accent); border-radius:16px;
+  background:rgba(var(--accent-rgb),.05); }
+.avto-skan > i{ font-size:26px; color:var(--accent); }
+.avto-skan input{ flex:1; min-width:0; border:0; background:transparent; font-size:18px; letter-spacing:.5px; outline:none; color:var(--text); }
+.usul-ortga{ display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--text2);
+  background:none; border:none; cursor:pointer; padding:0; margin-bottom:12px; font-family:var(--font); }
+.usul-ortga:hover{ color:var(--accent); }
+.avto-xulosa{ grid-column:span 2; display:none; }
+#mForm.avto .avto-xulosa{ display:block; }
+#mForm.avto .avto-yashir{ display:none !important; }
+/* ── Yaroqlilik muddati — chiroyli panel ── */
+.muddat-panel{ border:1px solid var(--border); border-radius:14px; padding:15px 16px 16px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, var(--bg3)), var(--bg3)); }
+.muddat-head{ display:flex; align-items:center; gap:9px; margin-bottom:12px; }
+.muddat-head .mh-ic{ width:30px; height:30px; flex-shrink:0; border-radius:9px; display:grid; place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:14px; }
+.muddat-head .mh-t{ font-weight:700; font-size:14px; color:var(--text); }
+.muddat-head .mh-opt{ color:var(--text3); font-weight:400; font-size:12.5px; }
+.muddat-tez{ display:flex; gap:7px; flex-wrap:wrap; }
+.mt-chip{ padding:8px 15px; border:1.5px solid var(--border); border-radius:999px;
+  background:var(--bg2); color:var(--text2); font-family: var(--font); font-size:13px;
+  font-weight:600; cursor:pointer; transition:border-color .15s, color .15s, transform .12s, background .15s, box-shadow .15s; }
+.mt-chip:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+.mt-chip.on{ background:linear-gradient(135deg,var(--accent),var(--accent2)); border-color:transparent; color:#fff;
+  box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+.mt-clear{ color:var(--danger); padding:8px 12px; }
+.mt-clear:hover{ border-color:var(--danger); color:var(--danger); }
+/* datetime input — chiroyli */
+.muddat-inp-wrap{ position:relative; margin-top:11px; }
+.muddat-inp-wrap .mi-ic{ position:absolute; left:14px; top:50%; transform:translateY(-50%);
+  color:var(--accent); font-size:14px; pointer-events:none; }
+#yaroqInp, .yaroq-alt{ padding-left:40px; cursor:pointer; }
+/* jonli badge */
+.muddat-badge{ display:inline-flex; align-items:center; gap:7px; margin-top:11px;
+  padding:8px 13px; border-radius:10px; font-size:12.5px; font-weight:600; line-height:1.3;
+  border:1px solid var(--border); background:var(--bg2); color:var(--text3); }
+.muddat-badge.ok{ color:var(--accent3); border-color:color-mix(in srgb, var(--accent3) 40%, transparent);
+  background:color-mix(in srgb, var(--accent3) 10%, transparent); }
+.muddat-badge.bad{ color:var(--danger); border-color:color-mix(in srgb, var(--danger) 40%, transparent);
+  background:color-mix(in srgb, var(--danger) 10%, transparent); }
+</style>
+
+<!-- 1-qadam: qanday qo'shamiz? -->
+<div class="usul-grid" id="usulTanlov">
+  <button type="button" class="usul" onclick="usulTanla('avto')">
+    <span class="u-ikon"><i class="fas fa-barcode"></i></span>
+    <b>Barkod orqali</b>
+    <span>Skanerlang yoki barkodni yozing — nomi, hajmi va turi o'zi to'ladi. Siz faqat narxni yozasiz.</span>
+    <span class="u-teg">Tez · avtomatik</span>
+  </button>
+  <button type="button" class="usul" onclick="usulTanla('qolda')">
+    <span class="u-ikon"><i class="fas fa-pen-to-square"></i></span>
+    <b>Qo'lda kiritish</b>
+    <span>Nomi, barkodi, hajmi, turi va boshqa hamma maydonni o'zingiz to'ldirasiz.</span>
+    <span class="u-teg">Barkodsiz tovar uchun ham</span>
+  </button>
+</div>
+
+<!-- 2-qadam (avtomatik): barkodni skanerlash yoki yozish -->
+<div class="card" id="avtoPanel" style="max-width:700px;display:none;">
+  <button type="button" class="usul-ortga" onclick="usulTanla('')"><i class="fas fa-arrow-left"></i> Usulni almashtirish</button>
+  <div class="card-title"><i class="fas fa-barcode"></i> Barkodni skanerlang yoki yozing</div>
+  <div class="avto-skan">
+    <i class="fas fa-barcode"></i>
+    <input id="avtoInp" inputmode="numeric" autocomplete="off" placeholder="4780000000000 — yozib Enter bosing" aria-label="Barkod">
+    <button type="button" class="btn btn-primary" onclick="kameraOch()"><i class="fas fa-camera"></i> <span class="kamera-txt">Kamera</span></button>
+  </div>
+  <div id="avtoHolat" style="font-size:13px;color:var(--text3);margin-top:10px;">USB skaner bilan skanerlasangiz ham shu yerga tushadi.</div>
+</div>
+
+<div class="card" id="formKarta" style="max-width:700px;display:none;">
+  <button type="button" class="usul-ortga" onclick="usulTanla('')"><i class="fas fa-arrow-left"></i> Usulni almashtirish</button>
+  <form id="mForm" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+
+      <!-- Avtomatik: bazadan topilgan tovar (nomi, hajmi, turi, rasmi) -->
+      <div class="avto-xulosa">
+        <div id="avtoKarta"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="usulTanla('avto')"><i class="fas fa-barcode"></i> Boshqa barkod</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="avtoniOch()"><i class="fas fa-pen"></i> Nomi/turini o'zgartirish</button>
+        </div>
+      </div>
+
+      <!-- Mahsulot nomi -->
+      <div class="form-group avto-yashir" style="grid-column:span 2;">
+        <label class="form-label">Mahsulot nomi *</label>
+        <input type="text" name="nomi" class="form-control"
+               placeholder="Coca-Cola 1L" required>
+      </div>
+
+      <!-- 2) Birlik: miqdor va narx shu birlikda (dona, kg, litr, blok ...) -->
+      <div class="form-group avto-yashir">
+        <label class="form-label" for="birlikSel">O'lchov birligi</label>
+        <select name="birlik" id="birlikSel" class="form-control" onchange="pluKorsat()" data-birlik-tanlov>
+          <option value="dona">Dona</option>
+          <option value="kg">Kilogram (tarozi)</option>
+          <option value="litr">Litr</option>
+          <option value="metr">Metr</option>
+          <option value="quti">Quti</option>
+          <option value="blok">Blok</option>
+          <option value="qop">Qop</option>
+        </select>
+      </div>
+
+      <!-- 3) Miqdori — tanlangan birlikda -->
+      <div class="form-group">
+        <label class="form-label">Ombordagi miqdori <span class="birlik-yoz" data-shakl="({b})">(dona)</span></label>
+        <input type="number" name="soni" class="form-control" data-miqdor
+               placeholder="0" min="0" step="1">
+      </div>
+      <!-- Qadoq: blok/quti/qop ichida nechta dona -->
+      <div class="form-group" id="qadoqBox" style="display:none;">
+        <label class="form-label" for="qadoqInp"><i class="fas fa-box" style="color:var(--accent);"></i> 1 ta qadoqda nechta dona?</label>
+        <input type="number" name="qadoqdagi_soni" id="qadoqInp" class="form-control" min="1" max="10000" step="1" value="1" placeholder="Masalan: 6">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Do'kon qabul qilganda blok avtomatik donaga aylanadi (10 blok × 6 = 60 dona).</div>
+      </div>
+
+      {% if user.rol == 'dokon_egasi' %}
+      <!-- PLU — tarozi raqami (faqat kg/litr) -->
+      <div class="form-group" id="pluBox" style="display:none;">
+        <label class="form-label" for="pluInp"><i class="fas fa-scale-balanced" style="color:var(--accent2);"></i> Tarozi raqami (PLU)</label>
+        <input type="text" name="plu" id="pluInp" class="form-control" inputmode="numeric" maxlength="5"
+               placeholder="Bo'sh qoldirsangiz — avtomatik (100, 101 ...)" oninput="this.value=this.value.replace(/\D/g,'')">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Kassada shu raqamni yozib Enter bosilsa — mahsulot chiqadi. Masalan: 111 — olma, 435 — kartoshka.</div>
+      </div>
+      {% endif %}
+
+      <div class="form-group avto-yashir">
+        <label class="form-label">Minimum <span class="birlik-yoz" data-shakl="({b})">(dona)</span> — kam qolsa ogohlantiradi</label>
+        <input type="number" name="minimum_son" class="form-control" data-miqdor
+               placeholder="5" min="0" step="1">
+      </div>
+
+      <!-- Narx -->
+      <div class="form-group">
+        <label class="form-label" for="narxInp">Sotish narxi <span class="birlik-yoz" data-shakl="— 1 {b} uchun">— 1 dona uchun</span>, UZS *</label>
+        <input type="number" name="narx" id="narxInp" class="form-control"
+               placeholder="15000" min="0" required>
+      </div>
+
+      <!-- Turi (kategoriya) — miqdor va narxdan keyin -->
+      <div class="form-group avto-yashir" style="grid-column:span 2;">
+        <label class="form-label" for="kategoriyaVal">Mahsulot turi *</label>
+        <input type="hidden" name="kategoriya" id="kategoriyaVal">
+        <div class="kat-grid" id="kategoriyaGrid">
+          <div class="kat-card" data-val="ichimliklar" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥤</span>
+            <span class="kat-label">Ichimliklar</span>
+          </div>
+          <div class="kat-card" data-val="non" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🍞</span>
+            <span class="kat-label">Non mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="sut" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥛</span>
+            <span class="kat-label">Sut mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="gosht" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥩</span>
+            <span class="kat-label">Go'sht mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="baliq" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🐟</span>
+            <span class="kat-label">Baliq mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="tuxum" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥚</span>
+            <span class="kat-label">Tuxum</span>
+          </div>
+          <div class="kat-card" data-val="un_yorma" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🌾</span>
+            <span class="kat-label">Un va yorma</span>
+          </div>
+          <div class="kat-card" data-val="makaron" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🍝</span>
+            <span class="kat-label">Makaron</span>
+          </div>
+          <div class="kat-card" data-val="shirinlik" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🍬</span>
+            <span class="kat-label">Shirinliklar</span>
+          </div>
+          <div class="kat-card" data-val="choy_qahva" onclick="tanlaKat(this)">
+            <span class="kat-emoji">☕</span>
+            <span class="kat-label">Choy va qahva</span>
+          </div>
+          <div class="kat-card" data-val="yog" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🫙</span>
+            <span class="kat-label">Yog' mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="konserva" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥫</span>
+            <span class="kat-label">Konserva</span>
+          </div>
+          <div class="kat-card" data-val="muzlatilgan" onclick="tanlaKat(this)">
+            <span class="kat-emoji">❄️</span>
+            <span class="kat-label">Muzlatilgan</span>
+          </div>
+          <div class="kat-card" data-val="yarim_tayyor" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🍱</span>
+            <span class="kat-label">Yarim tayyor</span>
+          </div>
+          <div class="kat-card" data-val="meva_sabzavot" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🥦</span>
+            <span class="kat-label">Meva va sabzavot</span>
+          </div>
+          <div class="kat-card" data-val="ziravorlar" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🧂</span>
+            <span class="kat-label">Ziravorlar</span>
+          </div>
+          <div class="kat-card" data-val="gazaklar" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🍿</span>
+            <span class="kat-label">Gazaklar</span>
+          </div>
+          <div class="kat-card" data-val="gigiyena" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🧴</span>
+            <span class="kat-label">Gigiyena</span>
+          </div>
+          <div class="kat-card" data-val="maishiy_kimyo" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🧹</span>
+            <span class="kat-label">Maishiy kimyo</span>
+          </div>
+          <div class="kat-card" data-val="tamaki" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🚬</span>
+            <span class="kat-label">Tamaki</span>
+          </div>
+          <div class="kat-card" data-val="bolalar" onclick="tanlaKat(this)">
+            <span class="kat-emoji">👶</span>
+            <span class="kat-label">Bolalar mahsulotlari</span>
+          </div>
+          <div class="kat-card" data-val="hayvonlar" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🐾</span>
+            <span class="kat-label">Hayvonlar uchun</span>
+          </div>
+          <div class="kat-card" data-val="hayvon_ozuqa" onclick="tanlaKat(this)">
+            <span class="kat-emoji">🦴</span>
+            <span class="kat-label">Hayvon ozuqasi</span>
+          </div>
+          <div class="kat-card" data-val="boshqa" onclick="tanlaKat(this)">
+            <span class="kat-emoji">📦</span>
+            <span class="kat-label">Boshqalar</span>
+          </div>
+        </div>
+        <div id="katXato" style="color:var(--danger);font-size:13px;margin-top:6px;display:none;">
+          ⚠️ Mahsulot turini tanlang!
+        </div>
+        <!-- Turi tanlangach — shu turga mos hajmlar (ichimlik: 0.25 / 0.33 / 0.5 / 1 L ...) -->
+        <div id="hajmBox" hidden style="margin-top:12px;">
+          <label class="form-label" style="margin-bottom:0;">Hajmi <span style="color:var(--text3);font-weight:400;">— tanlasangiz nomga qo'shiladi</span></label>
+          <div class="hajm-chiplar" id="hajmChiplar"></div>
+        </div>
+      </div>
+
+      <!-- Yaroqlilik muddati — tez tugmalar + jonli ko'rsatgich -->
+      <div class="form-group" style="grid-column:span 2;">
+        <div class="muddat-panel">
+          <div class="muddat-head">
+            <span class="mh-ic"><i class="fas fa-hourglass-half"></i></span>
+            <span class="mh-t">Yaroqlilik muddati <span class="mh-opt">(ixtiyoriy)</span></span>
+          </div>
+          <div class="muddat-tez">
+            <button type="button" class="mt-chip" onclick="muddatQoy(7,this)">1 hafta</button>
+            <button type="button" class="mt-chip" onclick="muddatQoy(30,this)">1 oy</button>
+            <button type="button" class="mt-chip" onclick="muddatQoy(90,this)">3 oy</button>
+            <button type="button" class="mt-chip" onclick="muddatQoy(180,this)">6 oy</button>
+            <button type="button" class="mt-chip" onclick="muddatQoy(365,this)">1 yil</button>
+            <button type="button" class="mt-chip mt-clear" onclick="muddatTozala()" title="Tozalash"><i class="fas fa-xmark"></i></button>
+          </div>
+          <div class="muddat-inp-wrap">
+            <i class="fas fa-calendar-day mi-ic"></i>
+            <input type="text" name="yaroqlilik_muddati" class="form-control" id="yaroqInp"
+                   placeholder="Sana va vaqt tanlang" autocomplete="off" readonly>
+          </div>
+          <div id="muddatKorinish" class="muddat-badge">
+            <i class="fas fa-circle-info"></i> Tugmadan tanlang yoki sanani yozing — shu vaqtdan keyin sotilmaydi.
+          </div>
+        </div>
+      </div>
+
+      <!-- Barkod -->
+      <div class="form-group avto-yashir">
+        <label class="form-label" for="barkodInp">Barkod{% if user.rol == 'distribyutor' or user.rol == 'zavod' %} <span style="color:var(--danger);">*</span>{% endif %}</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" name="barkod" class="form-control" style="flex:1;"
+                 placeholder="4870000000000" id="barkodInp" {% if user.rol == 'distribyutor' or user.rol == 'zavod' %}required{% endif %}>
+          <button type="button" class="btn btn-primary" onclick="kameraOch()"
+                  title="Kamera bilan skanerlash" style="flex-shrink:0;">
+            <i class="fas fa-camera"></i> <span class="kamera-txt">Skaner</span>
+          </button>
+        </div>
+        <div id="barkodInfo" style="font-size:12.5px;margin-top:6px;display:none;"></div>
+      </div>
+
+      <!-- IKPU (MXIK) -->
+      <div class="form-group avto-yashir">
+        <label class="form-label">IKPU (MXIK) kodi <span style="color:var(--text3);font-weight:400;">— 17 raqam, fiskal chek uchun</span></label>
+        <input type="text" name="ikpu" class="form-control" maxlength="17" inputmode="numeric"
+               pattern="\d{17}" placeholder="10202001001000000">
+        <div style="font-size:11.5px;color:var(--text3);margin-top:5px;">
+          Kodni <a href="https://tasnif.soliq.uz" target="_blank" rel="noopener" style="color:var(--accent);">tasnif.soliq.uz</a> dan toping. Keyin ham kiritish mumkin.
+        </div>
+      </div>
+
+      <!-- Tavsif -->
+      <div class="form-group avto-yashir" style="grid-column:span 2;">
+        <label class="form-label">Tavsif</label>
+        <textarea name="tavsif" class="form-control" rows="2"
+                  placeholder="Mahsulot haqida..."></textarea>
+      </div>
+
+      <!-- Rasm: kamera yoki galereya (2 ta katta tugma) -->
+      <div class="form-group avto-yashir" id="rasmBlok" style="grid-column:span 2;">
+        <label class="form-label" for="rasmInp">Mahsulot rasmi <span style="color:var(--text3);font-weight:400;">(ixtiyoriy — keyin ham qo'shsa bo'ladi)</span></label>
+        <input type="file" name="rasm" id="rasmInp" accept="image/*" onchange="prev(this)" hidden>
+        <input type="file" id="camInp" accept="image/*" capture="environment" hidden>
+        <div class="rasm-prev" id="rasmPrev" hidden>
+          <img id="prevImg" alt="">
+          <button type="button" class="rasm-x" onclick="rasmOchir()" aria-label="Rasmni olib tashlash"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="rasm-tugmalar">
+          <button type="button" class="rasm-tugma" onclick="document.getElementById('camInp').click()">
+            <i class="fas fa-camera"></i><b>Rasmga olish</b><span>Kamera ochiladi</span>
+          </button>
+          <button type="button" class="rasm-tugma" onclick="document.getElementById('rasmInp').click()">
+            <i class="fas fa-images"></i><b>Galereyadan</b><span>Tayyor rasmni tanlang</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button type="submit" class="btn btn-primary" id="saveBtn">
+        <i class="fas fa-save"></i> Saqlash
+      </button>
+      <a href="/product/mahsulot/" class="btn btn-outline">Bekor qilish</a>
+    </div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js" integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{% static 'hajm.js' %}?v=20261103"></script>
+<script>
+const BIRLIK_NOMI = {dona: 'dona', kg: 'kg', litr: 'litr', metr: 'metr', quti: 'quti', blok: 'blok', qop: 'qop'};
+function birlikYoz(v){
+  document.querySelectorAll('.birlik-yoz').forEach(el => {
+    el.textContent = el.dataset.shakl.replace('{b}', BIRLIK_NOMI[v] || v || 'dona');
+  });
+}
+function pluKorsat(){
+  const b = document.getElementById('pluBox');
+  const v = (document.getElementById('birlikSel') || {}).value;
+  birlikYoz(v);
+  if (b) b.style.display = ['kg','litr','gramm','metr'].includes(v) ? '' : 'none';
+  const q = document.getElementById('qadoqBox');
+  if (q) q.style.display = ['blok','quti','qop'].includes(v) ? '' : 'none';
+}
+document.addEventListener('DOMContentLoaded', pluKorsat);
+// Yaroqlilik muddati — dizaynga mos, o'zbekcha sana/vaqt tanlagich (flatpickr)
+const yaroqFP = flatpickr("#yaroqInp", {
+  enableTime: true,
+  time_24hr: true,
+  dateFormat: "Y-m-dTH:i",   // formaga yuboriladigan qiymat (backend shu formatni kutadi)
+  altInput: true,
+  altFormat: "d.m.Y — H:i",  // foydalanuvchiga chiroyli ko'rinishda ko'rsatiladi
+  altInputClass: "form-control yaroq-alt",
+  locale: {
+    weekdays: {
+      shorthand: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'],
+      longhand: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'],
+    },
+    months: {
+      shorthand: ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'],
+      longhand: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'],
+    },
+    firstDayOfWeek: 1,
+    rangeSeparator: ' — ',
+  },
+  onChange: function(){ muddatKorsat(); },
+});
+
+function tanlaKat(el) {
+  document.querySelectorAll('.kat-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('kategoriyaVal').value = el.dataset.val;
+  document.getElementById('katXato').style.display = 'none';
+  hajmYangila();
+}
+// Hajm chiplari: tanlangan hajm nomga yoziladi ("Pepsi" -> "Pepsi 0.5 L"), boshqasini bossangiz almashadi
+function hajmYangila(){
+  const kat = document.getElementById('kategoriyaVal').value;
+  const nom = document.querySelector('#mForm input[name="nomi"]');
+  hajmChiplar(document.getElementById('hajmChiplar'), kat, nomdanHajm(nom.value), h => { nom.value = nomgaHajm(nom.value, h); });
+  document.getElementById('hajmBox').hidden = !(SV_HAJMLAR[kat] || []).length;
+}
+document.querySelector('#mForm input[name="nomi"]').addEventListener('input', () => {
+  if (document.getElementById('kategoriyaVal').value) hajmYangila();
+});
+
+// ── Yaroqlilik muddati — tez tanlash ──
+function _dtLocal(d){
+  const p = n => String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+}
+function muddatQoy(kun, btn){
+  const d = new Date();
+  d.setDate(d.getDate() + kun);
+  d.setHours(23, 59, 0, 0);
+  yaroqFP.setDate(d, true);   // true = onChange ni ham chaqiradi
+  document.querySelectorAll('.mt-chip').forEach(c => c.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+}
+function muddatTozala(){
+  yaroqFP.clear();
+  document.querySelectorAll('.mt-chip').forEach(c => c.classList.remove('on'));
+  muddatKorsat();
+}
+function muddatKorsat(){
+  const el = document.getElementById('muddatKorinish');
+  const v = document.getElementById('yaroqInp').value;
+  el.classList.remove('ok','bad');
+  if(!v){
+    el.innerHTML = '<i class="fas fa-circle-info"></i> Tugmadan tanlang yoki sanani yozing — shu vaqtdan keyin sotilmaydi.';
+    return;
+  }
+  const d = new Date(v), now = new Date();
+  const kun = Math.round((d - now) / 86400000);
+  const sana = d.toLocaleDateString('ru-RU') + ' ' + d.toTimeString().slice(0,5);
+  if(kun < 0){
+    el.classList.add('bad');
+    el.innerHTML = '<i class="fas fa-ban"></i> Bu sana o\'tib ketgan!';
+  } else {
+    let m = kun >= 365 ? ('~' + (Math.round(kun/365*10)/10) + ' yil')
+          : kun >= 30  ? ('~' + Math.round(kun/30) + ' oy')
+          : (kun + ' kun');
+    el.classList.add('ok');
+    el.innerHTML = '<i class="fas fa-circle-check"></i> ' + m + ' qoldi · ' + sana;
+  }
+}
+
+// Son/narx maydonlariga 0 yozib qo'yilmaydi: bo'sh qoladi (soni — 0, minimum — 5 deb olinadi)
+
+function prev(inp) {
+  if (inp.files && inp.files[0]) {
+    const r = new FileReader();
+    r.onload = e => {
+      document.getElementById('prevImg').src = e.target.result;
+      document.getElementById('rasmPrev').hidden = false;
+    };
+    r.readAsDataURL(inp.files[0]);
+  }
+}
+function rasmOchir() {
+  document.getElementById('rasmInp').value = '';
+  document.getElementById('camInp').value = '';
+  document.getElementById('rasmPrev').hidden = true;
+}
+
+/* ═══ Qo'shish usuli ═══
+   'avto'  — barkod skanerlanadi/yoziladi -> nomi, hajmi, turi, birligi, rasmi bazadan; faqat narx (va soni) yoziladi
+   'qolda' — hamma maydon qo'lda
+   ''      — tanlov ekrani */
+let USUL = '';
+function formaniTozala() {
+  const f = document.getElementById('mForm');
+  f.reset();
+  f.classList.remove('avto');
+  document.querySelectorAll('.kat-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('kategoriyaVal').value = '';
+  document.getElementById('hajmBox').hidden = true;
+  document.getElementById('barkodInfo').style.display = 'none';
+  if (typeof yaroqFP !== 'undefined') yaroqFP.clear();
+  rasmOchir();
+  _oxirgiQidir = '';
+  pluKorsat();
+}
+function usulTanla(u) {
+  USUL = u;
+  document.getElementById('usulTanlov').style.display = u ? 'none' : '';
+  document.getElementById('avtoPanel').style.display = u === 'avto' ? '' : 'none';
+  document.getElementById('formKarta').style.display = u === 'qolda' ? '' : 'none';
+  if (u === 'avto') {
+    formaniTozala();
+    const inp = document.getElementById('avtoInp');
+    inp.value = '';
+    document.getElementById('avtoHolat').textContent = 'USB skaner bilan skanerlasangiz ham shu yerga tushadi.';
+    setTimeout(() => inp.focus(), 50);
+  }
+  if (u === 'qolda') {
+    formaniTozala();          // avtomatikdan qaytgan bo'lsa — eski ma'lumot qolmasin, hamma maydon ko'rinsin
+    setTimeout(() => document.querySelector('#mForm input[name="nomi"]').focus(), 50);
+  }
+}
+// Avtomatik: forma ochilgandan keyin nomi/turini qo'lda o'zgartirmoqchi bo'lsa — hamma maydon ko'rinadi
+function avtoniOch() {
+  document.getElementById('mForm').classList.remove('avto');
+  document.querySelector('#mForm input[name="nomi"]').focus();
+}
+async function avtoQidir(kod) {
+  kod = (kod || '').trim();
+  if (!kod) return;
+  const holat = document.getElementById('avtoHolat');
+  holat.textContent = "⏳ Barkod bazasidan qidirilmoqda...";
+  const d = await barkodMalumot(kod);
+  formaniTozala();
+  document.getElementById('barkodInp').value = kod;
+  document.getElementById('avtoPanel').style.display = 'none';
+  document.getElementById('formKarta').style.display = '';
+  await barkodQidir(kod);                       // nomi + hajm, birlik, tur, rasm haqida xabar
+  if (!d.topildi) {
+    // Bazada yo'q — barkod yozilgan holda qo'lda to'ldirishga o'tamiz
+    USUL = 'qolda';
+    showToast("Bu barkod bazada yo'q — nomi va turini o'zingiz kiriting", 'info');
+    document.querySelector('#mForm input[name="nomi"]').focus();
+    return;
+  }
+  const f = document.getElementById('mForm');
+  const kat = document.querySelector('.kat-card.active .kat-label');
+  document.getElementById('avtoKarta').innerHTML = barkodKarta(d,
+    (kat ? escHtml(kat.textContent) + ' · ' : '') + (d.rasm ? "rasm bazadan qo'yiladi" : "rasmsiz"));
+  // Turi bazada bo'lmasa — tanlash uchun turlar ko'rinib tursin
+  f.classList.toggle('avto', !!document.getElementById('kategoriyaVal').value);
+  document.getElementById('narxInp').focus();
+}
+document.getElementById('avtoInp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); avtoQidir(e.target.value); }
+});
+
+// "Rasmga olish" (kamera) — olingan faylni asosiy name="rasm" inputga uzatamiz
+document.getElementById('camInp').addEventListener('change', function() {
+  if (this.files && this.files[0]) {
+    const dt = new DataTransfer();
+    dt.items.add(this.files[0]);
+    const rasmInp = document.getElementById('rasmInp');
+    rasmInp.files = dt.files;
+    prev(rasmInp);
+  }
+});
+
+document.getElementById('mForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  if (!document.getElementById('kategoriyaVal').value) {
+    this.classList.remove('avto');
+    document.getElementById('katXato').style.display = 'block';
+    document.getElementById('kategoriyaGrid').scrollIntoView({behavior:'smooth'});
+    return;
+  }
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Saqlanmoqda...';
+
+  const fd = new FormData(this);
+  try {
+    const r = await fetch('/product/mahsulot/qoshish/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+      body: fd
+    });
+    const res = await r.json();
+    if (res.status === 'ok') {
+      location.href = '/product/mahsulot/';   // "... qo'shildi" xabari ro'yxat sahifasida tepada chiqadi
+    } else {
+      showToast(res.error || 'Xatolik yuz berdi!', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
+    }
+  } catch(err) {
+    showToast('Server bilan bog\'lanishda xatolik!', 'error');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
+  }
+});
+</script>
+
+<!-- ═══════ KAMERA BARKOD SKANERI (mahsulot qo'shish) ═══════ -->
+<style>
+.skan-modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;
+  display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);}
+.skan-box{background:var(--card);border:1px solid var(--border);border-radius:18px;
+  width:100%;max-width:440px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.skan-head{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;}
+.skan-head i{color:var(--accent);}
+.skan-close{background:none;border:none;color:var(--text2);font-size:26px;cursor:pointer;line-height:1;}
+.skan-close:hover{color:var(--danger);}
+.skan-video-wrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;overflow:hidden;}
+.skan-video-wrap video{width:100%;height:100%;object-fit:cover;}
+.skan-frame{position:absolute;inset:18% 12%;border:2px solid rgba(255,255,255,0.5);
+  border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,0.25);}
+.skan-line{position:absolute;left:12%;right:12%;height:2px;background:var(--accent);
+  box-shadow:0 0 12px var(--accent);animation:skanScan 2s ease-in-out infinite;}
+@keyframes skanScan{0%,100%{top:20%;}50%{top:78%;}}
+.skan-status{padding:12px 18px;text-align:center;font-size:14px;font-weight:600;color:var(--text2);}
+@media (max-width:560px){.kamera-txt{display:none;}}
+</style>
+
+<div id="skanModal" class="skan-modal" style="display:none;">
+  <div class="skan-box">
+    <div class="skan-head">
+      <span><i class="fas fa-barcode"></i> Barkodni kameraga ko'rsating</span>
+      <button class="skan-close" onclick="kameraYop()">&times;</button>
+    </div>
+    <div class="skan-video-wrap">
+      <video id="skanVid" autoplay playsinline muted></video>
+      <div class="skan-frame"></div>
+      <div class="skan-line"></div>
+    </div>
+    <div class="skan-status" id="skanStatus">Kamera yoqilmoqda...</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" integrity="sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+let skanReader=null, skanStream=null, skanRunning=false;
+
+function setStatus(t){ document.getElementById('skanStatus').textContent = t; }
+
+async function kameraOch(){
+  document.getElementById('skanModal').style.display = 'flex';
+  setStatus('Kamera yoqilmoqda...');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setStatus("Bu qurilmada kamera mavjud emas"); return;
+  }
+  try{
+    if(typeof ZXing !== 'undefined'){
+      skanReader = new ZXing.BrowserMultiFormatReader();
+      await skanReader.decodeFromVideoDevice(null, 'skanVid', (res) => {
+        if(res) onBarkod(res.getText());
+      });
+      skanRunning = true;
+      setStatus("Barkodni ramka ichiga joylang");
+    } else {
+      skanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      document.getElementById('skanVid').srcObject = skanStream;
+      skanRunning = true;
+      if('BarcodeDetector' in window){ setStatus("Barkodni ramka ichiga joylang"); bdLoop(); }
+      else setStatus("Brauzer skanerni qo'llab-quvvatlamaydi");
+    }
+  }catch(e){ setStatus("Kamera ochilmadi: " + (e.message||e)); }
+}
+
+async function bdLoop(){
+  const v = document.getElementById('skanVid');
+  let bd; try{ bd = new BarcodeDetector(); }catch(e){ return; }
+  while(skanRunning){
+    try{
+      const codes = await bd.detect(v);
+      if(codes && codes.length) onBarkod(codes[0].rawValue);
+    }catch(e){}
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+
+function bip(){
+  try{
+    const a = new (window.AudioContext||window.webkitAudioContext)();
+    const o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.2, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15);
+    o.start(); o.stop(a.currentTime + 0.15);
+  }catch(e){}
+}
+
+// Barkod bo'yicha nomi/kategoriyani topib to'ldiradi (skaner va qo'lda yozish uchun umumiy)
+let _oxirgiQidir = '';
+async function barkodQidir(kod){
+  kod = (kod||'').trim();
+  if(!kod || kod === _oxirgiQidir) return;   // takror qidirmaymiz
+  _oxirgiQidir = kod;
+  const info = document.getElementById('barkodInfo');
+  info.style.display = 'block';
+  info.style.color = 'var(--text2)';
+  info.innerHTML = '⏳ Barkod bo\'yicha ma\'lumot qidirilmoqda...';
+  try{
+    const d = await barkodMalumot(kod);
+    if(d.topildi){
+      const nomInp = document.querySelector('#mForm input[name="nomi"]');
+      // Nom + hajm ("Pepsi" + "0.5 L"), hajm nomda allaqachon bo'lsa qo'shilmaydi
+      const toliq = d.hajm ? nomgaHajm(d.nomi, d.hajm) : d.nomi;
+      if(nomInp && !nomInp.value.trim()){ nomInp.value = toliq; }
+      const bs = document.getElementById('birlikSel');
+      if(bs && d.birlik && [...bs.options].some(o => o.value === d.birlik)){ bs.value = d.birlik; bs.dispatchEvent(new Event('change')); }
+      if(d.kategoriya){
+        const chip = document.querySelector('.kat-card[data-val="' + d.kategoriya + '"]');
+        if(chip) tanlaKat(chip);
+      }
+      info.style.color = 'var(--text)';
+      info.innerHTML = barkodKarta(d, d.rasm ? "✓ Rasm o'zi qo'yiladi (boshqa rasm yuklasangiz — o'sha)" : "Rasmni yuklang — keyingi safar hammaga o'zi chiqadi");
+      showToast('Mahsulot topildi: ' + d.nomi, 'success');
+    } else {
+      info.style.color = 'var(--warn)';
+      info.innerHTML = '⚠️ Bu barkod bazada topilmadi. Nomi va boshqa maydonlarni qo\'lda kiriting.';
+    }
+  }catch(e){
+    info.style.color = 'var(--warn)';
+    info.innerHTML = '⚠️ Ma\'lumot olishda xatolik. Qo\'lda kiriting.';
+  }
+}
+
+// Kameradan kelgan barkod
+async function onBarkod(kod){
+  kod = (kod||'').trim();
+  if(!kod) return;
+  bip();
+  kameraYop();
+  if (USUL === 'avto') { document.getElementById('avtoInp').value = kod; avtoQidir(kod); return; }
+  document.getElementById('barkodInp').value = kod;
+  barkodQidir(kod);
+}
+
+// Barkodni QO'LDA yozganda ham qidiradi: yozib bo'lgach (700ms), Enter, yoki boshqa maydonga o'tganda
+(function(){
+  const bi = document.getElementById('barkodInp');
+  if(!bi) return;
+  let t = null;
+  bi.addEventListener('input', function(){
+    clearTimeout(t);
+    const v = bi.value.trim();
+    if(v.length >= 8){ t = setTimeout(function(){ barkodQidir(v); }, 700); }
+  });
+  bi.addEventListener('change', function(){
+    const v = bi.value.trim();
+    if(v.length >= 6){ barkodQidir(v); }
+  });
+  bi.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); barkodQidir(bi.value.trim()); }
+  });
+  // Kassadan "Qo'shish" bosib kelinganda: ?barkod=... — barkod bazasidan nom/hajm/rasm o'zi to'ladi
+  const kel = new URLSearchParams(location.search).get('barkod');
+  if(kel){ usulTanla('avto'); document.getElementById('avtoInp').value = kel.trim().slice(0, 50); avtoQidir(kel.trim().slice(0, 50)); }
+})();
+
+function kameraYop(){
+  skanRunning = false;
+  try{ if(skanReader){ skanReader.reset(); skanReader = null; } }catch(e){}
+  try{ if(skanStream){ skanStream.getTracks().forEach(t => t.stop()); skanStream = null; } }catch(e){}
+  document.getElementById('skanModal').style.display = 'none';
+}
+</script>
+
+{% endblock %}

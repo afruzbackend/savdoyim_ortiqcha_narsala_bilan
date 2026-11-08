@@ -1,0 +1,64 @@
+# Har push va pull request'da: PostgreSQL bilan to'liq testlar + migratsiya tekshiruvi.
+# Qizil bo'lsa — main'ga qo'shmang.
+name: Testlar
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: testlar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: savdoyim_ci
+          POSTGRES_USER: savdoyim
+          POSTGRES_PASSWORD: ci-parol
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U savdoyim"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DB_ENGINE: postgres
+      DB_NAME: savdoyim_ci
+      DB_USER: savdoyim
+      DB_PASSWORD: ci-parol
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DJANGO_DEBUG: 'True'                 # testlar lokal sozlama bilan (DEBUG=False da SECRET_KEY/HOSTS majburiy)
+      DJANGO_SECRET_KEY: ci-faqat-sinov-uchun-maxfiy-emas
+      RUN_BOT_WITH_SERVER: 'False'
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Kutubxonalar
+        run: pip install -r requirements.txt
+
+      - name: Django tekshiruvi
+        run: python manage.py check
+
+      - name: Migratsiyalar modelga mosmi (yozilmagan migratsiya yo'q)
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Migratsiyalar toza bazaga qo'llanadimi
+        run: python manage.py migrate --noinput
+
+      - name: Testlar (PostgreSQL)
+        run: python manage.py test --noinput

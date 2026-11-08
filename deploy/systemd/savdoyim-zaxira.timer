@@ -1,0 +1,11 @@
+[Unit]
+Description=Savdoyim zaxirasi — har kuni 03:30
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# Kompyuter o'chiq bo'lgan bo'lsa — yoqilganda o'tkazib yuborilgan zaxira olinadi
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

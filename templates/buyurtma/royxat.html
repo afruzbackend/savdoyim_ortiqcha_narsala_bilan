@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Buyurtmalar{% endblock %}
+{% block page_title %}Buyurtmalar{% endblock %}
+{% block page_sub %}Barcha buyurtmalar{% endblock %}
+{% block topbar_actions %}
+{% if user.rol == 'dokon_egasi' %}
+<a href="/order/buyurtma/berish/" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Yangi Buyurtma</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>#</th>
+        <th>{% if user.rol == 'distribyutor' %}Dokon{% else %}Distribyutor{% endif %}</th>
+        <th>Jami</th>
+        <th>Holat</th>
+        <th>Sana</th>
+        <th>Amal</th>
+      </tr>
+      {% for b in buyurtmalar %}
+      <tr>
+        <td style="color:var(--text3);">#{{ b.id }}</td>
+        <td style="font-weight:600;">
+          {% if user.rol == 'distribyutor' %}{{ b.dokon.dokon_nomi }}
+          {% else %}{{ b.distribyutor.kompaniya_nomi|default:"-" }}{% endif %}
+          <details style="font-weight:400;font-size:12px;color:var(--text2);margin-top:4px;">
+            <summary style="cursor:pointer;">{{ b.mahsulotlar.all|length }} ta qator</summary>
+            {% for bm in b.mahsulotlar.all %}<div>{{ bm.mahsulot_nomi }} — {{ bm.soni|son }}{% if bm.narx %} × {{ bm.narx|floatformat:0 }}{% endif %}</div>{% endfor %}
+            {% if b.izoh %}<div style="color:var(--text3);margin-top:4px;">Izoh: {{ b.izoh }}</div>{% endif %}
+          </details>
+        </td>
+        <td style="color:var(--accent);font-weight:700;">{{ b.jami|floatformat:0 }} UZS</td>
+        <td>
+          {% if b.holat == 'yangi' %}<span class="status status-blue"><i class="fas fa-circle" style="font-size:7px;"></i> Yangi</span>
+          {% elif b.holat == 'qabul_qilindi' %}<span class="status status-warn"><i class="fas fa-check"></i> Qabul qilindi</span>
+          {% elif b.holat == 'tayyorlanmoqda' %}<span class="status status-purple"><i class="fas fa-cog"></i> Tayyorlanmoqda</span>
+          {% elif b.holat == 'yolda' %}<span class="status status-blue"><i class="fas fa-truck"></i> Yo'lda</span>
+          {% elif b.holat == 'yetkazildi' %}<span class="status status-green"><i class="fas fa-check-double"></i> Yetkazildi</span>
+          {% else %}<span class="status status-red"><i class="fas fa-times"></i> Bekor</span>{% endif %}
+        </td>
+        <td style="color:var(--text3);">{{ b.yaratilgan|date:"d.m.Y H:i" }}</td>
+        <td>
+          {% if user.rol == 'distribyutor' %}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            {% if b.holat == 'yangi' %}
+              <button onclick="bAmal({{ b.id }},'qabul_qilindi')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Qabul</button>
+              <button onclick="bAmal({{ b.id }},'bekor')" class="btn btn-outline btn-sm" style="color:var(--danger);"><i class="fas fa-times"></i> Rad</button>
+            {% elif b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' or b.holat == 'yolda' %}
+              {% with j=b.faol_jonatma %}
+              {% if j %}
+              <a href="/distribyutor/jonatmalar/" class="btn btn-outline btn-sm"><i class="fas fa-truck-fast"></i> Jo'natma #{{ j.id }} · {{ j.get_holat_display }}</a>
+              {% if j.holat == 'qabul_qilindi' or j.holat == 'yolda' %}<a href="{% url 'kuzatuv' %}?j={{ j.id }}" class="btn btn-outline btn-sm"><i class="fas fa-location-dot"></i> Xaritada</a>{% endif %}
+              {% else %}
+              <a href="/distribyutor/jonatish/?buyurtma={{ b.id }}" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Jo'natma yaratish</a>
+              {% endif %}
+              {% endwith %}
+            {% else %}
+              <span style="font-size:12px;color:var(--text3);"><i class="fas fa-flag-checkered"></i> Yakunlandi</span>
+            {% endif %}
+          </div>
+          {% elif user.rol == 'dokon_egasi' %}
+            {% if b.holat == 'yangi' or b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' %}
+              <button onclick="svTasdiq('Bu amalni ortga qaytarib bo\'lmaydi.', {sarlavha: 'Buyurtmani bekor qilasizmi?', ha: 'Ha, bekor qilish', yoq: 'Yo\'q', xavfli: true}).then(ok => ok && bAmal({{ b.id }},'bekor'))" class="btn btn-outline btn-sm" style="color:var(--danger);"><i class="fas fa-times"></i> Bekor qilish</button>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6" style="text-align:center;padding:60px;color:var(--text3);">
+          <i class="fas fa-shopping-cart" style="font-size:40px;margin-bottom:14px;display:block;opacity:0.3;"></i>
+          Buyurtma yo'q
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+<script>
+async function bAmal(id, holat) {
+  const res = await apiPost(`/order/buyurtma/${id}/holat/`, {holat});
+  if (res.status === 'ok') {
+    showToast(holat === 'bekor' ? 'Buyurtma rad qilindi' : 'Holat yangilandi!', 'success');
+    setTimeout(() => location.reload(), 600);
+  } else showToast(res.error || 'Xatolik!', 'error');
+}
+</script>
+{% endblock %}

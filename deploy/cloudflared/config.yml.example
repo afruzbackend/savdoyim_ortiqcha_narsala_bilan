@@ -1,0 +1,15 @@
+# Cloudflare Tunnel — uy kompyuterini internetga xavfsiz chiqarish.
+# Oq (statik) IP, routerda port ochish, SSL sertifikat — HECH BIRI shart emas.
+# To'liq qadamlar: deploy/DEPLOY.md, 5-bo'lim.
+#
+# Joylashuvi: /etc/cloudflared/config.yml
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: savdoyim.uz
+    service: http://127.0.0.1:80
+  - hostname: www.savdoyim.uz
+    service: http://127.0.0.1:80
+  # Boshqa har qanday so'rov — rad
+  - service: http_status:404

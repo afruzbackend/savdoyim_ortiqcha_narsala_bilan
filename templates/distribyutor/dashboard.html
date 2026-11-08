@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Distribyutor paneli{% endblock %}
+{% block page_title %}Distribyutor paneli{% endblock %}
+{% block page_sub %}{{ profil.kompaniya_nomi }}{% endblock %}
+{% block content %}
+{% include 'partials/onboarding_checklist.html' %}
+<div class="stats-grid">
+  <a href="{% url 'buyurtmalar' %}" class="stat-card blue" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-inbox"></i> Yangi buyurtmalar</div>
+    <div class="stat-value">{{ yangi_buyurtmalar }}</div>
+    <div class="stat-sub">javob kutmoqda</div>
+  </a>
+  <a href="/distribyutor/jonatmalar/" class="stat-card purple" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-truck-fast"></i> Yo'ldagi jo'natmalar</div>
+    <div class="stat-value">{{ faol_jonatmalar }}</div>
+    <div class="stat-sub">do'kon hali qabul qilmagan</div>
+  </a>
+  <a href="{% url 'distribyutor_hisob' %}" class="stat-card warn" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-hand-holding-dollar"></i> Do'konlar qarzi</div>
+    <div class="stat-value">{{ jami_qarz|pul }}</div>
+    <div class="stat-sub">{% if muddati_otgan %}<b style="color:var(--danger);">{{ muddati_otgan|pul }} muddati o'tgan</b>{% else %}so'm — olinadigan pul{% endif %}</div>
+  </a>
+  <a href="{% url 'mahsulot_royxat' %}" class="stat-card green" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-boxes-stacked"></i> Katalog</div>
+    <div class="stat-value">{{ mahsulot_soni }}</div>
+    <div class="stat-sub">mahsulot turi</div>
+  </a>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-shopping-cart"></i> So'nggi buyurtmalar</div>
+    {% for b in buyurtmalar %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="min-width:0;">
+        <div style="font-weight:600;font-size:14px;">#{{ b.id }} · {{ b.dokon.dokon_nomi }}</div>
+        <div style="font-size:11px;color:var(--text3);">{{ b.yaratilgan|date:"d.m H:i" }} · {{ b.get_holat_display }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
+        {% if b.holat != 'bekor' and b.holat != 'yetkazildi' %}
+        <a href="/distribyutor/jonatish/?buyurtma={{ b.id }}" class="btn btn-primary btn-sm" title="Shu buyurtma bo'yicha jo'natish" aria-label="Jo'natish">
+          <i class="fas fa-paper-plane"></i>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">
+      Buyurtma yo'q. Do'konlar katalogingizni ko'rib buyurtma berishadi.
+    </div>
+    {% endfor %}
+    <a href="{% url 'buyurtmalar' %}" class="btn btn-outline btn-sm" style="margin-top:12px;">Barchasi <i class="fas fa-arrow-right"></i></a>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-scale-unbalanced"></i> Eng katta qarzdorlar</div>
+    {% for q in qarzdorlar %}
+    <a href="{% url 'distribyutor_hisob_dokon' q.dokon.id %}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);color:inherit;text-decoration:none;">
+      <span style="font-weight:600;">{{ q.dokon.dokon_nomi }}</span>
+      <span class="status status-red">{{ q.qarz|pul }}</span>
+    </a>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);"><i class="fas fa-circle-check" style="color:var(--accent3);"></i> Qarzdor do'kon yo'q</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-bolt"></i> Tez harakatlar</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="{% url 'distribyutor_jonatma_yaratish' %}" class="btn btn-primary" style="justify-content:flex-start;"><i class="fas fa-paper-plane"></i> Mahsulot jo'natish</a>
+      <a href="{% url 'mahsulot_qoshish' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-plus"></i> Katalogga mahsulot</a>
+      <a href="{% url 'mahsulot_import' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-file-excel"></i> Excel'dan import</a>
+      <a href="{% url 'distribyutor_yetkazuvchilar' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-user-tie"></i> Yetkazuvchilar</a>
+      <a href="{% url 'chat_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-comments"></i> Do'konlar bilan chat</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-triangle-exclamation"></i> Omborda kam qolgan</div>
+    {% if kam_mahsulotlar %}
+    <div class="table-wrap">
+      <table>
+        <tr><th>Mahsulot</th><th>Qoldi</th><th>Minimum</th></tr>
+        {% for m in kam_mahsulotlar %}
+        <tr>
+          <td style="font-weight:600;">{{ m.nomi }}</td>
+          <td><span style="color:var(--danger);font-weight:700;">{{ m.soni|son }} {{ m.birlik }}</span></td>
+          <td style="color:var(--text3);">{{ m.minimum_son|son }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--text3);"><i class="fas fa-circle-check" style="color:var(--accent3);"></i> Ombor yetarli</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

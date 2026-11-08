@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Buyurtmalarim{% endblock %}
+{% block page_title %}Buyurtmalarim{% endblock %}
+{% block page_sub %}Buyurtmalaringiz holati va tarixi{% endblock %}
+{% block extra_css %}
+<style>
+/* Buyurtma progress stepper (istalgan bosqich soni) */
+.stp{display:flex;align-items:flex-start;margin:16px 0 6px;}
+.stp-item{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;min-width:0;}
+.stp-item:not(:first-child)::before{content:'';position:absolute;top:16px;right:50%;width:100%;height:3px;background:var(--border2);z-index:0;}
+.stp-item.done::before,.stp-item.current::before{background:var(--accent3);}
+.stp-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+  font-size:13px;background:var(--bg3);color:var(--text3);border:2px solid var(--border2);transition:all .2s;}
+.stp-item.done .stp-dot{background:var(--accent3);border-color:var(--accent3);color:#fff;}
+.stp-item.current .stp-dot{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 0 5px rgba(var(--accent-rgb),.18);animation:stpPuls 2s infinite;}
+@keyframes stpPuls{0%,100%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.18);}50%{box-shadow:0 0 0 9px rgba(var(--accent-rgb),.05);}}
+.stp-lbl{font-size:11.5px;margin-top:6px;color:var(--text3);font-weight:600;line-height:1.2;padding:0 2px;}
+.stp-item.done .stp-lbl,.stp-item.current .stp-lbl{color:var(--text);}
+.stp-item.current .stp-lbl{color:var(--accent);font-weight:800;}
+.stp-vaqt{font-size:10.5px;color:var(--text3);margin-top:1px;}
+@media (max-width:480px){.stp-lbl{font-size:10px;}.stp-dot{width:28px;height:28px;font-size:11px;}.stp-item:not(:first-child)::before{top:13px;}}
+.prep-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;
+  border-radius:12px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.2);font-size:13.5px;}
+.prep-banner > i{font-size:18px;color:var(--accent);}
+.prep-banner.ready{background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.35);}
+.prep-banner.ready > i{color:var(--accent3);}
+.prep-banner.bekor{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);}
+.prep-banner.bekor > i{color:var(--danger);}
+</style>
+{% endblock %}
+
+{% block content %}
+{% for b in buyurtmalar %}
+<div class="card" style="margin-bottom:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:800;font-size:16px;">Buyurtma {{ b.raqam }}</div>
+      <div style="font-size:12px;color:var(--text3);"><i class="fas fa-store"></i> {{ b.dokon.dokon_nomi }} · {{ b.yaratilgan|date:"d.m.Y H:i" }}</div>
+    </div>
+    <span class="status {% if b.holat == 'tayyor' or b.holat == 'olib_ketildi' %}status-green{% elif b.holat == 'bekor' %}status-red{% elif b.holat == 'yangi' %}status-warn{% else %}status-blue{% endif %}">{{ b.get_holat_display }}</span>
+  </div>
+
+  <!-- Bosqichlar: Yuborildi -> Qabul qilindi -> Yig'ilmoqda -> Tayyor -> Olib ketildi -->
+  {% with bosqichlar=b.oqim_bosqichlari %}
+  {% if bosqichlar %}
+  <div class="stp" role="list" aria-label="Buyurtma bosqichlari">
+    {% for s in bosqichlar %}
+    <div class="stp-item {% if s.done %}done{% elif s.current %}current{% endif %}" role="listitem">
+      <div class="stp-dot"><i class="fas {% if s.done %}fa-check{% else %}{{ s.ikon }}{% endif %}"></i></div>
+      <div class="stp-lbl">{{ s.nom }}</div>
+      {% if s.vaqt %}<div class="stp-vaqt">{{ s.vaqt|date:"H:i" }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- Hozirgi bosqich haqida mijozga xabar -->
+  <div class="prep-banner {% if b.holat == 'tayyor' or b.holat == 'olib_ketildi' %}ready{% elif b.holat == 'bekor' %}bekor{% endif %}">
+    <i class="fas {{ b.mijoz_xabari.ikon }}"></i>
+    <span style="flex:1;min-width:200px;"><b>{{ b.mijoz_xabari.matn }}</b>
+      {% if b.holat == 'tayyor' %}<br><span style="color:var(--text2);"><i class="fas fa-store"></i> {{ b.dokon.dokon_nomi }}{% if b.dokon.manzil %} — {{ b.dokon.manzil }}{% endif %}</span>{% endif %}
+    </span>
+    {% if b.holat == 'yangi' or b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' %}
+    <span style="color:var(--text2);white-space:nowrap;">
+      <i class="fas fa-clock"></i> ~{{ b.tayyorlanish_daqiqa }} daqiqada tayyor
+      <b style="color:var(--accent);">({{ b.taxminiy_tayyor_vaqt|date:"H:i" }})</b>
+    </span>
+    {% elif b.holat == 'tayyor' and b.dokon.latitude %}
+    <a class="btn btn-primary btn-sm" target="_blank" rel="noopener"
+       href="https://www.google.com/maps/dir/?api=1&destination={{ b.dokon.latitude|stringformat:'f' }},{{ b.dokon.longitude|stringformat:'f' }}"><i class="fas fa-route"></i> Yo'l ko'rsatish</a>
+    {% endif %}
+  </div>
+
+  <!-- Mahsulotlar -->
+  <div style="margin:12px 0;border-top:1px solid var(--border);padding-top:10px;">
+    {% for it in b.itemlar.all %}
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:4px 0;">
+      <span style="display:flex;align-items:center;gap:10px;">
+        <span style="width:40px;height:40px;border-radius:10px;overflow:hidden;background:var(--bg3);flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+          {% if it.mahsulot and it.mahsulot.rasm %}<img src="{{ it.mahsulot.rasm.url }}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;">{% else %}<span style="font-size:22px;">{{ it.mahsulot.kategoriya.emoji|default:'📦' }}</span>{% endif %}
+        </span>
+        <span>
+        {% if it.mahsulot_id %}<a href="{% url 'mahsulot_detail' it.mahsulot_id %}" style="color:var(--accent);text-decoration:none;">{{ it.mahsulot_nomi }}</a>{% else %}{{ it.mahsulot_nomi }}{% endif %}
+        <span style="color:var(--text3);">×{{ it.soni|son }}</span>
+        </span>
+      </span>
+      <span style="display:flex;align-items:center;gap:10px;">
+        <b>{{ it.jami|floatformat:0 }} so'm</b>
+        {% if b.holat == 'olib_ketildi' and it.mahsulot_id and it.mahsulot_id not in sharh_yozilgan %}
+        <a href="{% url 'mahsulot_detail' it.mahsulot_id %}" class="btn btn-outline btn-sm"><i class="fas fa-star" style="color:#fbbf24;"></i> Baholash</a>
+        {% endif %}
+      </span>
+    </div>
+    {% endfor %}
+    <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px;">
+      <span>Jami · {{ b.item_soni }} dona</span><span>{{ b.jami|floatformat:0 }} so'm</span>
+    </div>
+  </div>
+
+  <!-- Qayta buyurtma -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-outline btn-sm" onclick="qaytaBuyurtma({{ b.id }})">
+      <i class="fas fa-rotate-right"></i> Qayta buyurtma
+    </button>
+    {% if b.holat == 'yangi' %}
+    <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="mijozBekor({{ b.id }})">
+      <i class="fas fa-times"></i> Bekor qilish
+    </button>
+    {% endif %}
+  </div>
+  {% if b.faol %}<span hidden data-faol-buyurtma="{{ b.id }}" data-holat="{{ b.holat }}"></span>{% endif %}
+
+  <!-- Status tarixi -->
+  {% if b.tarix.all %}
+  <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:12px;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;">Holat tarixi</div>
+    {% for t in b.tarix.all %}
+    <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;padding:2px 0;">
+      <i class="fas fa-circle" style="font-size:7px;color:var(--accent);"></i>
+      <span style="min-width:150px;">{{ t.get_holat_display }}</span>
+      <span style="color:var(--text3);">{{ t.vaqt|date:"d.m.Y H:i" }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card" style="text-align:center;padding:60px;color:var(--text3);">
+  <i class="fas fa-shopping-bag" style="font-size:44px;opacity:0.25;display:block;margin-bottom:12px;"></i>
+  <div style="font-size:16px;font-weight:600;">Hali buyurtma bermagansiz</div>
+  <a href="{% url 'mijoz_dashboard' %}" class="btn btn-primary btn-sm" style="margin-top:14px;">Mahsulotlarni ko'rish</a>
+</div>
+{% endfor %}
+
+{% include 'buyurtma/_pagination.html' %}
+
+<div style="display:none;">{% csrf_token %}</div>
+<script>
+function _csrf(){const m=document.querySelector('input[name=csrfmiddlewaretoken]');return m?m.value:'';}
+async function mijozBekor(id){
+  if(!(await svTasdiq("Do'kon hali qabul qilmagan — buyurtmani bekor qilishingiz mumkin.", {sarlavha: 'Buyurtmani bekor qilasizmi?', ha: 'Ha, bekor qilish', yoq: "Yo'q", xavfli: true}))) return;
+  const r = await fetch(`/order/mijoz-buyurtma/${id}/holat/`, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':_csrf()}, body: JSON.stringify({holat:'bekor'})});
+  const d = await r.json();
+  if (d.success) { showToast('Buyurtma bekor qilindi', 'success'); setTimeout(() => location.reload(), 600); }
+  else showToast(d.message || 'Xatolik', 'error');
+}
+// Faol buyurtma holati o'zgarsa (do'kon qabul qildi / yig'ildi / tayyor) — sahifa o'zi yangilanadi
+(function(){
+  const faol = [...document.querySelectorAll('[data-faol-buyurtma]')];
+  if (!faol.length) return;
+  const eski = Object.fromEntries(faol.map(e => [e.dataset.faolBuyurtma, e.dataset.holat]));
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const d = await (await fetch('{% url "mijoz_buyurtmalar_holati" %}', {cache: 'no-store'})).json();
+      for (const [id, h] of Object.entries(eski)) {
+        if (d.holatlar && d.holatlar[id] && d.holatlar[id] !== h) {
+          if (d.holatlar[id] === 'tayyor') showToast("Buyurtmangiz tayyor — olib ketishingiz mumkin!", 'success');
+          setTimeout(() => location.reload(), 900);
+          return;
+        }
+      }
+    } catch (e) {}
+  }, 15000);
+})();
+async function qaytaBuyurtma(id){
+  try{
+    const r=await fetch(`/order/mijoz-buyurtma/${id}/qayta/`,{
+      method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':_csrf()},body:'{}'});
+    const d=await r.json();
+    if(d.success){
+      showToast(d.message||'Savatga qo\'shildi','success');
+      setTimeout(()=>location.href='{% url "savat" %}',700);
+    }else{ showToast(d.message||'Xatolik','error'); }
+  }catch(e){ showToast('Xatolik yuz berdi','error'); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'huquqiy/_asos.html' %}
+{% block title %}Foydalanish shartlari — Savdoyim{% endblock %}
+{% block page_title %}Foydalanish shartlari{% endblock %}
+{% block page_sub %}Platformadan foydalanish qoidalari{% endblock %}
+{% block content %}
+<div class="card huq">
+  <div class="huq-meta">
+    <span><i class="fas fa-calendar"></i> Oxirgi yangilanish: {{ yangilangan }}</span>
+    <a href="{% url 'maxfiylik' %}"><i class="fas fa-shield-halved"></i> Maxfiylik siyosati</a>
+  </div>
+
+  <p>Ro'yxatdan o'tib, siz shu shartlarga va <a href="{% url 'maxfiylik' %}" style="color:var(--accent);">maxfiylik siyosatiga</a>
+    rozilik bildirasiz.</p>
+
+  <h2><span class="r">1</span> Xizmat</h2>
+  <p>Savdoyim savdo, ombor, buyurtma, jo'natma, nasiya va yetkazib berishni yuritish uchun dasturiy vosita. Platforma hozir
+    <b>sinov (pilot) bosqichida</b>: funksiyalar o'zgarishi, qo'shilishi yoki vaqtincha ishlamay qolishi mumkin.</p>
+
+  <h2><span class="r">2</span> Hisobingiz</h2>
+  <ul>
+    <li>Ro'yxatdan o'tishda to'g'ri ma'lumot kiriting; parolingizni boshqalarga bermang.</li>
+    <li>Hisobingiz orqali qilingan amallar uchun siz javobgarsiz. Begona kirganini sezsangiz — darhol parolni o'zgartiring.</li>
+    <li>Sotuvchi do'konga faqat do'kon egasi tasdiqlagandan keyin ulanadi; egasi uni istalgan vaqtda chiqarishi mumkin.</li>
+  </ul>
+
+  <h2><span class="r">3</span> Kiritiladigan ma'lumotlar</h2>
+  <ul>
+    <li>Kiritgan ma'lumotlaringiz (tovar, narx, chek, qarz, jo'natma) sizga tegishli; uning to'g'riligi uchun siz javobgarsiz.</li>
+    <li>Qarz daftariga xaridorning ismi va telefonini kiritsangiz, buning uchun xaridorning roziligini olish
+      <b>do'kon egasining</b> majburiyati.</li>
+    <li>Noqonuniy, soxta yoki boshqalarning huquqini buzadigan ma'lumot kiritish taqiqlanadi.</li>
+  </ul>
+
+  <h2><span class="r">4</span> Soliq va fiskal chek</h2>
+  <div class="huq-eslatma"><i class="fas fa-triangle-exclamation" style="color:var(--accent);"></i>
+    Savdoyim hozircha <b>fiskal chek chiqarmaydi</b> va soliq organlarining tizimlariga ulanmagan. Qonunchilik fiskal chek yoki
+    elektron hisob-faktura talab qilgan hollarda, uni tegishli fiskal qurilma yoki xizmat orqali rasmiylashtirish foydalanuvchining
+    o'z majburiyati. Platformadagi chek — ichki hisob uchun.</div>
+
+  <h2><span class="r">5</span> To'lovlar</h2>
+  <p>Platformada qayd etilgan to'lovlar (naqd, karta, bank o'tkazmasi, nasiya) — tomonlar o'zi kiritgan yozuvlar.
+    {% if ONLAYN_TOLOV %}Onlayn to'lov (Payme, Click, TezCheck) distribyutorning o'z kassasi orqali o'tadi: pul to'g'ridan-to'g'ri
+    unga tushadi, Savdoyim faqat tasdiqlangan to'lovni qarzga yozadi. {% endif %}Savdoyim pulni o'zida saqlamaydi va
+    o'tkazmalar uchun javob bermaydi.
+    Xizmat narxi alohida kelishiladi.</p>
+
+  <h2><span class="r">6</span> Cheklovlar</h2>
+  <ul>
+    <li>Tizimni buzishga, boshqalarning ma'lumotiga ruxsatsiz kirishga, soxta joylashuv yuborishga urinish taqiqlanadi —
+      bunday hisob bloklanadi.</li>
+    <li>Platforma "boricha" taqdim etiladi: biz ma'lumot yo'qolmasligi uchun muntazam zaxira olamiz, lekin uzilishlar, internet
+      yo'qligi yoki noto'g'ri kiritilgan ma'lumot tufayli bevosita bo'lmagan zararlar uchun javob bermaymiz.</li>
+  </ul>
+
+  <h2><span class="r">7</span> O'zgarishlar va hisobni yopish</h2>
+  <p>Shartlar o'zgarsa, shu sahifadagi sana yangilanadi va muhim o'zgarish haqida bildirishnoma yuboriladi. Hisobingizni
+    yopishni Sozlamalar → Ma'lumotlarim bo'limidan so'rashingiz mumkin.</p>
+</div>
+{% endblock %}

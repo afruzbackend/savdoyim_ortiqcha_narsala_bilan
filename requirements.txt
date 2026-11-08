@@ -1,0 +1,20 @@
+# Python 3.12 tavsiya etiladi. Versiyalar mos oraliqda qotirilgan (xavfsizlik yangilanishlari keladi,
+# katta o'zgarishlar kelmaydi). Django 5.2 — LTS (2028-aprelgacha xavfsizlik yangilanishlari).
+Django>=5.2,<5.3
+djangorestframework>=3.15,<4.0
+django-cors-headers>=4.4,<5.0
+Pillow>=11.0,<13.0
+python-dotenv>=1.0,<2.0
+psycopg2-binary>=2.9,<3.0
+pyTelegramBotAPI>=4.14,<5.0
+openpyxl>=3.1,<4.0
+reportlab>=4.0,<6.0
+qrcode>=7.4,<9.0
+openai>=1.40,<4.0             # AI hisobot yordamchisi (OpenAI-mos endpoint)
+requests>=2.31,<3.0           # Telegram HTTP xabarlari
+cryptography>=44.0,<51.0      # to'lov kalitlari bazada shifrlanadi (users/shifr.py)
+aiohttp>=3.10                 # pyTelegramBotAPI o'rnatadi; eskisi bilan openai "SocketTimeoutError" beradi (AI ishlamaydi)
+# ── Production ──
+whitenoise>=6.6,<7.0          # statik fayllarni DEBUG=False da xizmat qilish
+gunicorn>=21.2,<24.0          # production WSGI server (Linux)
+redis>=5.0,<7.0               # ixtiyoriy: REDIS_URL berilsa umumiy kesh

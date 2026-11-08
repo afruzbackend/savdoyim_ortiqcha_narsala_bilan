@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Jo'natmalar Ro'yxati{% endblock %}
+{% block page_title %}Jo'natmalar{% endblock %}
+{% block page_sub %}Barcha jo'natmalar tarixi{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-title"><i class="fas fa-list"></i> Jo'natmalar Ro'yxati</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;" role="group" aria-label="Holat bo'yicha filtr">
+    {% for kod, nom, son in filtrlar %}
+    <a href="?{% if kod %}holat={{ kod }}{% endif %}" class="hajm-chip{% if tanlangan_holat == kod %} on{% endif %}"
+       {% if tanlangan_holat == kod %}aria-current="true"{% endif %} style="text-decoration:none;"><span>{{ nom }}</span> · {{ son }}</a>
+    {% endfor %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <tr>
+        <th>Barkod</th>
+        <th>Do'kon</th>
+        <th>Yetkazuvchi</th>
+        <th>Mahsulotlar</th>
+        <th>Jami</th>
+        <th>To'lov</th>
+        <th>Holat</th>
+        <th>Sana</th>
+      </tr>
+      {% for j in jonatmalar %}
+      <tr>
+        <td style="font-weight:600;">{{ j.barkod|default:"-" }}</td>
+        <td>{{ j.manzil_nomi|default:"—" }}</td>
+        <td>
+          {% if j.yetkazuvchi %}
+            {{ j.yetkazuvchi.foydalanuvchi.get_full_name|default:j.yetkazuvchi.foydalanuvchi.username }}
+          {% else %}
+            <span style="color:var(--text3);">Biriktirilmagan</span>
+          {% endif %}
+        </td>
+        <td>
+          {% for m in j.mahsulotlar.all %}
+            <div style="font-size:12px;">{{ m.mahsulot_nomi }} × {{ m.soni|son }} {{ m.birlik }}</div>
+          {% endfor %}
+        </td>
+        <td style="color:var(--accent);font-weight:700;">{{ j.jami_summa|floatformat:0 }}</td>
+        <td>
+          {% if distribyutor and j.holat != 'bekor' %}
+          <select class="form-control tolov-sel{% if not j.tolov_usuli %} belgilanmagan{% endif %}" data-id="{{ j.id }}" aria-label="To'lov turi"
+                  style="padding:6px 8px;min-width:150px;" {% if j.tolovlar.exists %}disabled title="To'lov yozilgan"{% endif %}>
+            <option value="" {% if not j.tolov_usuli %}selected{% endif %} disabled>— Belgilang —</option>
+            {% for kod, nom in tolov_usullari %}<option value="{{ kod }}" {% if j.tolov_usuli == kod %}selected{% endif %}>{{ nom }}</option>{% endfor %}
+          </select>
+          {% if j.dokon_qabul and not j.tolov_usuli %}<div style="font-size:11px;color:var(--warn);margin-top:3px;">Yetkazildi — to'lovni belgilang</div>{% endif %}
+          {% else %}{{ j.get_tolov_usuli_display|default:"—" }}{% endif %}
+        </td>
+        <td>{{ j.get_holat_display }}
+          {% if j.holat == 'qabul_qilindi' or j.holat == 'yolda' or j.olingan_vaqt %}
+          <a href="{% url 'kuzatuv' %}?j={{ j.id }}" class="btn btn-outline btn-sm" style="margin-top:4px;padding:3px 8px;font-size:11px;"><i class="fas fa-location-dot"></i> Xaritada</a>
+          {% endif %}
+        </td>
+        <td style="color:var(--text3);font-size:12px;">{{ j.yaratilgan|date:"d.m.Y H:i" }}
+          {% if distribyutor and j.holat != 'bekor' %}<a href="{% url 'jonatma_hisob_faktura' j.id %}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="margin-top:4px;padding:3px 8px;font-size:11px;"><i class="fas fa-file-invoice"></i> Hisob-faktura</a>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" style="text-align:center;color:var(--text3);padding:24px;">{% if tanlangan_holat %}Bu filtr bo'yicha jo'natma yo'q{% else %}Jo'natma yo'q{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% include 'buyurtma/_pagination.html' %}
+</div>
+{% if distribyutor %}
+<style>.tolov-sel.belgilanmagan{border-color:var(--warn);}</style>
+<script>
+// To'lov turi o'zgarsa — darhol saqlanadi, do'konga xabar boradi; yetkazilgan bo'lsa to'lov hisobga yoziladi
+document.querySelectorAll('.tolov-sel').forEach(sel => {
+  sel.dataset.eski = sel.value;
+  sel.addEventListener('change', async () => {
+    const res = await apiPost(`/distribyutor/jonatma/${sel.dataset.id}/tolov/`, {usul: sel.value});
+    if (res.status === 'ok') {
+      sel.classList.remove('belgilanmagan');
+      sel.dataset.eski = sel.value;
+      showToast(`#${sel.dataset.id}: ${res.matn}` + (res.tolov_yozildi ? " — to'lov hisobga yozildi" : ''), 'success');
+      if (res.tolov_yozildi) sel.disabled = true;
+    } else { showToast(res.error || 'Xatolik', 'error'); sel.value = sel.dataset.eski; }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

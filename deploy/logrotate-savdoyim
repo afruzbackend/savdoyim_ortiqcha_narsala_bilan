@@ -1,0 +1,12 @@
+# Savdoyim loglari: kunlik aylantirish, 14 kun saqlash.
+# Django WatchedFileHandler fayl almashganini o'zi sezadi — xizmatni qayta ishga tushirish shart emas.
+/srv/savdoyim/app/logs/*.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    su savdoyim savdoyim
+    create 0640 savdoyim savdoyim
+}

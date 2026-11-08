@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Distribyutor buyurtmalari{% endblock %}
+{% block page_title %}Distribyutor buyurtmalari{% endblock %}
+{% block page_sub %}Qabul qiling, jo'nating — distribyutor qabul qilganda yopiladi{% endblock %}
+{% block content %}
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+  <a href="?" class="btn btn-sm {% if not holat %}btn-primary{% else %}btn-outline{% endif %}">Hammasi</a>
+  {% for v, l in holatlar %}
+  <a href="?holat={{ v }}" class="btn btn-sm {% if holat == v %}btn-primary{% else %}btn-outline{% endif %}">{{ l }}</a>
+  {% endfor %}
+</div>
+
+{% for b in buyurtmalar %}
+<div class="card" style="margin-bottom:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:800;font-size:15px;">#{{ b.id }} · {{ b.distribyutor.kompaniya_nomi }}</div>
+      <div style="font-size:12px;color:var(--text3);">{{ b.yaratilgan|date:"d.m.Y H:i" }}{% if b.izoh %} · {{ b.izoh }}{% endif %}</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-weight:800;color:var(--accent);">{{ b.jami|pul }} so'm</div>
+      <span class="status {% if b.holat == 'yangi' %}status-blue{% elif b.holat == 'qabul_qilindi' %}status-warn{% elif b.holat == 'jonatildi' %}status-purple{% elif b.holat == 'yetkazildi' %}status-green{% else %}status-red{% endif %}">{{ b.get_holat_display }}</span>
+    </div>
+  </div>
+  <div class="table-wrap" style="margin-top:10px;">
+    <table>
+      <tr><th>Mahsulot</th><th>Soni</th><th>Narx</th><th>Summa</th></tr>
+      {% for q in b.qatorlar.all %}
+      <tr><td>{{ q.mahsulot_nomi }}</td><td>{{ q.soni|son }} {{ q.birlik }}</td><td>{{ q.narx|pul }}</td><td>{{ q.summa|pul }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% if b.holat != 'bekor' %}
+  <!-- To'lov: jo'natishda tanlanadi, keyin ham o'zgartirsa bo'ladi -->
+  <div class="tolov-qator" data-id="{{ b.id }}">
+    <span style="font-size:13px;font-weight:700;color:var(--text2);">To'lov:</span>
+    {% for kod, nom in tolov_usullari %}<button type="button" class="tolov-chip{% if b.tolov_usuli == kod %} on{% endif %}" data-usul="{{ kod }}">{{ nom }}</button>{% endfor %}
+    {% if not b.tolov_usuli and b.holat == 'yetkazildi' %}<span style="font-size:12px;color:var(--warn);">— distribyutor qabul qildi, to'lovni belgilang</span>{% endif %}
+  </div>
+  {% endif %}
+  {% if b.holat == 'yangi' or b.holat == 'qabul_qilindi' %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    {% if b.holat == 'yangi' %}
+    <button class="btn btn-success btn-sm" onclick="holat({{ b.id }}, 'qabul_qilindi', this)"><i class="fas fa-check"></i> Qabul qilish</button>
+    {% endif %}
+    <button class="btn btn-primary btn-sm" onclick="holat({{ b.id }}, 'jonatildi', this)"><i class="fas fa-truck-fast"></i> Jo'natildi (ombordan chiqarish)</button>
+    <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="const t=this; svTasdiq('Distribyutorga bekor qilingani haqida xabar boradi.', {sarlavha: 'Buyurtmani bekor qilasizmi?', ha: 'Ha, bekor qilish', yoq: 'Yo\'q', xavfli: true}).then(ok => ok && holat({{ b.id }}, 'bekor', t))"><i class="fas fa-times"></i> Bekor</button>
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card" style="text-align:center;padding:60px;color:var(--text3);">
+  <i class="fas fa-inbox" style="font-size:40px;display:block;margin-bottom:12px;opacity:.3;"></i>
+  Buyurtma yo'q
+</div>
+{% endfor %}
+
+<style>
+.tolov-qator{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px;}
+.tolov-chip{padding:6px 12px;border-radius:999px;border:1.5px solid var(--border2);background:var(--bg3);color:var(--text2);font:600 12.5px var(--font);cursor:pointer;}
+.tolov-chip:hover{border-color:var(--accent);color:var(--accent);}
+.tolov-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+</style>
+<script>
+function tanlanganTolov(id) {
+  const c = document.querySelector(`.tolov-qator[data-id="${id}"] .tolov-chip.on`);
+  return c ? c.dataset.usul : '';
+}
+async function holat(id, h, btn) {
+  btn.disabled = true;
+  const res = await apiPost(`/zavod/buyurtma/${id}/holat/`, {holat: h, tolov_usuli: tanlanganTolov(id)});
+  if (res.status === 'ok') {
+    showToast(h === 'jonatildi' ? "Jo'natildi" + (res.tolov ? ' · ' + res.tolov : '') + ' — distribyutorga xabar yuborildi'
+              : h === 'bekor' ? 'Bekor qilindi' : 'Qabul qilindi', 'success');
+    setTimeout(() => location.reload(), 900);
+  }
+  else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
+}
+// To'lov chipi: jo'natilgan/yetkazilgan buyurtmada darhol saqlanadi, aks holda "Jo'natildi" bilan birga ketadi
+document.querySelectorAll('.tolov-qator').forEach(q => q.addEventListener('click', async e => {
+  const c = e.target.closest('.tolov-chip');
+  if (!c) return;
+  q.querySelectorAll('.tolov-chip').forEach(x => x.classList.toggle('on', x === c));
+  const karta = q.closest('.card'), jonatilgan = !karta.querySelector('[onclick*="jonatildi"]');
+  if (!jonatilgan) return;
+  const res = await apiPost(`/zavod/buyurtma/${q.dataset.id}/holat/`, {holat: 'tolov', tolov_usuli: c.dataset.usul});
+  showToast(res.status === 'ok' ? `To'lov: ${res.tolov} — distribyutorga xabar yuborildi` : (res.error || 'Xatolik'),
+            res.status === 'ok' ? 'success' : 'error');
+}));
+</script>
+{% endblock %}

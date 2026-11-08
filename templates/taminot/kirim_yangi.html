@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block title %}Yangi kirim{% endblock %}
+{% block page_title %}Yangi kirim{% endblock %}
+{% block page_sub %}Platformada yo'q ta'minotchidan kelgan tovar — ombor va tannarx yangilanadi{% endblock %}
+{% block extra_css %}
+<style>
+.kq{display:grid;grid-template-columns:minmax(0,2.2fr) 1.3fr 1fr 1fr 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+.kq-nomi{display:flex;align-items:center;gap:10px;}
+.kq-nomi .bk-rasm{width:40px;height:40px;border-radius:10px;font-size:15px;}
+.kq-nomi > div{min-width:0;}
+.kq-barkod{font-family:monospace;font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kq input.yoq{border-color:var(--danger);}
+.kq-nomi{min-width:0;}
+.kq-nomi b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kq-nomi small{color:var(--text3);font-size:11px;}
+@media (max-width:560px){.kq{grid-template-columns:1fr 1fr 44px;}.kq-nomi,.kq-bk{grid-column:1/-1;}}
+#topilma{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:6px;display:none;}
+#topilma button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:10px 12px;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font:inherit;cursor:pointer;}
+#topilma button:hover{background:var(--bg3);}
+.yangi-panel{margin-top:12px;padding:14px;border:1.5px dashed rgba(var(--accent-rgb),.5);border-radius:14px;background:rgba(var(--accent-rgb),.04);}
+</style>
+{% endblock %}
+{% block content %}
+<a href="{% url 'taminot_kirimlar' %}" class="btn btn-outline btn-sm" style="margin-bottom:14px;"><i class="fas fa-arrow-left"></i> Kirimlar</a>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-file-invoice"></i> Hujjat</div>
+    <div class="form-group">
+      <label class="form-label" for="yb">Kimdan (ta'minotchi)</label>
+      <input id="yb" class="form-control" maxlength="200" placeholder="Masalan: Chorsu ulgurji bazasi">
+    </div>
+    <div class="row-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group"><label class="form-label" for="hr">Nakladnoy / ESF raqami</label><input id="hr" class="form-control" maxlength="60"></div>
+      <div class="form-group"><label class="form-label" for="iz">Izoh</label><input id="iz" class="form-control" maxlength="255"></div>
+    </div>
+    <div class="card-title" style="margin-top:6px;"><i class="fas fa-magnifying-glass"></i> Tovar qo'shish</div>
+    <input id="qidir" class="form-control" placeholder="Barkodni skanerlang yoki nomini yozing..." autocomplete="off">
+    <div id="topilma" role="listbox"></div>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" id="yangiBtn" onclick="yangiOch('')"><i class="fas fa-plus"></i> Katalogda yo'q yangi tovar</button>
+    <!-- Yangi tovar: oyna emas — shu yerning o'zida. Barkod bazasida bo'lsa nomi va birligi o'zi to'ladi -->
+    <div class="yangi-panel" id="yangiPanel" hidden>
+      <div style="font-weight:800;margin-bottom:10px;"><i class="fas fa-box-open" style="color:var(--accent);"></i> Yangi tovar</div>
+      <div class="form-group"><label class="form-label" for="yBarkod">Barkod *</label>
+        <input id="yBarkod" class="form-control" inputmode="numeric" autocomplete="off" maxlength="50" placeholder="Skanerlang yoki yozing — Enter"></div>
+      <div id="yInfo" style="font-size:12.5px;margin:-6px 0 10px;color:var(--text3);"></div>
+      <div class="form-group"><label class="form-label" for="yNomi">Nomi *</label>
+        <input id="yNomi" class="form-control" maxlength="200" placeholder="Masalan: Pepsi 0.5 L"></div>
+      <div class="form-group"><label class="form-label" for="yBirlik">O'lchov birligi</label>
+        <select id="yBirlik" class="form-control">
+          <option value="dona">Dona</option><option value="kg">Kg</option><option value="litr">Litr</option>
+          <option value="quti">Quti</option><option value="blok">Blok</option><option value="qop">Qop</option>
+        </select></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="yangiQosh()"><i class="fas fa-plus"></i> Qatorga qo'shish</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="yangiYop()">Bekor qilish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-list"></i> Qatorlar <span style="font-weight:400;font-size:12px;color:var(--text3);">— barkod, soni va tannarx (1 birlik uchun)</span></div>
+    <div id="qatorlar"></div>
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-top:10px;"><span>Jami</span><span id="jami">0 so'm</span></div>
+    <button class="btn btn-primary" id="saqla" style="width:100%;justify-content:center;margin-top:12px;" onclick="saqla()"><i class="fas fa-check"></i> Kirimni saqlash</button>
+  </div>
+</div>
+
+{{ katalog|json_script:"katalogData" }}
+<script>
+const KATALOG = JSON.parse(document.getElementById('katalogData').textContent);
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+let qatorlar = [];   // {id|null, nomi, birlik, soni, tannarx, narx?}
+
+document.getElementById('qidir').addEventListener('input', function () {
+  const q = this.value.trim().toLowerCase();
+  const box = document.getElementById('topilma');
+  if (!q) { box.style.display = 'none'; return; }
+  const rows = KATALOG.filter(m => m.nomi.toLowerCase().includes(q) || (m.barkod || '') === q).slice(0, 30);
+  box.style.display = 'block';
+  box.innerHTML = rows.length ? rows.map(m =>
+    `<button type="button" data-id="${escHtml(m.id)}" onclick="qosh(this.dataset.id)"><span>${escHtml(m.nomi)}</span><small style="color:var(--text3);">${escHtml(m.birlik)}</small></button>`).join('')
+    : '<div style="padding:12px;color:var(--text3);">Topilmadi — "yangi tovar" tugmasidan foydalaning</div>';
+});
+
+// Skaner Enter yuboradi: barkod katalogda bo'lsa — qo'shiladi, bo'lmasa — yangi tovar sifatida
+document.getElementById('qidir').addEventListener('keydown', async function (e) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const kod = this.value.trim();
+  if (!kod) return;
+  const m = KATALOG.find(x => (x.barkod || '') === kod);
+  if (m) { qosh(m.id); return; }
+  // Katalogda yo'q barkod — so'ramasdan yangi tovar formasi ochiladi (barkod yozilgan holda)
+  if (/^\d{6,}$/.test(kod)) {
+    this.value = ''; document.getElementById('topilma').style.display = 'none';
+    yangiOch(kod);
+  }
+});
+
+function qosh(id) {
+  const m = KATALOG.find(x => String(x.id) === String(id));
+  if (!m) return;
+  if (!qatorlar.find(q => String(q.id) === String(id)))
+    qatorlar.push({id: m.id, nomi: m.nomi, birlik: m.birlik, soni: '', tannarx: Number(m.sotib_olish_narxi) || '',
+                   barkod: m.barkod || '', katalogBarkod: !!m.barkod, rasm: m.rasm || ''});
+  document.getElementById('qidir').value = '';
+  document.getElementById('topilma').style.display = 'none';
+  chiz();
+}
+
+function yangiOch(barkod) {
+  const p = document.getElementById('yangiPanel');
+  p.hidden = false;
+  ['yNomi'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('yBirlik').value = 'dona';
+  document.getElementById('yInfo').textContent = '';
+  document.getElementById('yBarkod').value = barkod || '';
+  if (barkod) yangiBarkod(barkod); else document.getElementById('yBarkod').focus();
+}
+function yangiYop() { document.getElementById('yangiPanel').hidden = true; document.getElementById('qidir').focus(); }
+// Barkod bazasida bo'lsa — nom (hajmi bilan) va birlik o'zi to'ladi
+async function yangiBarkod(kod) {
+  kod = (kod || '').trim();
+  if (!kod) return;
+  const info = document.getElementById('yInfo');
+  const bor = KATALOG.find(x => (x.barkod || '') === kod);
+  if (bor) { qosh(bor.id); yangiYop(); showToast(bor.nomi + ' — katalogda bor, qatorga qo\'shildi', 'info'); return; }
+  info.textContent = '⏳ Barkod bazasidan qidirilmoqda...';
+  const bm = await barkodMalumot(kod);
+  if (bm.topildi) {
+    document.getElementById('yNomi').value = bm.hajm && !bm.nomi.includes(bm.hajm) ? bm.nomi + ' ' + bm.hajm : bm.nomi;
+    if (bm.birlik) document.getElementById('yBirlik').value = bm.birlik;
+    info.innerHTML = '<span style="color:var(--accent);"><i class="fas fa-circle-check"></i> Barkod bazasidan topildi — tekshirib qo\'shing</span>';
+    YANGI_RASM = bm.rasm || '';
+  } else {
+    info.textContent = "Bazada yo'q — nomini o'zingiz yozing";
+    YANGI_RASM = '';
+  }
+  document.getElementById('yNomi').focus();
+}
+let YANGI_RASM = '';
+document.getElementById('yBarkod').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); yangiBarkod(e.target.value); }
+});
+document.getElementById('yBarkod').addEventListener('change', e => yangiBarkod(e.target.value));
+document.getElementById('yNomi').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); yangiQosh(); } });
+function yangiQosh() {
+  const barkod = document.getElementById('yBarkod').value.trim();
+  const nomi = document.getElementById('yNomi').value.trim();
+  if (!barkod) { showToast("Barkodni skanerlang yoki yozing — barkodsiz tovar omborga kiritilmaydi", 'error'); document.getElementById('yBarkod').focus(); return; }
+  if (!nomi) { showToast('Tovar nomini yozing', 'error'); document.getElementById('yNomi').focus(); return; }
+  qatorlar.push({id: null, nomi, birlik: document.getElementById('yBirlik').value, soni: '', tannarx: '', barkod, rasm: YANGI_RASM});
+  yangiYop();
+  chiz();
+  showToast(nomi + " qatorga qo'shildi — sonini va tannarxini yozing", 'success');
+}
+
+function ozgar(i, k, v) { qatorlar[i][k] = v; jamiHisob(); }
+function ochir(i) { qatorlar.splice(i, 1); chiz(); }
+function jamiHisob() {
+  const j = qatorlar.reduce((a, q) => a + (parseFloat(q.soni) || 0) * (parseFloat(q.tannarx) || 0), 0);
+  document.getElementById('jami').textContent = fmt(j) + " so'm";
+}
+function chiz() {
+  const box = document.getElementById('qatorlar');
+  box.innerHTML = qatorlar.length ? qatorlar.map((q, i) => `
+    <div class="kq">
+      <div class="kq-nomi"><span class="bk-rasm">${q.rasm ? `<img src="${escHtml(q.rasm)}" alt="">` : '<i class="fas fa-box"></i>'}</span>
+        <div><b>${escHtml(q.nomi)}</b><small>${q.id ? 'katalogdan' : 'yangi tovar'} · ${escHtml(q.birlik)}</small></div></div>
+      <div class="kq-bk">${q.katalogBarkod ? `<div class="kq-barkod" title="Barkod"><i class="fas fa-barcode"></i> ${escHtml(q.barkod)}</div>`
+        : `<input class="form-control${q.barkod ? '' : ' yoq'}" placeholder="Barkod *" value="${escHtml(q.barkod)}" oninput="ozgar(${i}, 'barkod', this.value.trim()); this.classList.toggle('yoq', !this.value.trim())" aria-label="Barkod" autocomplete="off">`}</div>
+      <input class="form-control" type="number" min="0" step="any" placeholder="Soni" value="${escHtml(q.soni)}" oninput="ozgar(${i}, 'soni', this.value)" aria-label="Soni">
+      <input class="form-control" type="number" min="0" step="any" placeholder="Tannarx" value="${escHtml(q.tannarx)}" oninput="ozgar(${i}, 'tannarx', this.value)" aria-label="Tannarx">
+      <button type="button" class="btn btn-outline btn-sm" onclick="ochir(${i})" aria-label="O'chirish"><i class="fas fa-times"></i></button>
+    </div>`).join('')
+    : '<div style="padding:24px;text-align:center;color:var(--text3);">Chapdan tovar qo\'shing</div>';
+  jamiHisob();
+}
+chiz();
+
+async function saqla() {
+  if (!qatorlar.length) { showToast("Kamida bitta tovar qo'shing", 'error'); return; }
+  if (qatorlar.some(q => !(parseFloat(q.soni) > 0))) { showToast('Hamma qatorda sonini kiriting', 'error'); return; }
+  const barkodsiz = qatorlar.filter(q => !String(q.barkod || '').trim());
+  if (barkodsiz.length) { showToast(`${barkodsiz[0].nomi}: barkodni skanerlang yoki yozing`, 'error'); chiz(); return; }
+  const btn = document.getElementById('saqla');
+  btn.disabled = true;
+  const res = await apiPost(location.pathname, {
+    yetkazib_beruvchi: document.getElementById('yb').value,
+    hujjat_raqami: document.getElementById('hr').value,
+    izoh: document.getElementById('iz').value,
+    qatorlar: qatorlar.map(q => q.id ? {id: q.id, soni: q.soni, tannarx: q.tannarx, barkod: q.barkod}
+                                     : {nomi: q.nomi, birlik: q.birlik, soni: q.soni, tannarx: q.tannarx, barkod: q.barkod}),
+  });
+  if (res.status === 'ok') { showToast('Kirim saqlandi, ombor yangilandi', 'success'); setTimeout(() => location.href = '/taminot/kirim/', 900); }
+  else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
+}
+</script>
+{% endblock %}

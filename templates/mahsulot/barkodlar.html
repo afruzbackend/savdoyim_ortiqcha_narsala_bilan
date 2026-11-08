@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Barkod bazasi{% endblock %}
+{% block page_title %}Barkod bazasi{% endblock %}
+{% block page_sub %}Faqat admin boshqaradi — o'zgarish hamma do'kon kassasi va skaneriga darhol tushadi{% endblock %}
+{% block extra_css %}
+<style>
+.bb-top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-bottom:16px;}
+@media (max-width:900px){.bb-top{grid-template-columns:1fr;}}
+.bb-skan{display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px dashed var(--accent);border-radius:16px;background:rgba(var(--accent-rgb),.05);}
+.bb-skan > i{font-size:26px;color:var(--accent);}
+.bb-skan input{flex:1;border:0;background:transparent;font-size:17px;letter-spacing:.5px;outline:none;color:var(--text);min-width:0;}
+.bb-stat{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin-top:10px;}
+.bb-stat a{color:inherit;text-decoration:none;}
+.bb-stat a:hover{color:var(--accent);}
+.bb-stat b{color:var(--text);font-size:16px;}
+.bb-qidir{position:relative;margin-bottom:12px;}
+.bb-qidir i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--text3);}
+.bb-qidir input{padding-left:42px;}
+.bb-qidir-izoh{font-size:12px;color:var(--text3);margin:-4px 0 12px;}
+.bb-kat{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none;}
+.bb-kat::-webkit-scrollbar{display:none;}
+.bb-kat a{flex-shrink:0;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);
+  font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap;}
+.bb-kat a:hover{border-color:var(--accent);color:var(--text);}
+.bb-kat a.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.bb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+.bb-item{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--card);
+  cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .2s,box-shadow .2s,transform .15s;position:relative;}
+.bb-item:hover{border-color:var(--accent);box-shadow:0 6px 18px rgba(var(--accent-rgb),.12);transform:translateY(-1px);}
+.bb-item .bk-rasm{width:52px;height:52px;}
+.bb-item .bk-matn b{font-size:13.5px;}
+.bb-item .bk-matn em{font-style:normal;font-size:11.5px;color:var(--accent);font-weight:700;}
+.bb-rasmsiz::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--text3);opacity:.6;}
+.bb-modal{position:fixed;inset:0;z-index:10040;background:rgba(8,12,24,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;}
+.bb-modal.ochiq{display:flex;}
+.bb-oyna{width:100%;max-width:520px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow-lg);padding:22px;}
+.bb-rasm-tanlov{display:flex;gap:14px;align-items:center;}
+.bb-rasm-katta{width:110px;height:110px;border-radius:16px;overflow:hidden;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:30px;flex-shrink:0;border:1px solid var(--border);}
+.bb-rasm-katta img{width:100%;height:100%;object-fit:cover;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="bb-top">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-barcode"></i> Skanerlang — bor bo'lsa ochiladi, yo'q bo'lsa qo'shasiz</div>
+    <div class="bb-skan">
+      <i class="fas fa-barcode"></i>
+      <input id="bbSkan" placeholder="Barkodni skanerlang yoki yozib Enter bosing" autocomplete="off" inputmode="numeric" aria-label="Barkod" autofocus>
+    </div>
+    <div class="bb-stat">
+      <a href="?">Jami: <b>{{ jami }}</b></a>
+      <a href="?rasmsiz=1">Rasmsiz: <b>{{ rasmsiz }}</b></a>
+      <a href="?kategoriya=-">Turi yo'q: <b>{{ kategoriyasiz }}</b></a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-file-excel"></i> Fayl bilan ishlash</div>
+    <form method="post" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:10px;">
+      {% csrf_token %}<input type="hidden" name="amal" value="import">
+      <input type="file" name="fayl" accept=".csv,.xlsx" class="form-control" required aria-label="CSV yoki Excel fayl">
+      <div style="font-size:12px;color:var(--text3);">Ustunlar: <code>barkod; nomi; hajm; birlik; kategoriya</code>. Yangi barkodlar qo'shiladi, mavjudlarining bo'sh maydonlari to'ldiriladi.</div>
+      <label style="font-size:13px;display:flex;gap:8px;align-items:center;"><input type="checkbox" name="ustidan"> Fayldagi qiymatlar bazadagini almashtirsin</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm"><i class="fas fa-upload"></i> Fayldan yuklash</button>
+        <a href="{% url 'barkod_eksport' %}" class="btn btn-outline btn-sm"><i class="fas fa-download"></i> Excel uchun yuklab olish (CSV)</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if dokonlardan %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title"><i class="fas fa-store"></i> Do'konlarda bor, bazada yo'q · {{ dokonlardan|length }}</div>
+  <div style="font-size:12.5px;color:var(--text3);margin-bottom:10px;">
+    Do'konlar o'zi qo'shgan O'zbekiston (478) barkodlari. Ko'rib chiqing — "Qo'shish" bosilsa nomi va hajmi
+    to'ldirilgan oyna ochiladi, saqlansa hamma do'kon skanerida chiqadi.
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Barkod</th><th>Nomi</th><th>Hajm</th><th>Do'konlar</th><th></th></tr>
+    {% for t in dokonlardan %}
+    <tr>
+      <td style="font-family:monospace;">{{ t.barkod }}</td><td>{{ t.nomi }}</td><td>{{ t.hajm|default:"—" }}</td>
+      <td>{{ t.dokonlar }}</td>
+      <td><button type="button" class="btn btn-outline btn-sm" onclick="ochTaklif(this)"
+                  data-barkod="{{ t.barkod }}" data-nomi="{{ t.nomi }}" data-hajm="{{ t.hajm }}"
+                  data-birlik="{{ t.birlik }}" data-kategoriya="{{ t.kategoriya }}"><i class="fas fa-plus"></i> Qo'shish</button></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get" id="qForm" class="bb-qidir">
+    <i class="fas fa-magnifying-glass"></i>
+    <input type="search" name="q" id="qInp" value="{{ q }}" class="form-control" autocomplete="off"
+           placeholder="Aqlli qidiruv: pepsi 0.5, кола, sut 1 l, 4780..." aria-label="Qidirish">
+    {% if tanlangan_kat %}<input type="hidden" name="kategoriya" value="{{ tanlangan_kat }}">{% endif %}
+    {% if request.GET.rasmsiz %}<input type="hidden" name="rasmsiz" value="1">{% endif %}
+  </form>
+  <div class="bb-qidir-izoh">
+    {% if q %}<b style="color:var(--text);">{{ topildi }}</b> ta topildi · {% endif %}
+    Lotin/kirill farqsiz, so'zlar tartibi muhim emas, bitta harf xatosi kechiriladi.
+  </div>
+  <div class="bb-kat">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="{% if not tanlangan_kat %}on{% endif %}">Hammasi</a>
+    {% for k in kategoriyalar %}
+    <a href="?kategoriya={{ k.nomi }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="{% if tanlangan_kat == k.nomi %}on{% endif %}">{{ k }}</a>
+    {% endfor %}
+  </div>
+  <div class="bb-grid">
+    {% for k in sahifa %}
+    <button type="button" class="bb-item{% if not k.rasm %} bb-rasmsiz{% endif %}"
+            data-barkod="{{ k.barkod }}" data-nomi="{{ k.nomi }}" data-hajm="{{ k.hajm }}" data-birlik="{{ k.birlik }}"
+            data-kategoriya="{{ k.kategoriya }}" data-rasm="{% if k.rasm %}{{ k.rasm.url }}{% endif %}" onclick="ochItem(this)">
+      <span class="bk-rasm">{% if k.rasm %}<img src="{{ k.rasm.url }}" alt="" loading="lazy">{% else %}<i class="fas fa-box"></i>{% endif %}</span>
+      <span class="bk-matn"><b>{{ k.nomi }}</b>{% if k.hajm %}<em>{{ k.hajm }}</em>{% endif %}<span>{{ k.barkod }}</span></span>
+    </button>
+    {% empty %}
+    <div style="padding:40px;text-align:center;color:var(--text3);grid-column:1/-1;">Topilmadi</div>
+    {% endfor %}
+  </div>
+  {% if sahifa.has_other_pages %}
+  <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+    {% if sahifa.has_previous %}<a class="btn btn-outline btn-sm" href="?q={{ q|urlencode }}&kategoriya={{ tanlangan_kat|urlencode }}&page={{ sahifa.previous_page_number }}{% if request.GET.rasmsiz %}&rasmsiz=1{% endif %}" aria-label="Oldingi"><i class="fas fa-chevron-left"></i></a>{% endif %}
+    <span style="align-self:center;font-size:13px;color:var(--text2);">{{ sahifa.number }} / {{ sahifa.paginator.num_pages }}</span>
+    {% if sahifa.has_next %}<a class="btn btn-outline btn-sm" href="?q={{ q|urlencode }}&kategoriya={{ tanlangan_kat|urlencode }}&page={{ sahifa.next_page_number }}{% if request.GET.rasmsiz %}&rasmsiz=1{% endif %}" aria-label="Keyingi"><i class="fas fa-chevron-right"></i></a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Qo'shish / tahrirlash oynasi: avval turi, keyin shu turga mos hajm -->
+<div class="bb-modal" id="bbModal" role="dialog" aria-modal="true" aria-labelledby="bbSarlavha">
+  <form class="bb-oyna" id="bbForm" enctype="multipart/form-data" onsubmit="saqla(event)">
+    {% csrf_token %}<input type="hidden" name="amal" value="saqla"><input type="hidden" name="rasm_url" id="bbRasmUrl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div id="bbSarlavha" style="font-size:18px;font-weight:800;">Barkod</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="yop()" aria-label="Yopish"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="bb-rasm-tanlov" style="margin-bottom:14px;">
+      <div class="bb-rasm-katta" id="bbRasmKor"><i class="fas fa-image"></i></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label class="btn btn-outline btn-sm" style="cursor:pointer;"><i class="fas fa-camera"></i> Rasm (suratga olish / tanlash)
+          <input type="file" name="rasm" id="bbRasm" accept="image/*" capture="environment" hidden></label>
+        <div style="font-size:12px;color:var(--text3);" id="bbRasmIzoh">Rasm shu barkodli hamma do'konda chiqadi</div>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label" for="bbBarkod">Barkod</label>
+      <input name="barkod" id="bbBarkod" class="form-control" required maxlength="50" inputmode="numeric" style="font-family:monospace;"></div>
+    <div class="form-group"><label class="form-label" for="bbNomi">Nomi * <span style="color:var(--text3);font-weight:400;">— hajmsiz</span></label>
+      <input name="nomi" id="bbNomi" class="form-control" required maxlength="200" placeholder="Masalan: Coca-Cola"></div>
+    <div class="form-group"><label class="form-label" for="bbKat">Turi</label>
+      <select name="kategoriya" id="bbKat" class="form-control"><option value="">— Tanlanmagan —</option>{% for k in kategoriyalar %}<option value="{{ k.nomi }}">{{ k }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label class="form-label" for="bbHajm">Hajmi</label>
+      <input name="hajm" id="bbHajm" class="form-control" maxlength="30" placeholder="Turini tanlang yoki yozing: 1.5 L, 500 g">
+      <div class="hajm-chiplar" id="bbHajmChip" hidden></div></div>
+    <div class="form-group"><label class="form-label" for="bbBirlik">Birlik</label>
+      <select name="birlik" id="bbBirlik" class="form-control">{% for kod, nom in birliklar %}<option value="{{ kod }}">{{ nom }}</option>{% endfor %}</select></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="bbSaqla" style="flex:1;justify-content:center;"><i class="fas fa-check"></i> Saqlash</button>
+      <button type="button" class="btn btn-outline" id="bbOchir" style="color:var(--danger);display:none;" onclick="ochir()" aria-label="O'chirish"><i class="fas fa-trash"></i></button>
+    </div>
+  </form>
+</div>
+
+<script src="{% static 'hajm.js' %}?v=20261103"></script>
+<script>
+const modal = document.getElementById('bbModal'), forma = document.getElementById('bbForm');
+const hajmInp = document.getElementById('bbHajm'), katSel = document.getElementById('bbKat');
+let joriy = null;
+
+// Aqlli qidiruv — yozishni to'xtatgach o'zi qidiradi
+(function () {
+  const inp = document.getElementById('qInp');
+  let t = null;
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => document.getElementById('qForm').submit(), 500); });
+  if (inp.value) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+})();
+
+function rasmKorsat(url) {
+  document.getElementById('bbRasmKor').innerHTML = url ? `<img src="${escHtml(url)}" alt="">` : '<i class="fas fa-image"></i>';
+}
+function hajmChizish() {
+  const box = document.getElementById('bbHajmChip');
+  hajmChiplar(box, katSel.value, hajmInp.value, h => { hajmInp.value = h; });
+}
+katSel.addEventListener('change', hajmChizish);
+hajmInp.addEventListener('input', hajmChizish);
+
+function och(d, yangi) {
+  joriy = d;
+  forma.reset();
+  document.getElementById('bbSarlavha').textContent = yangi ? "Yangi barkod qo'shish" : d.nomi;
+  document.getElementById('bbBarkod').value = d.barkod || '';
+  document.getElementById('bbBarkod').readOnly = !yangi;
+  document.getElementById('bbNomi').value = d.nomi || '';
+  hajmInp.value = d.hajm || '';
+  document.getElementById('bbBirlik').value = d.birlik || 'dona';
+  katSel.value = d.kategoriya || '';
+  document.getElementById('bbRasmUrl').value = d.manba === 'openfoodfacts' ? (d.rasm || '') : '';
+  document.getElementById('bbRasmIzoh').textContent = d.manba === 'openfoodfacts'
+    ? "Open Food Facts'dan topildi — tekshirib saqlang" : "Rasm shu barkodli hamma do'konda chiqadi";
+  rasmKorsat(d.rasm);
+  hajmChizish();
+  document.getElementById('bbOchir').style.display = yangi ? 'none' : '';
+  modal.classList.add('ochiq');
+  setTimeout(() => document.getElementById(d.nomi ? (d.kategoriya ? 'bbHajm' : 'bbKat') : 'bbNomi').focus(), 50);
+}
+function ochItem(el) { och(Object.assign({}, el.dataset), false); }
+// Do'konlardan kelgan taklif — yangi yozuv sifatida, nomi/hajmi to'ldirilgan holda (admin tekshirib saqlaydi)
+function ochTaklif(el) { och(Object.assign({}, el.dataset), true); }
+function yop() { modal.classList.remove('ochiq'); document.getElementById('bbSkan').focus(); }
+modal.addEventListener('click', e => { if (e.target === modal) yop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('ochiq')) yop(); });
+document.getElementById('bbRasm').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) { rasmKorsat(URL.createObjectURL(f)); document.getElementById('bbRasmUrl').value = ''; }
+});
+
+// Skaner: bazada bo'lsa — tahrirlash, yo'q bo'lsa — yangi (Open Food Facts'da topilsa — maydonlar to'ladi)
+document.getElementById('bbSkan').addEventListener('keydown', async e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const kod = e.target.value.trim();
+  if (!kod) return;
+  e.target.value = '';
+  const el = document.querySelector(`.bb-item[data-barkod="${CSS.escape(kod)}"]`);
+  if (el) { ochItem(el); return; }
+  const d = await barkodMalumot(kod);
+  if (d.topildi && d.manba === 'katalog') { och(Object.assign({barkod: kod}, d), false); return; }
+  och(Object.assign({barkod: kod, nomi: '', hajm: '', birlik: 'dona', kategoriya: '', rasm: ''}, d.topildi ? d : {}), true);
+});
+
+async function saqla(e) {
+  e.preventDefault();
+  const btn = document.getElementById('bbSaqla');
+  btn.disabled = true;
+  try {
+    const r = await fetch(location.pathname, {method: 'POST', body: new FormData(forma), headers: {'X-CSRFToken': forma.csrfmiddlewaretoken.value}});
+    const d = await r.json();
+    if (d.status === 'ok') {
+      showToast(d.yangi ? "Barkod qo'shildi — hamma do'konda chiqadi" : 'Saqlandi — hamma do\'konda yangilandi', 'success');
+      if (d.ogohlantirish) showToast(d.ogohlantirish, 'info');
+      setTimeout(() => location.reload(), d.ogohlantirish ? 1500 : 600);
+    } else showToast(d.error || 'Xatolik', 'error');
+  } catch (err) { showToast('Xatolik', 'error'); }
+  btn.disabled = false;
+}
+
+async function ochir() {
+  if (!joriy || !(await svTasdiq(`${joriy.nomi} (${joriy.barkod}) bazadan o'chiriladi. Do'konlardagi mahsulotlarga ta'sir qilmaydi.`,
+                                  {sarlavha: "Barkodni o'chirasizmi?", ha: "Ha, o'chirish", yoq: "Yo'q", xavfli: true}))) return;
+  const fd = new FormData();
+  fd.append('amal', 'ochir'); fd.append('barkod', joriy.barkod);
+  const d = await (await fetch(location.pathname, {method: 'POST', body: fd, headers: {'X-CSRFToken': forma.csrfmiddlewaretoken.value}})).json();
+  if (d.status === 'ok') { showToast("O'chirildi", 'success'); setTimeout(() => location.reload(), 500); }
+  else showToast(d.error || 'Xatolik', 'error');
+}
+</script>
+{% endblock %}

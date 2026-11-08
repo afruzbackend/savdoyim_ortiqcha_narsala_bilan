@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}{{ qd.ism }} — qarz{% endblock %}
+{% block page_title %}{{ qd.ism }}{% endblock %}
+{% block page_sub %}{% if qd.telefon %}{{ qd.telefon }} · {% endif %}qarzlar tarixi{% endblock %}
+{% block content %}
+<a href="{% url 'qarz_royxat' %}" class="btn btn-outline btn-sm" style="margin-bottom:14px;"><i class="fas fa-arrow-left"></i> Qarz daftar</a>
+
+<div class="grid-2" style="margin-bottom:16px;">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-scale-unbalanced"></i> Jami qolgan qarz</div>
+    <div style="font-size:30px;font-weight:900;color:{% if qolgan %}var(--warn){% else %}var(--accent3){% endif %};">{{ qolgan|pul }} so'm</div>
+    {% if qolgan %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+      <input type="text" id="tSumma" class="form-control" inputmode="numeric" placeholder="Summa (bo'sh — hammasi)" style="flex:1;min-width:150px;" aria-label="To'lov summasi">
+      <select id="tTur" class="form-control" style="width:auto;" aria-label="To'lov turi"><option value="naqd">Naqd</option><option value="karta">Karta</option></select>
+      <button class="btn btn-success" id="tBtn" onclick="tolash()"><i class="fas fa-check"></i> To'lov qabul qilish</button>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-top:6px;">To'lov eng eski qarzdan boshlab yopiladi.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-address-card"></i> Mijoz</div>
+    <div style="font-size:14px;line-height:1.9;">
+      <div><span style="color:var(--text3);">Ism:</span> <b>{{ qd.ism }}</b></div>
+      <div><span style="color:var(--text3);">Telefon:</span> {{ qd.telefon|default:"—" }}</div>
+      <div><span style="color:var(--text3);">Birinchi nasiya:</span> {{ qd.yaratilgan|date:"d.m.Y" }}</div>
+    </div>
+    {% if qd.telefon and qolgan %}
+    <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="eslatma()"><i class="fas fa-bell"></i> SMS eslatma</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><i class="fas fa-receipt"></i> Qarz cheklari</div>
+  {% for q in qarzlar %}
+  <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;{% if q.to_langan %}opacity:.65;{% endif %}">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <b>{{ q.yaratilgan|date:"d.m.Y H:i" }}</b>{% if q.chek_id %} · <a href="{% url 'chek_korish' q.chek.token %}" target="_blank" rel="noopener">chek #{{ q.chek_id }}</a>{% endif %}
+        {% if q.qaytarish_sana and not q.to_langan %}
+          {% if q.qaytarish_sana < bugun %}<span class="status status-red" style="margin-left:6px;">muddati o'tgan {{ q.qaytarish_sana|date:"d.m" }}</span>
+          {% else %}<span style="font-size:12px;color:var(--text2);margin-left:6px;">va'da {{ q.qaytarish_sana|date:"d.m.Y" }}</span>{% endif %}
+        {% endif %}
+      </div>
+      <div style="text-align:right;">
+        {% if q.to_langan %}<span class="status status-green"><i class="fas fa-check"></i> to'langan</span>
+        {% else %}<b style="color:var(--warn);">{{ q.summa|pul }}</b> <span style="font-size:12px;color:var(--text3);">/ {{ q.jami_qarz|pul }}</span>{% endif %}
+      </div>
+    </div>
+    {% if q.chek_id %}
+    <div style="font-size:12px;color:var(--text2);margin-top:4px;">
+      {% for m in q.chek.mahsulotlar.all %}{{ m.mahsulot_nomi }} × {{ m.soni|son }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% with q.tolovlar.all as tl %}{% if tl %}
+    <div style="font-size:12px;color:var(--accent3);margin-top:4px;">
+      {% for t in tl %}<i class="fas fa-money-bill-wave"></i> {{ t.sana|date:"d.m.Y" }} — {{ t.summa|pul }} ({{ t.get_tolov_turi_display }}){% if not forloop.last %} · {% endif %}{% endfor %}
+    </div>
+    {% endif %}{% endwith %}
+  </div>
+  {% empty %}
+  <div style="text-align:center;padding:40px;color:var(--text3);">Qarz yo'q</div>
+  {% endfor %}
+</div>
+
+<script>
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+async function tolash(){
+  const btn = document.getElementById('tBtn'); btn.disabled = true;
+  const res = await apiPost('{% url "qarzdor_tolash" qd.id %}', {
+    summa: document.getElementById('tSumma').value.replace(/\s/g, ''), tolov_turi: document.getElementById('tTur').value});
+  if (res.status === 'ok') {
+    showToast(res.qolgan > 0 ? `${fmt(res.tolandi)} so'm qabul qilindi. Qoldi: ${fmt(res.qolgan)}` : "Qarz to'liq yopildi!", 'success');
+    setTimeout(() => location.reload(), 900);
+  } else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
+}
+function eslatma(){
+  const matn = `Assalomu alaykum, {{ qd.ism|escapejs }}! {{ dokon_nomi|escapejs }} do'konida sizda ${fmt({{ qolgan|floatformat:0|default:0 }})} so'm qarz bor. Iltimos, imkoni bo'lganda to'lab qo'ying. Rahmat!`;
+  window.location.href = `sms:{{ qd.telefon|escapejs }}?body=${encodeURIComponent(matn)}`;
+}
+</script>
+{% endblock %}

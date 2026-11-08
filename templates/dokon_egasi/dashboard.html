@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% load l10n %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block page_title %}Bosh sahifa{% endblock %}
+{% block page_sub %}{{ profil.dokon_nomi }}{% endblock %}
+{% block extra_css %}
+<style>
+/* ── TradingView uslubidagi yillik area grafik ── */
+.tv-wrap{position:relative;width:100%;height:200px;}
+.tv-svg{display:block;width:100%;height:200px;overflow:visible;}
+.tv-grid-line{stroke:var(--border);stroke-width:1;stroke-dasharray:4 6;}
+.tv-grid-base{stroke:var(--border2);stroke-width:1;}
+.tv-axis-label{fill:var(--text3);font-size:11px;}
+.tv-month-label{fill:var(--text3);font-size:10px;font-weight:600;}
+.tv-line{fill:none;stroke:var(--accent3);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;}
+.tv-dot{fill:var(--card);stroke:var(--accent3);stroke-width:2.5;}
+.tv-dot-last{fill:var(--accent3);}
+.tv-cross{stroke:var(--accent);stroke-width:1;stroke-dasharray:3 4;opacity:0;transition:opacity .1s;}
+.tv-hover-dot{fill:var(--accent3);stroke:var(--card);stroke-width:2;opacity:0;transition:opacity .1s;}
+.tv-tip{position:absolute;pointer-events:none;opacity:0;transform:translate(-50%,-125%);
+  background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:7px 11px;
+  font-size:12px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:opacity .12s;z-index:5;}
+.tv-tip b{color:var(--accent3);}
+</style>
+{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'mahsulot_qoshish' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Mahsulot</a>
+{% endblock %}
+{% block content %}
+
+{% include 'partials/onboarding_checklist.html' %}
+
+<div class="stats-grid">
+  <a href="{% url 'hisobot' %}" class="stat-card blue" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-cash-register"></i> Kassa Balansi</div>
+    <div class="stat-value" style="font-size:23px;">{{ kassa.balans|default:0|pul }}</div>
+    <div class="stat-sub">UZS</div>
+  </a>
+  <a href="{% url 'mahsulot_royxat' %}" class="stat-card green" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-boxes"></i> Mahsulotlar</div>
+    <div class="stat-value">{{ mahsulotlar|length }}</div>
+    <div class="stat-sub">Jami tur</div>
+  </a>
+  <a href="{% url 'mahsulot_royxat' %}" class="stat-card warn" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> Tugayotgan</div>
+    <div class="stat-value">{{ tugayotgan|length }}</div>
+    <div class="stat-sub">Minimum darajada</div>
+  </a>
+  <a href="{% url 'qarz_royxat' %}" class="stat-card purple" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-file-invoice-dollar"></i> Qarzlar</div>
+    <div class="stat-value">{{ qarzlar|length }}</div>
+    <div class="stat-sub">To'lanmagan</div>
+  </a>
+</div>
+
+{% if dist_qarz.jami > 0 %}
+<!-- Distribyutorlarga qarzim: bosh sahifadan bir bosishda to'lash -->
+<div class="card dq-karta{% if dist_qarz.muddati_otgan %} dq-otgan{% endif %}">
+  <div class="dq-ikon"><i class="fas fa-warehouse"></i></div>
+  <div class="dq-matn">
+    <div class="dq-sarlavha">Distribyutorlarga qarzim{% if dist_qarz.soni > 1 %} · {{ dist_qarz.soni }} ta{% elif dist_qarz.bitta %} · {{ dist_qarz.bitta.kompaniya_nomi }}{% endif %}</div>
+    <div class="dq-summa">{{ dist_qarz.jami|pul }} <span>so'm</span></div>
+    {% if dist_qarz.muddati_otgan %}<div class="dq-izoh"><i class="fas fa-clock"></i> Muddati o'tgan: {{ dist_qarz.muddati_otgan|pul }} so'm</div>{% endif %}
+  </div>
+  <a href="{% url 'dokon_distribyutor_hisob' %}{% if dist_qarz.bitta %}?d={{ dist_qarz.bitta.id }}{% endif %}" class="btn {% if dist_qarz.onlayn %}btn-primary{% else %}btn-outline{% endif %} dq-tugma">
+    {% if dist_qarz.onlayn %}<i class="fas fa-bolt"></i> Onlayn to'lash{% else %}<i class="fas fa-file-invoice-dollar"></i> Akt-sverka{% endif %}</a>
+</div>
+<style>
+.dq-karta{display:flex;align-items:center;gap:14px;margin-bottom:16px;border-left:3px solid var(--accent);}
+.dq-karta.dq-otgan{border-left-color:var(--danger);}
+.dq-ikon{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px;
+  background:rgba(var(--accent-rgb),.12);color:var(--accent);}
+.dq-otgan .dq-ikon{background:rgba(239,68,68,.12);color:var(--danger);}
+.dq-matn{flex:1;min-width:0;}
+.dq-sarlavha{font-size:12.5px;font-weight:700;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dq-summa{font-size:22px;font-weight:800;line-height:1.25;}
+.dq-summa span{font-size:13px;font-weight:600;color:var(--text3);}
+.dq-izoh{font-size:12px;font-weight:700;color:var(--danger);margin-top:2px;}
+.dq-tugma{flex:none;white-space:nowrap;}
+@media(max-width:520px){.dq-karta{flex-wrap:wrap;}.dq-tugma{width:100%;justify-content:center;}}
+</style>
+{% endif %}
+
+<!-- ===== DIQQAT — barcha ogohlantirishlar (bitta manba: aqlli agent) ===== -->
+{% if ogohlantirishlar %}
+<div class="card" style="margin-bottom:16px;border-left:3px solid var(--warn);">
+  <div class="card-title" style="display:flex;align-items:center;gap:8px;">
+    <i class="fas fa-triangle-exclamation" style="color:var(--warn);"></i> Diqqat talab qiladi
+    <span style="margin-left:auto;font-size:11px;font-weight:700;color:var(--text3);">{{ ogohlantirishlar|length }} ta</span>
+  </div>
+  <div class="diq-list">
+    {% for a in ogohlantirishlar %}
+    <a href="{% if 'qarz' in a.matn %}{% url 'qarz_royxat' %}{% else %}{% url 'mahsulot_royxat' %}{% endif %}"
+       class="diq-row {% if a.daraja == 'red' %}diq-red{% elif a.daraja == 'orange' %}diq-orange{% else %}diq-blue{% endif %}">
+      <span class="diq-ic">{{ a.ikon }}</span><span>{{ a.matn }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+<style>
+.diq-list{ display:flex; flex-direction:column; gap:6px; }
+.diq-row{ display:flex; align-items:center; gap:9px; padding:8px 11px; border-radius:9px; font-size:13px;
+  line-height:1.4; text-decoration:none; color:var(--text); border:1px solid var(--border); background:var(--bg3); transition:opacity .15s; }
+a.diq-row:hover{ opacity:.72; }
+.diq-ic{ flex:none; width:18px; text-align:center; font-size:14px; }
+.diq-row b{ font-weight:700; }
+.diq-red{ border-color:color-mix(in srgb,var(--danger) 30%,transparent); background:color-mix(in srgb,var(--danger) 7%,var(--bg3)); }
+.diq-red .diq-ic{ color:var(--danger); }
+.diq-orange{ border-color:color-mix(in srgb,var(--warn) 30%,transparent); background:color-mix(in srgb,var(--warn) 7%,var(--bg3)); }
+.diq-orange .diq-ic{ color:var(--warn); }
+.diq-amber{ border-color:color-mix(in srgb,var(--accent) 28%,transparent); background:color-mix(in srgb,var(--accent) 7%,var(--bg3)); }
+.diq-amber .diq-ic{ color:var(--accent); }
+.diq-blue{ border-color:color-mix(in srgb,var(--accent) 22%,transparent); }
+</style>
+{% endif %}
+<!-- ===== DIQQAT TUGADI ===== -->
+
+<!-- ===== YILLIK DIAGRAMMA (TradingView uslubi — silliq area grafik) ===== -->
+<div class="card" style="margin-bottom:14px;">
+  <div class="card-title" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+    <i class="fas fa-chart-area" style="color:var(--accent3);"></i> Yillik Ko'rinish
+    <span style="margin-left:auto;font-size:12px;color:var(--text3);">{% now "Y" %} · oylik savdo dinamikasi</span>
+  </div>
+  <div class="tv-wrap">
+    <svg id="tvChart" class="tv-svg"></svg>
+    <div id="tvTip" class="tv-tip"></div>
+  </div>
+</div>
+{{ yillik_data|json_script:"yillikData" }}
+<script>
+(function(){
+  const el=document.getElementById('yillikData');
+  const raw=el?JSON.parse(el.textContent||'[]'):[];
+  const svg=document.getElementById('tvChart'), tip=document.getElementById('tvTip');
+  if(!svg||!raw.length)return;
+  const wrap=svg.parentElement, NS='http://www.w3.org/2000/svg';
+  const MAX=30000000, H=200, padL=44,padR=14,padT=12,padB=24;
+  const pul=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/ /g,' ');
+  let pts=[],cross,hdot,VW=600;
+
+  function smooth(p){
+    if(p.length===1)return `M ${p[0].x} ${p[0].y}`;
+    let d=`M ${p[0].x} ${p[0].y}`;
+    for(let i=0;i<p.length-1;i++){
+      const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;
+      d+=` C ${b.x+(c.x-a.x)/6} ${b.y+(c.y-a.y)/6}, ${c.x-(e.x-b.x)/6} ${c.y-(e.y-b.y)/6}, ${c.x} ${c.y}`;
+    }
+    return d;
+  }
+  function el2(t,a){const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;}
+
+  function draw(){
+    const W=wrap.clientWidth||600; VW=W;
+    const iw=W-padL-padR, ih=H-padT-padB;
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML='';
+    const defs=el2('defs',{});
+    defs.innerHTML='<linearGradient id="tvGrad" x1="0" y1="0" x2="0" y2="1">'
+      +'<stop offset="0%" stop-color="var(--accent3)" stop-opacity="0.34"/>'
+      +'<stop offset="100%" stop-color="var(--accent3)" stop-opacity="0"/></linearGradient>';
+    svg.appendChild(defs);
+    const X=i=>padL+(raw.length<=1?iw/2:iw*i/(raw.length-1));
+    const Y=v=>padT+ih*(1-Math.min((v||0)/MAX,1));
+    // grid + y-o'q yorliqlari
+    for(let g=0;g<=3;g++){
+      const val=MAX*g/3, yy=Y(val);
+      svg.appendChild(el2('line',{x1:padL,x2:W-padR,y1:yy,y2:yy,class:g===0?'tv-grid-base':'tv-grid-line'}));
+      const tx=el2('text',{x:padL-8,y:yy+3,'text-anchor':'end',class:'tv-axis-label'});
+      tx.textContent=(val/1000000)+' mln'; svg.appendChild(tx);
+    }
+    pts=raw.map((d,i)=>({x:X(i),y:Y(d.summa),summa:d.summa,nom:d.nom,real:d.summa!=null}));
+    const real=pts.filter(p=>p.real);
+    if(real.length){
+      const base=Y(0), line=smooth(real);
+      svg.appendChild(el2('path',{d:line+` L ${real[real.length-1].x} ${base} L ${real[0].x} ${base} Z`,fill:'url(#tvGrad)'}));
+      svg.appendChild(el2('path',{d:line,class:'tv-line'}));
+      real.forEach((p,idx)=>svg.appendChild(el2('circle',{cx:p.x,cy:p.y,r:idx===real.length-1?4.5:3,class:idx===real.length-1?'tv-dot tv-dot-last':'tv-dot'})));
+    }
+    pts.forEach(p=>{const t=el2('text',{x:p.x,y:H-8,'text-anchor':'middle',class:'tv-month-label'});t.textContent=p.nom;svg.appendChild(t);});
+    cross=el2('line',{class:'tv-cross',y1:padT,y2:padT+ih}); svg.appendChild(cross);
+    hdot=el2('circle',{r:5,class:'tv-hover-dot'}); svg.appendChild(hdot);
+  }
+
+  function hover(e){
+    const r=svg.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(VW/r.width);
+    let near=null;
+    for(const p of pts){if(p.real&&(!near||Math.abs(p.x-mx)<Math.abs(near.x-mx)))near=p;}
+    if(!near){return leave();}
+    cross.setAttribute('x1',near.x);cross.setAttribute('x2',near.x);cross.style.opacity=1;
+    hdot.setAttribute('cx',near.x);hdot.setAttribute('cy',near.y);hdot.style.opacity=1;
+    tip.style.opacity=1;
+    tip.style.left=(near.x/VW*r.width)+'px';
+    tip.style.top=(near.y/H*r.height)+'px';
+    tip.innerHTML=`${escHtml(near.nom)} · <b>${pul(near.summa)} so'm</b>`;
+  }
+  function leave(){tip.style.opacity=0;if(cross)cross.style.opacity=0;if(hdot)hdot.style.opacity=0;}
+
+  draw();
+  svg.addEventListener('mousemove',hover);
+  svg.addEventListener('mouseleave',leave);
+  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,150);});
+})();
+</script>
+<!-- ===== YILLIK DIAGRAMMA TUGADI ===== -->
+
+<div class="grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-bolt"></i> Tezkor Harakatlar</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="{% url 'kassa' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-cash-register" style="color:var(--accent);"></i> Kassani Ochish
+      </a>
+      <a href="{% url 'mahsulot_qoshish' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-plus-circle" style="color:var(--accent3);"></i> Mahsulot Qo'shish
+      </a>
+      <a href="{% url 'inventarizatsiya_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-clipboard-check" style="color:var(--accent2);"></i> Inventarizatsiya
+      </a>
+      <a href="{% url 'hisobot' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-chart-bar" style="color:var(--accent2);"></i> Hisobotlar
+      </a>
+      <a href="{% url 'soliq_dashboard' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-percent" style="color:var(--accent);"></i> Soliq Hisoblash
+      </a>
+      <a href="{% url 'sotuvchi_ruxsat' %}" class="btn btn-outline" style="justify-content:flex-start;">
+        <i class="fas fa-users" style="color:var(--accent3);"></i> Sotuvchilarni Boshqarish
+      </a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <i class="fas fa-file-invoice-dollar"></i> So'nggi Qarzlar
+      {% if qarzlar %}
+      <a href="{% url 'qarz_royxat' %}" style="margin-left:auto;font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600;">Barchasi →</a>
+      {% endif %}
+    </div>
+    {% if qarzlar %}
+    <div class="table-wrap">
+      <table>
+        <tr><th>Mijoz</th><th>Summa</th><th>Sana</th></tr>
+        {% for q in qarzlar|slice:":8" %}
+        <tr>
+          <td style="font-weight:600;">{{ q.mijoz_ism }}
+            {% if q.mijoz_telefon %}<div style="font-size:11.5px;color:var(--text3);font-weight:400;">{{ q.mijoz_telefon }}</div>{% endif %}
+          </td>
+          <td style="color:var(--warn);font-weight:700;white-space:nowrap;">{{ q.summa|pul }} UZS</td>
+          <td style="color:var(--text3);white-space:nowrap;">{{ q.yaratilgan|date:"d.m.Y" }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">
+      <i class="fas fa-check-circle" style="font-size:32px;color:var(--accent3);margin-bottom:10px;display:block;"></i>
+      Qarzlar yo'q
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
