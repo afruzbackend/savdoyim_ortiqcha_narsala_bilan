@@ -140,6 +140,68 @@ class OnlaynTolovTest(TestCase):
         self.assertEqual((s.payme_merchant_id, s.payme_kalit, s.click_secret), ('yangi', KALIT, 'click-sir'))
 
 
+@override_settings(ONLAYN_TOLOV=True)
+class OnlaynTolovHimoyaTest(TestCase):
+    """Distribyutor puli faqat uning o'z Payme/Click kassasiga; TezCheck aralashmaydi; kalitlar himoyalangan."""
+    setUp = OnlaynTolovTest.setUp
+
+    def test_tezcheck_distribyutor_tolovida_ishlatilmaydi(self):
+        from users.services import ServiceError
+        with self.assertRaises(ServiceError):
+            onlayn_tolov.tolov_yarat(self.dokon, self.dist, '100000', 'tezcheck', self.e_user)
+        self.client.force_login(self.d_user)
+        self.assertNotContains(self.client.get('/distribyutor/onlayn/'), 'TezCheck')
+        self.assertEqual(self.client.post(f'/distribyutor/onlayn/tezcheck/{self.dist.id}/').status_code, 404)
+
+    def test_kalitlar_bazada_shifrlangan(self):
+        from django.db import connection
+        s = OnlaynTolovSozlama.objects.get()
+        with connection.cursor() as c:
+            c.execute(f'SELECT payme_kalit, click_secret FROM {OnlaynTolovSozlama._meta.db_table} WHERE id = %s', [s.id])
+            payme, click = c.fetchone()
+        self.assertTrue(payme.startswith('enc1:') and click.startswith('enc1:'))
+        self.assertNotIn(KALIT, payme)
+        self.assertEqual((s.payme_kalit, s.click_secret), (KALIT, 'click-sir'))
+
+    def test_dokon_sahifasida_payme_click_plitkalari(self):
+        self.client.force_login(self.e_user)
+        r = self.client.get(f'/order/distribyutor-hisob/?d={self.dist.id}')
+        self.assertContains(r, 'name="provayder" value="payme"')
+        self.assertContains(r, 'name="provayder" value="click"')
+        self.assertNotContains(r, 'tc_kanal')
+        self.assertContains(r, f'href="?d={self.dist.id}#onlaynTolov"')
+
+    def test_begona_distribyutor_sahifasi_ochilmaydi(self):
+        begona = DistribyutorProfil.objects.create(
+            foydalanuvchi=CustomUser.objects.create_user('begona', password='parol12345', rol='distribyutor'),
+            kompaniya_nomi='Begona MChJ')
+        OnlaynTolovSozlama.objects.create(distribyutor=begona, payme_merchant_id='m9', payme_kalit='k9')
+        self.client.force_login(self.e_user)
+        r = self.client.get(f'/order/distribyutor-hisob/?d={begona.id}')
+        self.assertNotContains(r, 'Begona MChJ')
+
+    def test_bosh_sahifada_distribyutor_qarzi_va_tolash(self):
+        self.client.force_login(self.e_user)
+        r = self.client.get('/user/dokon-egasi/')
+        self.assertContains(r, 'Distribyutorlarga qarzim')
+        self.assertContains(r, "Onlayn to'lash")
+        with self.settings(ONLAYN_TOLOV=False):
+            r = self.client.get('/user/dokon-egasi/')
+        self.assertContains(r, 'Distribyutorlarga qarzim')
+        self.assertNotContains(r, "Onlayn to'lash")
+
+    def test_bayroq_ochiq_tolov_yopiq_kalitlar_saqlanadi(self):
+        with self.settings(ONLAYN_TOLOV=False):
+            self.client.force_login(self.e_user)
+            r = self.client.post(f'/distribyutor/onlayn/tolash/{self.dist.id}/', {'summa': '100000', 'provayder': 'payme'})
+            self.assertEqual(r.status_code, 302)
+            self.assertFalse(OnlaynTolov.objects.exists())
+            self.client.force_login(self.d_user)
+            self.client.post('/distribyutor/onlayn/', {'mchj_nomi': 'Ulgurji MChJ', 'payme_kalit': ''})
+        s = OnlaynTolovSozlama.objects.get()
+        self.assertEqual(s.payme_kalit, KALIT)
+
+
 class HisobFakturaTest(TestCase):
     """Jo'natma hisob-fakturasi (PDF): distribyutor va qabul qiluvchi do'kon ko'radi, begona — yo'q."""
     setUp = OnlaynTolovTest.setUp

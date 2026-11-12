@@ -2,6 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
+{% include '_tema_bosh.html' %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <meta name="robots" content="noindex">
@@ -9,8 +10,7 @@
 <title>{% block sarlavha %}Xatolik{% endblock %} — Savdoyim</title>
 <script>
 /* Saytda tanlangan rejim (kunduzgi/tungi) va asosiy rang xato sahifasida ham qo'llanadi */
-(function(){try{var h=document.documentElement,t=localStorage.getItem('dt-theme'),r=localStorage.getItem('sv-rang');
-if(t==='dark'||t==='light')h.setAttribute('data-theme',t);
+(function(){try{var h=document.documentElement,r=localStorage.getItem('sv-rang');
 if(/^#[0-9a-f]{6}$/i.test(r||'')){var n=parseInt(r.slice(1),16);h.style.setProperty('--accent',r);
 h.style.setProperty('--accent-rgb',[n>>16&255,n>>8&255,n&255].join(','));}}catch(e){}})();
 </script>
@@ -84,5 +84,6 @@ h.style.setProperty('--accent-rgb',[n>>16&255,n>>8&255,n&255].join(','));}}catch
     {% if xato_id %}<div class="izoh">Muammo davom etsa, administratorga shu kodni ayting: <code>{{ xato_id }}</code></div>{% endif %}
   </main>
 <script src="/static/i18n.js" defer></script>
+<script src="/static/js/emoji.js"></script>
 </body>
 </html>

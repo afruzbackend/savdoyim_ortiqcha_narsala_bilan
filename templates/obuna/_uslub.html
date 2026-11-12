@@ -1,0 +1,30 @@
+<style>
+  .ob-tariflar{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+  .ob-tarif{position:relative;border:1.5px solid var(--border);border-radius:16px;padding:20px;background:var(--card);display:flex;flex-direction:column;gap:12px}
+  .ob-tarif.mashhur{border-color:var(--accent);box-shadow:0 8px 26px rgba(var(--accent-rgb),.14)}
+  .ob-tarif.joriy{border-color:#16a34a}
+  .ob-yorliq{position:absolute;top:-11px;left:18px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;color:#fff;background:var(--accent)}
+  .ob-tarif.joriy .ob-yorliq{background:#16a34a}
+  .ob-nom{font-size:16px;font-weight:800}
+  .ob-narx{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .ob-narx small{font-size:13px;font-weight:600;color:var(--text3)}
+  .ob-jami{font-size:12.5px;color:var(--text2);min-height:18px}
+  .ob-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px;font-size:13.5px;color:var(--text2);flex:1}
+  .ob-list i{width:16px;color:var(--accent3,var(--accent))}
+  .ob-list .yoq,.ob-list .yoq i{color:var(--text3)}
+  .ob-list .yoq{text-decoration:line-through;text-decoration-color:rgba(127,127,127,.4)}
+  .ob-qadamlar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .ob-qadam{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--text3);background:var(--bg3);border:1px solid var(--border)}
+  .ob-qadam b{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:var(--border);color:var(--text2)}
+  .ob-qadam.joriy{color:var(--accent);border-color:var(--accent);background:rgba(var(--accent-rgb),.08)}
+  .ob-qadam.joriy b{background:var(--accent);color:#fff}
+  .ob-qadam.otdi{color:#16a34a}
+  .ob-qadam.otdi b{background:#16a34a;color:#fff}
+  .ob-variant{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px solid var(--border);border-radius:14px;background:var(--card);width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,transform .15s}
+  .ob-variant:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .ob-variant .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .ob-variant .t{font-weight:800;font-size:15px}
+  .ob-variant .d{font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.45}
+  .payme-belgi{display:inline-flex;align-items:center;gap:4px;font-weight:900;color:#00b5ad;letter-spacing:-.3px}
+  .payme-belgi::before{content:'';width:10px;height:10px;border-radius:3px;background:#00b5ad}
+</style>

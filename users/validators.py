@@ -22,3 +22,20 @@ def fayl_hajmi(f, max_mb=5):
 
 def hujjat_hajmi(f):
     fayl_hajmi(f, max_mb=10)
+
+
+def koordinata(qiymat, chegara):
+    """Kenglik (chegara=90) / uzunlik (chegara=180): '41,31' -> 41.31; bo'sh -> None.
+    Son emas, NaN/Infinity yoki chegaradan tashqari bo'lsa ValueError."""
+    import math
+    if qiymat is None or (isinstance(qiymat, str) and not qiymat.strip()):
+        return None
+    if isinstance(qiymat, bool):
+        raise ValueError("koordinata son emas")
+    try:
+        son = float(str(qiymat).strip().replace(',', '.'))
+    except (TypeError, ValueError):
+        raise ValueError("koordinata son emas")
+    if not math.isfinite(son) or abs(son) > chegara:
+        raise ValueError("koordinata chegaradan tashqarida")
+    return son

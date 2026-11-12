@@ -7,6 +7,7 @@ from django.contrib.auth import authenticate
 from rest_framework import viewsets, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,6 +20,16 @@ from .serializers import (
     QarzDaftarSerializer, SavdoChekSerializer, OmmaviyMahsulotSerializer,
 )
 from .utils import foydalanuvchi_dokoni
+from users.sorov import butun_id, lugat, matn
+
+
+def _rd(request):
+    """request.data — faqat obyekt bo'lsa (ro'yxat/satr/null -> {}), 500 bo'lmasligi uchun."""
+    return lugat(request.data)
+
+
+def _royxat(v):
+    return v if isinstance(v, list) else []
 
 
 class LoginView(APIView):
@@ -31,8 +42,9 @@ class LoginView(APIView):
     throttle_scope = 'login'
 
     def post(self, request):
-        username = (request.data.get('username') or '').strip()
-        password = request.data.get('password') or ''
+        username = matn(request.data, 'username', 150)
+        password = lugat(request.data).get('password')
+        password = password if isinstance(password, str) else ''
         if not username or not password:
             return Response(
                 {'error': 'username va password kerak'},
@@ -77,8 +89,27 @@ def me_view(request):
     return Response(UserSerializer(request.user).data)
 
 
+class RoyxatSahifa(LimitOffsetPagination):
+    """`?limit=&offset=` (standart 100, ko'pi bilan 500). Javob — oldingidek oddiy ro'yxat;
+    jami soni `X-Total-Count`, keyingi sahifa `Link: <...>; rel="next"` sarlavhasida."""
+    default_limit = 100
+    max_limit = 500
+
+    def get_paginated_response(self, data):
+        javob = Response(data)
+        javob['X-Total-Count'] = str(self.count)
+        keyingi = self.get_next_link()
+        if keyingi:
+            javob['Link'] = f'<{keyingi}>; rel="next"'
+        return javob
+
+    def get_paginated_response_schema(self, schema):
+        return schema
+
+
 class _DokonQuerysetMixin:
-    """Queryset'ni so'rov yuborgan foydalanuvchining do'koni bilan cheklaydi."""
+    """Queryset'ni so'rov yuborgan foydalanuvchining do'koni bilan cheklaydi; ro'yxat sahifalanadi."""
+    pagination_class = RoyxatSahifa
 
     def _dokon(self):
         return foydalanuvchi_dokoni(self.request.user)
@@ -139,8 +170,9 @@ def ommaviy_mahsulotlar(request):
     """Mijoz uchun: barcha do'konlardagi faol va sotuvda bor mahsulotlar.
     `?q=` bilan nom yoki barkod qidiruvi. Login talab qilmaydi."""
     # Distribyutor katalogi (dokon=None) ommaga chiqmaydi — faqat do'kon vitrinasi
-    qs = (Mahsulot.objects.filter(faol=True, soni__gt=0, dokon__isnull=False)
-          .select_related('dokon').order_by('nomi'))
+    from obuna.services import faol_dokon_q, vitrina_ustun_ann
+    qs = (Mahsulot.objects.filter(faol_dokon_q(), faol=True, soni__gt=0, dokon__isnull=False)
+          .select_related('dokon').annotate(ustun=vitrina_ustun_ann()).order_by('-ustun', 'nomi'))
     q = (request.query_params.get('q') or '').strip()[:60]
     if q:
         from django.db.models import Q
@@ -201,7 +233,7 @@ def smena_ochish_api(request):
     if not dokon:
         return Response({'error': "Do'kon topilmadi"}, status=status.HTTP_403_FORBIDDEN)
     from kassa.savdo_service import smena_och
-    smena, yangi = smena_och(dokon, request.user, _dec(request.data.get('boshlangich_naqd', 0)))
+    smena, yangi = smena_och(dokon, request.user, _dec(_rd(request).get('boshlangich_naqd', 0)))
     return Response({'ochiq': True, 'id': smena.id if smena else None, 'yangi': yangi})
 
 
@@ -213,7 +245,7 @@ def smena_yopish_api(request):
     if not dokon:
         return Response({'error': "Do'kon topilmadi"}, status=status.HTTP_403_FORBIDDEN)
     from kassa.savdo_service import smena_yop, SavdoXato
-    real_raw = request.data.get('real_naqd', None)
+    real_raw = _rd(request).get('real_naqd', None)
     real_naqd = _dec(real_raw) if real_raw not in (None, '') else None
     try:
         smena, data = smena_yop(dokon, real_naqd)
@@ -249,16 +281,16 @@ def savdo_api(request):
     if not ochiq_smena(dokon):
         return Response({'error': "Smena yopiq. Avval smenani oching."},
                         status=status.HTTP_400_BAD_REQUEST)
-    qaytarish_sana = (request.data.get('qaytarish_sana') or '').strip() or None
+    qaytarish_sana = matn(_rd(request), 'qaytarish_sana', 40) or None
     try:
         chek = savdo_yarat(
             dokon, request.user,
-            request.data.get('mahsulotlar') or [],
-            tolash_turi=request.data.get('tolash_turi', 'naqd'),
-            chegirma=_dec(request.data.get('chegirma', 0)),
-            berilgan=_dec(request.data.get('berilgan', 0)),
-            mijoz_ism=request.data.get('mijoz_ism', '') or '',
-            mijoz_telefon=request.data.get('mijoz_telefon', '') or '',
+            _royxat(_rd(request).get('mahsulotlar')),
+            tolash_turi=matn(_rd(request), 'tolash_turi', 20, 'naqd'),
+            chegirma=_dec(_rd(request).get('chegirma', 0)),
+            berilgan=_dec(_rd(request).get('berilgan', 0)),
+            mijoz_ism=matn(_rd(request), 'mijoz_ism', 200),
+            mijoz_telefon=matn(_rd(request), 'mijoz_telefon', 30),
             qaytarish_sana=qaytarish_sana,
         )
     except SavdoXato as e:
@@ -313,8 +345,10 @@ def mijoz_buyurtma_yarat(request):
     from users.services import ServiceError
 
     groups = {}
-    for it in (request.data.get('mahsulotlar') or []):
-        m = (Mahsulot.objects.filter(id=it.get('id'), faol=True)
+    for it in _royxat(_rd(request).get('mahsulotlar')):
+        if not isinstance(it, dict):
+            continue
+        m = (Mahsulot.objects.filter(id=butun_id(it.get('id')), faol=True)
              .select_related('dokon').first())
         if not m or not m.dokon_id:
             continue
@@ -366,8 +400,8 @@ def qarz_tolash_api(request, qarz_id):
         return Response({'error': "Do'kon topilmadi"}, status=status.HTTP_403_FORBIDDEN)
     from kassa.savdo_service import qarz_tolash_yadro, SavdoXato
     try:
-        tolov = qarz_tolash_yadro(dokon, qarz_id, summa=request.data.get('summa') or None,
-                                  tolov_turi=request.data.get('tolov_turi', 'naqd'),
+        tolov = qarz_tolash_yadro(dokon, qarz_id, summa=_rd(request).get('summa') or None,
+                                  tolov_turi=matn(_rd(request), 'tolov_turi', 20, 'naqd'),
                                   qabul_qildi=request.user)
     except SavdoXato as e:
         return Response({'error': e.message}, status=e.code)
@@ -431,15 +465,15 @@ def qaytarish_api(request):
         return Response({'error': "Do'kon topilmadi"}, status=status.HTTP_403_FORBIDDEN)
     from kassa.models import SavdoChek
     from kassa.savdo_service import qaytarish_yarat, SavdoXato
-    chek = SavdoChek.objects.filter(dokon=dokon, id=request.data.get('chek_id')).first()
+    chek = SavdoChek.objects.filter(dokon=dokon, id=butun_id(_rd(request).get('chek_id'))).first()
     if not chek:
         return Response({'error': "Chek topilmadi"}, status=status.HTTP_404_NOT_FOUND)
     try:
         _, jami, kassadan = qaytarish_yarat(
             dokon, request.user, chek,
-            request.data.get('qatorlar') or [],
-            sabab=request.data.get('sabab', 'boshqa'),
-            izoh=(request.data.get('izoh') or '').strip(),
+            _royxat(_rd(request).get('qatorlar')),
+            sabab=matn(_rd(request), 'sabab', 30, 'boshqa'),
+            izoh=matn(_rd(request), 'izoh', 500),
         )
     except SavdoXato as e:
         return Response({'error': e.message}, status=e.code)
@@ -484,8 +518,8 @@ def mahsulot_sharh(request, mahsulot_id):
         try:
             ReviewService.create(
                 request.user, m,
-                request.data.get('yulduz', 5),
-                request.data.get('izoh', ''),
+                _rd(request).get('yulduz', 5),
+                matn(_rd(request), 'izoh', 1000),
                 [], request)
         except ServiceError as e:
             return Response({'error': e.message}, status=e.code)

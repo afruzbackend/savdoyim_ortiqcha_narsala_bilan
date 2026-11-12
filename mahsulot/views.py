@@ -1,6 +1,7 @@
 import logging
 import json
 import math
+from itertools import islice as _islice
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -8,6 +9,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.db import transaction
+from django.db.models import F, Q
 from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
 from .models import (BIRLIK_TANLOVLARI, birlik_tozala, miqdor_json, Mahsulot, Kategoriya, SkannerLog, MahsulotSharh,
@@ -107,17 +109,40 @@ def mahsulot_royxat(request):
         # Mijoz (va boshqa har qanday rol) faqat DO'KON mahsulotlarini ko'radi.
         # Distribyutor katalogi (dokon=None) — hali do'kon qabul qilmagan mahsulot —
         # mijoz/guestga hech qachon ko'rinmasligi kerak (marketplace faqat do'kon uchun).
-        mahsulotlar = Mahsulot.objects.filter(faol=True, dokon__isnull=False)
+        from obuna.services import faol_dokon_q
+        mahsulotlar = Mahsulot.objects.filter(faol_dokon_q(), faol=True, dokon__isnull=False)
 
-    # Aqlli bashorat: do'kon egasi/sotuvchi uchun "taxminan qachon tugaydi"
-    if dokon:
+    # Qidiruv va filtr serverda (minglab mahsulot bitta sahifaga yuklanmasin)
+    q = (request.GET.get('q') or '').strip()[:100]
+    holat = request.GET.get('holat', '')
+    if isinstance(mahsulotlar, list):
+        mahsulotlar = Mahsulot.objects.none()
+    if q:
+        shart = Q(nomi__icontains=q) | Q(barkod=q)
+        if q.isdigit() and len(q) <= 9:
+            shart |= Q(plu=int(q))
+        mahsulotlar = mahsulotlar.filter(shart)
+    if holat == 'kam':
+        mahsulotlar = mahsulotlar.filter(soni__lte=F('minimum_son'))
+    elif holat == 'yetarli':
+        mahsulotlar = mahsulotlar.filter(soni__gt=F('minimum_son'))
+    else:
+        holat = ''
+    if not mahsulotlar.query.order_by:
+        mahsulotlar = mahsulotlar.order_by('nomi', 'id')
+    page_obj = Paginator(mahsulotlar, 50).get_page(request.GET.get('page'))
+    sahifa = list(page_obj.object_list)
+
+    # Aqlli bashorat ("taxminan qachon tugaydi") — faqat shu sahifadagi mahsulotlar uchun
+    if dokon and sahifa:
         from kassa.hisobot_service import mahsulotlar_bashorati
-        mahsulotlar = list(mahsulotlar)
-        bashorat_map = mahsulotlar_bashorati(dokon, mahsulotlar)
-        for m in mahsulotlar:
+        bashorat_map = mahsulotlar_bashorati(dokon, sahifa)
+        for m in sahifa:
             m.bashorat = bashorat_map.get(m.id)
 
-    return render(request, 'mahsulot/royxat.html', {'mahsulotlar': mahsulotlar})
+    return render(request, 'mahsulot/royxat.html', {
+        'mahsulotlar': sahifa, 'page_obj': page_obj, 'q': q, 'holat': holat,
+    })
 
 
 def _qadoq_tozala(qiymat):
@@ -167,6 +192,17 @@ def _katalog_barkod_xato(m, barkod, istisno_id=None):
     return "Bu barkodli mahsulot katalogingizda allaqachon bor." if qs.exists() else None
 
 
+def _mahsulot_asos_xatosi(nomi, narx, sotib_olish_narxi=0):
+    """Nom bo'sh / juda uzun yoki narx manfiy bo'lsa — xato matni, aks holda None."""
+    if not nomi:
+        return "Mahsulot nomini kiriting."
+    if len(nomi) > Mahsulot._meta.get_field('nomi').max_length:
+        return "Mahsulot nomi juda uzun."
+    if narx < 0 or (sotib_olish_narxi or 0) < 0:
+        return "Narx manfiy bo'lishi mumkin emas."
+    return None
+
+
 @login_required
 def mahsulot_qoshish(request):
     if request.user.rol not in ['dokon_egasi', 'distribyutor', 'zavod']:
@@ -185,6 +221,9 @@ def mahsulot_qoshish(request):
             ikpu, ikpu_xato = _ikpu_tozala(request.POST.get('ikpu', ''))
             if ikpu_xato:
                 return JsonResponse({'status': 'error', 'error': ikpu_xato}, status=400)
+            asos_xato = _mahsulot_asos_xatosi(nomi, narx, sotib_olish_narxi)
+            if asos_xato:
+                return JsonResponse({'status': 'error', 'error': asos_xato}, status=400)
             kategoriya_slug = request.POST.get('kategoriya', '').strip()
 
             # Yaroqlilik muddati (ixtiyoriy, sana+soat: YYYY-MM-DDTHH:MM; eski YYYY-MM-DD ham qabul qilinadi)
@@ -224,6 +263,11 @@ def mahsulot_qoshish(request):
 
             if request.user.rol == 'dokon_egasi':
                 m.dokon = _get_dokon(request.user)
+                if m.dokon:
+                    from obuna.services import mahsulot_joy_qoldi, tarif_matni
+                    mumkin, chegara = mahsulot_joy_qoldi(m.dokon)
+                    if not mumkin:
+                        return JsonResponse({'status': 'error', 'error': tarif_matni(chegara, 'mahsulot')}, status=403)
                 plu, plu_xato = _plu_tozala(request.POST.get('plu'), m.dokon, birlik)
                 if plu_xato:
                     return JsonResponse({'status': 'error', 'error': plu_xato}, status=400)
@@ -274,12 +318,21 @@ def mahsulot_qoshish(request):
     return render(request, 'mahsulot/qoshish.html', {'kategoriyalar': kategoriyalar})
 
 
+IMPORT_MAX_QATOR = 10000     # bitta fayldagi mahsulot qatorlari (xotira/vaqt chegarasi)
+
+
 @login_required
 def mahsulot_import(request):
     """Excel (.xlsx) yoki CSV fayldan mahsulotlarni bir yo'la qo'shish.
     Ustunlar: nomi, narx, soni, barkod, kategoriya, birlik, ikpu (birinchi qator — sarlavha)."""
     if request.user.rol not in ['dokon_egasi', 'distribyutor', 'zavod']:
         return redirect('login')
+
+    if request.user.rol == 'dokon_egasi':
+        from obuna.services import imkoniyat
+        if not imkoniyat(_get_dokon(request.user), 'eksport'):
+            from obuna.cheklov import imkoniyat_yoq_sahifa
+            return imkoniyat_yoq_sahifa(request, 'eksport', "Excel'dan import")
 
     if request.method == 'POST' and request.FILES.get('fayl'):
         fayl = request.FILES['fayl']
@@ -289,11 +342,11 @@ def mahsulot_import(request):
                 import csv as _csv
                 import io as _io
                 text = _io.TextIOWrapper(fayl.file, encoding='utf-8-sig')
-                rows = [list(r) for r in _csv.reader(text)]
+                rows = [list(r) for r in _islice(_csv.reader(text), IMPORT_MAX_QATOR + 2)]
             else:
                 from openpyxl import load_workbook
                 wb = load_workbook(fayl, read_only=True, data_only=True)
-                rows = [list(r) for r in wb.active.iter_rows(values_only=True)]
+                rows = [list(r) for r in _islice(wb.active.iter_rows(values_only=True), IMPORT_MAX_QATOR + 2)]
         except Exception:
             logger.exception("mahsulot_import: kutilmagan xato")
             messages.error(request, "Faylni o'qib bo'lmadi. Excel (.xlsx) yoki CSV yuklang.")
@@ -302,8 +355,11 @@ def mahsulot_import(request):
         if len(rows) < 2:
             messages.error(request, "Faylda sarlavha va kamida 1 qator mahsulot bo'lishi kerak.")
             return redirect('mahsulot_import')
+        if len(rows) > IMPORT_MAX_QATOR + 1:
+            messages.error(request, f"Bir faylda ko'pi bilan {IMPORT_MAX_QATOR} ta qator. Faylni bo'lib yuklang.")
+            return redirect('mahsulot_import')
 
-        header = [str(c or '').strip().lower() for c in rows[0]]
+        header =[str(c or '').strip().lower() for c in rows[0]]
 
         def idx(*names):
             for nm in names:
@@ -334,6 +390,13 @@ def mahsulot_import(request):
         # Egasi bo'yicha qamrov: do'kon ombori yoki distribyutor/zavod katalogi (dokon=None)
         egasi_qs = Mahsulot.objects.filter(dokon=dokon) if dokon else _katalog_qs(request.user)
         qoshildi = yangilandi = otkazildi = 0
+        # Tarif chegarasi: yangi mahsulotlar soni (None — cheksiz)
+        joy = None
+        if dokon:
+            from obuna.services import limit as _tarif_limit
+            _chegara = _tarif_limit(dokon, 'max_mahsulot')
+            if _chegara:
+                joy = max(0, _chegara - Mahsulot.objects.filter(dokon=dokon).count())
         xatolar = []
 
         def _hujayra(r, i):
@@ -349,6 +412,11 @@ def mahsulot_import(request):
                 narx = _decimal(narx_raw) if narx_raw not in (None, '') else Decimal('0')
                 tan_raw = _hujayra(r, i_tan)
                 tannarx = _decimal(tan_raw) if tan_raw not in (None, '') else None
+                if narx < 0 or (tannarx is not None and tannarx < 0):
+                    otkazildi += 1
+                    if len(xatolar) < 10:
+                        xatolar.append(f"{qator_no}-qator ({nomi}): narx manfiy — o'tkazib yuborildi")
+                    continue
                 birlik = birlik_tozala(_hujayra(r, i_birlik))
                 soni_raw = _hujayra(r, i_soni)
                 soni = _miqdor(soni_raw, birlik) if soni_raw not in (None, '') else None
@@ -406,6 +474,14 @@ def mahsulot_import(request):
                         xatolar.append(f"{qator_no}-qator ({nomi}): barkod yo'q — katalogga qo'shilmadi")
                     continue
 
+                if joy is not None:
+                    if joy <= 0:
+                        otkazildi += 1
+                        if len(xatolar) < 10:
+                            xatolar.append(f"{qator_no}-qator ({nomi}): tarifdagi mahsulotlar chegarasiga yetildi "
+                                           "— tarifni oshiring (Obuna)")
+                        continue
+                    joy -= 1
                 m = Mahsulot(nomi=nomi, narx=narx, soni=max(Decimal('0'), soni or Decimal('0')), ikpu=ikpu,
                              sotib_olish_narxi=tannarx or Decimal('0'), plu=plu,
                              birlik=birlik, barkod=barkod, dokon=dokon, distribyutor=distribyutor, zavod=zavod)
@@ -646,13 +722,16 @@ def skanner_action(request):
         data = json.loads(request.body)
     except (ValueError, TypeError):
         return JsonResponse({'error': 'JSON xato'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'error': 'JSON obyekt kerak'}, status=400)
 
     dokon = _get_dokon(request.user)
     if not dokon:
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
 
-    barkod = data.get('barkod', '').strip()
-    harakat = data.get('harakat', 'kirim')
+    from users.sorov import matn
+    barkod = matn(data, 'barkod', 100)
+    harakat = matn(data, 'harakat', 10, 'kirim')
 
     if harakat not in ['kirim', 'chiqim']:
         return JsonResponse({'error': "Harakat noto'g'ri"}, status=400)
@@ -839,9 +918,10 @@ def api_mahsulot_qidirish(request):
     lng = request.GET.get('lng')
 
     # Faqat do'kon mahsulotlari — distribyutor katalogi (dokon=None) qidiruvga chiqmaydi.
+    from obuna.services import faol_dokon_q, vitrina_ustun_ann
     mahsulotlar = Mahsulot.objects.filter(
-        nomi__icontains=q, soni__gt=0, faol=True, dokon__isnull=False
-    ).select_related('dokon') if q else []
+        faol_dokon_q(), nomi__icontains=q, soni__gt=0, faol=True, dokon__isnull=False
+    ).select_related('dokon').annotate(ustun=vitrina_ustun_ann()).order_by('-ustun', 'nomi')[:200] if q else []
 
     natijalar = []
     for m in mahsulotlar:
@@ -872,10 +952,12 @@ def api_mahsulot_qidirish(request):
             'lng': m.dokon.longitude if m.dokon else None,
             'manzil': m.dokon.manzil if m.dokon else '',
             'masofa': masofa,
+            'ustun': bool(m.ustun),
         })
 
     if lat and lng:
-        natijalar.sort(key=lambda x: x['masofa'] if x['masofa'] is not None else 99999)
+        # Pro tarif do'konlari birinchi, ichida eng yaqini
+        natijalar.sort(key=lambda x: (not x['ustun'], x['masofa'] if x['masofa'] is not None else 99999))
 
     return JsonResponse({'natijalar': natijalar})
 
@@ -893,6 +975,11 @@ def mahsulot_detail(request, mahsulot_id):
     # Distribyutor katalogidagi mahsulot (dokon=None) ochiq sahifada ko'rinmaydi —
     # marketplace faqat do'kon mahsulotlari uchun.
     if not mahsulot or not mahsulot.dokon_id:
+        from django.http import Http404
+        raise Http404("Mahsulot topilmadi")
+    # Obunasi tugagan do'kon mahsuloti mijozga ko'rinmaydi (do'konning o'zi ko'radi)
+    from obuna.services import faolmi
+    if not faolmi(mahsulot.dokon) and _get_dokon(request.user) != mahsulot.dokon:
         from django.http import Http404
         raise Http404("Mahsulot topilmadi")
 
@@ -931,7 +1018,8 @@ def mahsulot_detail(request, mahsulot_id):
 @require_POST
 def sharh_qoldirish(request):
     """Yangi sharh. Biznes logika ReviewService'da. 400/403/404/409 kodlari."""
-    mahsulot = get_object_or_404(Mahsulot, id=request.POST.get('mahsulot_id'))
+    from users.sorov import butun_id
+    mahsulot = get_object_or_404(Mahsulot, id=butun_id(request.POST.get('mahsulot_id')))
     try:
         sharh = ReviewService.create(
             request.user, mahsulot,
@@ -1314,7 +1402,8 @@ def barkod_bazasi(request):
             elif not (k.rasm and k.rasm.name) and request.POST.get('rasm_url'):
                 rasm = _off_rasmni_yukla(request.POST.get('rasm_url'))   # Open Food Facts taklifidagi rasm
                 if rasm:
-                    k.rasm.save(f'{barkod}.jpg', rasm, save=False)
+                    rasm.name = f'{barkod}.jpg'
+                    k.rasm = rasm        # k.save() da siqiladi (WebP) va diskka yoziladi
             try:
                 k.full_clean(exclude=['qoshgan', 'marta'])
             except ValidationError as e:

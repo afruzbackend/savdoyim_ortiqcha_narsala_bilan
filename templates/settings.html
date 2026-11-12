@@ -64,9 +64,10 @@
   <div class="set-row">
     <div>
       <div class="lbl">Rejim</div>
-      <div class="sub">Kunduzgi (oq) yoki tungi (to'q)</div>
+      <div class="sub">Avto — kunduzi oq, kechqurun o'zi to'q bo'ladi (qurilma vaqtiga qarab)</div>
     </div>
     <div class="mode-pills" id="modePills">
+      <button class="mode-pill" data-mode="auto" onclick="pickMode('auto')" title="Quyosh chiqishi/botishiga qarab o'zi almashadi"><i class="fas fa-circle-half-stroke"></i> Avto</button>
       <button class="mode-pill" data-mode="light" onclick="pickMode('light')"><i class="fas fa-sun"></i> Kunduzgi</button>
       <button class="mode-pill" data-mode="dark" onclick="pickMode('dark')"><i class="fas fa-moon"></i> Tungi</button>
     </div>
@@ -296,7 +297,7 @@ function joriyRang(){
   return (getComputedStyle(document.documentElement).getPropertyValue('--accent') || SV_STANDART_RANG).trim().toLowerCase();
 }
 function syncTheme(){
-  const mode = document.documentElement.getAttribute('data-theme') || localStorage.getItem('dt-theme') || 'light';
+  const mode = svTema.tanlov();   // 'auto' | 'light' | 'dark'
   const acc  = joriyRang();
   document.querySelectorAll('.mode-pill').forEach(p=>p.classList.toggle('active', p.dataset.mode===mode));
   document.querySelectorAll('.acc-chip').forEach(c=>c.classList.toggle('active', c.dataset.acc===acc));
@@ -380,7 +381,6 @@ window.addEventListener('load', syncTheme);
 // Rejim/rang boshqa joydan o'zgarsa ham (tepadagi ☀️/🌙 tugmasi, boshqa varaq) bu yerdagi tugmalar ergashadi
 new MutationObserver(syncTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'style']});
 window.addEventListener('storage', e => {
-  if (e.key === 'dt-theme' && e.newValue) document.documentElement.setAttribute('data-theme', e.newValue);
   if (e.key === 'sv-rang') svRangQol(e.newValue);
 });
 

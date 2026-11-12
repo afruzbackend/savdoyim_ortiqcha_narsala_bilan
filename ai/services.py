@@ -52,7 +52,8 @@ def _client():
     """OpenAI-mos mijoz (lazy). TokenRouter ham, boshqa OpenAI-mos
     provayderlar ham shu orqali ishlaydi."""
     from openai import OpenAI
-    return OpenAI(api_key=_kalit(), base_url=BASE_URL)
+    # Timeout'siz so'rov osilib qolsa gunicorn worker 120 s da o'ldiriladi — undan oldin o'zimiz uzamiz
+    return OpenAI(api_key=_kalit(), base_url=BASE_URL, timeout=60, max_retries=1)
 
 
 # ═══════════════════════════════════════════════════════════

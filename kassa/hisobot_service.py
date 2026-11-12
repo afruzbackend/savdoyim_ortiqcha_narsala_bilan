@@ -62,6 +62,8 @@ def _yig(dokon, boshi, oxiri, top_limit=10):
         soni=Count('id'),
         naqd=Sum('jami', filter=Q(tolash_turi='naqd')),
         karta=Sum('jami', filter=Q(tolash_turi='karta')),
+        # shundan telefon terminal (SoftPOS, NFC) — bank ko'chirmasi bilan solishtirish uchun alohida
+        karta_telefon=Sum('jami', filter=Q(tolash_turi='karta', karta_usul='softpos')),
         qarz=Sum('jami', filter=Q(tolash_turi='qarz')),
         chegirma_jami=Sum('chegirma'),
     )
@@ -74,7 +76,7 @@ def _yig(dokon, boshi, oxiri, top_limit=10):
         dokon=dokon, yaratilgan__gte=boshi, yaratilgan__lt=oxiri
     ).aggregate(
         jami=Sum('summa'),
-        kassadan=Sum('summa', filter=Q(kassadan=True)),
+        kassadan=Sum('kassadan_summa'),
     )
     qaytarilgan = q_agg['jami'] or 0
     qaytarilgan_kassadan = q_agg['kassadan'] or 0
@@ -96,6 +98,7 @@ def _yig(dokon, boshi, oxiri, top_limit=10):
         'chek_soni': agg['soni'] or 0,
         'naqd': naqd,
         'karta': karta,
+        'karta_telefon': agg['karta_telefon'] or 0,
         'qarz': qarz,
         'chegirma': agg['chegirma_jami'] or 0,
         # Kassaga real tushgan pul = naqd + karta − kassadan qaytarilgan
@@ -293,6 +296,9 @@ def _bashorat_yadro(dokon, mahsulot_ids=None, kunlar=30, yarim_umr=14.0):
     return natija
 
 
+BASHORAT_MAX_KUN = 3650
+
+
 def _bashorat_tafsil(mahsulot, yadro_entry):
     """Yadro natijasini bitta mahsulot uchun ko'rsatiladigan bashoratga aylantiradi."""
     bugun = timezone.localdate()
@@ -301,7 +307,8 @@ def _bashorat_tafsil(mahsulot, yadro_entry):
     trend = yadro_entry['trend'] if yadro_entry else 'barqaror'
 
     if rate > 0 and mahsulot.soni > 0:
-        qolgan_kun = int(math.ceil(float(mahsulot.soni) / rate))
+        # 10 yildan uzoq bashorat ma'nosiz; cheklanmasa timedelta OverflowError beradi (sahifa 500)
+        qolgan_kun = min(int(math.ceil(float(mahsulot.soni) / rate)), BASHORAT_MAX_KUN)
         tugash_sana = bugun + timedelta(days=qolgan_kun)
     else:
         qolgan_kun = None
@@ -469,6 +476,7 @@ def hisobot_pdf(data):
     tolov = [
         ["💵 Naqd", pul(data['naqd'])],
         ["💳 Karta", pul(data['karta'])],
+        *([["   shundan 📱 telefon (NFC)", pul(data['karta_telefon'])]] if data.get('karta_telefon') else []),
         ["📋 Qarz (nasiya)", pul(data['qarz'])],
     ]
     t2 = Table([["Tur", "Summa"]] + tolov, colWidths=[110 * mm, 62 * mm])

@@ -37,6 +37,9 @@ class OrderService:
             raise ServiceError("Buyurtma bo'sh.", 400)
         if getattr(mijoz, 'rol', None) != 'mijoz':
             raise ServiceError("Onlayn buyurtmani faqat mijoz bera oladi.", 403)
+        from obuna.services import faolmi
+        if not faolmi(dokon):
+            raise ServiceError(f"{dokon.dokon_nomi} hozir onlayn buyurtma qabul qilmaydi.", 400)
         from mahsulot.models import Mahsulot
         from django.db.models import F
         # Muddati o'tgan (olib ketilmagan) buyurtmalar rezervini bo'shatamiz

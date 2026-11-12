@@ -25,6 +25,8 @@ def _raqam(v):
     return int(s) if s.isdigit() and len(s) < 19 else None
 from users.models import YetkazibBeruvchiProfil, DistribyutorProfil
 from mahsulot.models import Mahsulot
+from users.sana import kun_boshi, kun_oxiri
+from users.sorov import butun_id, matn
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +128,7 @@ def distribyutor_jonatma_tolov(request, jonatma_id):
         data = request.POST
     from users.services import ServiceError
     try:
-        hisob.jonatma_tolov_belgila(j, (data.get('usul') or '').strip(), kiritdi=request.user)
+        hisob.jonatma_tolov_belgila(j, matn(data, 'usul', 20), kiritdi=request.user)
     except ServiceError as e:
         return JsonResponse({'error': str(e)}, status=400)
     return JsonResponse({'status': 'ok', 'usul': j.tolov_usuli, 'matn': j.get_tolov_usuli_display(),
@@ -299,7 +301,7 @@ def barkod_qabul(request):
         data = json.loads(request.body)
         if not isinstance(data, dict):
             raise ValueError("JSON obyekt emas")
-        barkod = data.get('barkod', '').strip().upper()
+        barkod = matn(data, 'barkod', 100).upper()
     except (ValueError, TypeError):
         return JsonResponse({'error': 'JSON xato'}, status=400)
 
@@ -355,7 +357,7 @@ def distribyutor_sorov_yuborish(request):
     if request.method == 'POST':
         distribyutor_id = request.POST.get('distribyutor_id')
         try:
-            distribyutor = DistribyutorProfil.objects.get(id=distribyutor_id, tasdiqlangan=True)
+            distribyutor = DistribyutorProfil.objects.get(id=butun_id(distribyutor_id), tasdiqlangan=True)
         except DistribyutorProfil.DoesNotExist:
             from django.contrib import messages
             messages.error(request, "Distribyutor topilmadi!")
@@ -468,7 +470,7 @@ def distribyutor_analitika(request):
             summa = None
         else:
             summa = float(hammasi.exclude(holat='bekor').filter(
-                yaratilgan__date__gte=bosh, yaratilgan__date__lte=min(oxir_d, bugun)
+                yaratilgan__gte=kun_boshi(bosh), yaratilgan__lt=kun_oxiri(min(oxir_d, bugun))
             ).aggregate(s=Sum('jami'))['s'] or 0)
         yillik_data.append({'nom': _OY[oy - 1], 'summa': summa})
 
@@ -571,7 +573,7 @@ def distribyutor_jonatma_yuborish(request):
 
     def _sana(s):
         """'14.07.2026' yoki '14072026' -> date; bo'lmasa None."""
-        s = (s or '').strip().replace('.', '').replace('/', '').replace('-', '')
+        s = (s if isinstance(s, str) else '').strip().replace('.', '').replace('/', '').replace('-', '')
         if len(s) != 8 or not s.isdigit():
             return None
         from datetime import date
@@ -805,12 +807,6 @@ def dokon_distribyutor_hisob(request):
         return redirect('home')
     from . import onlayn_tolov
     from .models import OnlaynTolov
-    if onlayn_tolov.yoqilgan():
-        # To'lov sahifasidan qaytdi: webhook kelmagan bo'lsa ham to'lov holati TezCheck'dan so'raladi
-        for ot in (OnlaynTolov.objects.filter(dokon=dokon, provayder='tezcheck', holat='kutilmoqda',
-                                              yaratilgan__gte=timezone.now() - timedelta(days=2))
-                   .select_related('distribyutor', 'dokon').order_by('-id')[:2]):
-            onlayn_tolov.tezcheck_holat_yangila(ot)
     qatorlar = hisob.distribyutorlar_balanslari(dokon)
     # Onlayn to'lay oladigan distribyutorlar (ro'yxatda "Onlayn to'lash" belgisi)
     onlayn_hammasi = onlayn_tolov.dokon_tolay_oladi(q['distribyutor'].id for q in qatorlar)
@@ -832,7 +828,6 @@ def dokon_distribyutor_hisob(request):
         'sverka': sverka,
         'onlayn': onlayn,
         'onlayn_idlar': set(onlayn_hammasi),
-        'plitkalar': onlayn_tolov.tezcheck_plitkalar(onlayn) if onlayn and onlayn.tezcheck_yoqilgan else [],
         'tanlangan_qarz': tanlangan_qarz,
     })
 
@@ -1009,26 +1004,9 @@ def kuzatuv_json(request):
 _ONLAYN_MAYDONLAR = {
     'payme': ('payme_merchant_id', 'payme_kalit'),
     'click': ('click_service_id', 'click_merchant_id', 'click_secret'),
-    'tezcheck': ('tezcheck_api_kalit', 'tezcheck_kassa_kodi', 'tezcheck_webhook_sir'),
 }
-_ONLAYN_NOMI = {'payme': 'Payme', 'click': 'Click', 'tezcheck': 'TezCheck'}
-
-
-def _tezcheck_tekshir(request, s):
-    """TezCheck kalitini tekshiradi va kassadagi to'lov usullarini saqlaydi (natija — xabar)."""
-    from users.services import ServiceError
-    from . import onlayn_tolov
-    try:
-        usullar = onlayn_tolov.tezcheck_usullar_yangila(s)
-    except ServiceError as e:
-        messages.error(request, e.message)
-        return
-    nomlar = ', '.join(u['name'] for u in usullar if u.get('name'))
-    if nomlar:
-        messages.success(request, f"TezCheck ulandi. Yoqilgan to'lov usullari: {nomlar}")
-    else:
-        messages.warning(request, "TezCheck ulandi, lekin kassada hali to'lov usuli yoqilmagan "
-                                  "(TezCheck kabinetida Click, Payme, Uzum va kartalarni yoqing)")
+_ONLAYN_NOMI = {'payme': 'Payme', 'click': 'Click'}
+# TezCheck bu yerda ISHLATILMAYDI: u faqat platforma obunasi (Savdoyim'ga to'lov) uchun — obuna/services.py
 
 
 @login_required
@@ -1041,16 +1019,11 @@ def distribyutor_onlayn_sozlama(request):
         return redirect('home')
     s, _ = OnlaynTolovSozlama.objects.get_or_create(distribyutor=profil)
     onlayn_yoqilgan = getattr(settings, 'ONLAYN_TOLOV', False)
-    if request.method == 'POST' and request.POST.get('amal') == 'tezcheck_tekshir' and onlayn_yoqilgan:
-        _tezcheck_tekshir(request, s)
-        return redirect('distribyutor_onlayn_sozlama')
     # Ulanishni uzish: kalitlar bazadan butunlay o'chadi (sahifada hech qachon ko'rsatilmaydi)
     uzish = request.POST.get('amal', '')[6:] if request.method == 'POST' and request.POST.get('amal', '').startswith('uzish_') else ''
     if uzish in _ONLAYN_MAYDONLAR and onlayn_yoqilgan:
         for maydon in _ONLAYN_MAYDONLAR[uzish]:
             setattr(s, maydon, '')
-        if uzish == 'tezcheck':
-            s.tezcheck_usullar = []
         s.save()
         messages.success(request, f"{_ONLAYN_NOMI[uzish]} ulanishi uzildi, kalitlar o'chirildi")
         return redirect('distribyutor_onlayn_sozlama')
@@ -1064,7 +1037,6 @@ def distribyutor_onlayn_sozlama(request):
         return redirect('distribyutor_onlayn_sozlama')
     if request.method == 'POST':
         # Onlayn to'lov o'chiq bo'lsa — kalit maydonlari formada yo'q: saqlangan kalitlarga TEGILMAYDI
-        tc_yangi = False
         if onlayn_yoqilgan:
             # Saqlangan qiymatlar sahifaga HECH QACHON chiqarilmaydi (faqat oxirgi 4 belgisi) — maydon bo'sh
             # qoldirilsa eskisi saqlanadi; o'chirish — "Uzish" tugmasi bilan.
@@ -1073,9 +1045,7 @@ def distribyutor_onlayn_sozlama(request):
                     qiymat = ''.join((request.POST.get(maydon) or '').split())[:s._meta.get_field(maydon).max_length]
                     if qiymat and qiymat != getattr(s, maydon):
                         setattr(s, maydon, qiymat)
-                        tc_yangi = tc_yangi or maydon in ('tezcheck_api_kalit', 'tezcheck_kassa_kodi')
             s.payme_test = request.POST.get('payme_test') == 'on'
-            s.tezcheck_sinov = request.POST.get('tezcheck_sinov') == 'on'
             s.save()
         # Hisob-faktura rekvizitlari
         profil.mchj_nomi = (request.POST.get('mchj_nomi') or '').strip()[:200]
@@ -1088,8 +1058,6 @@ def distribyutor_onlayn_sozlama(request):
         profil.qqs_stavka = qqs if qqs.is_finite() and Decimal('0') <= qqs <= Decimal('50') else Decimal('0')
         profil.save(update_fields=['mchj_nomi', 'soliq_raqami', 'manzil', 'qqs_stavka'])
         messages.success(request, "To'lov va rekvizitlar saqlandi" if onlayn_yoqilgan else "Rekvizitlar saqlandi")
-        if tc_yangi and s.tezcheck_api_kalit and s.tezcheck_kassa_kodi:
-            _tezcheck_tekshir(request, s)       # yangi kalit — darhol tekshiriladi, kassadagi usullar olinadi
         return redirect('distribyutor_onlayn_sozlama')
     asos = request.build_absolute_uri('/')[:-1]
     return render(request, 'distribyutor/onlayn_tolov.html', {
@@ -1097,8 +1065,7 @@ def distribyutor_onlayn_sozlama(request):
         'payme_url': f"{asos}/distribyutor/onlayn/payme/{profil.id}/",
         'click_prepare_url': f"{asos}/distribyutor/onlayn/click/{profil.id}/prepare/",
         'click_complete_url': f"{asos}/distribyutor/onlayn/click/{profil.id}/complete/",
-        'tezcheck_url': f"{asos}/distribyutor/onlayn/tezcheck/{profil.id}/",
-        'uzish_formalar': [('payme', 'Payme'), ('click', 'Click'), ('tezcheck', 'TezCheck')],
+        'uzish_formalar': [('payme', 'Payme'), ('click', 'Click')],
         'tolovlar': profil.onlayn_tolovlar.select_related('dokon')[:50],
         'efaktura': hisob.efaktura_tayyorligi(profil),
     })
@@ -1136,23 +1103,11 @@ def click_endpoint(request, distribyutor_id, bosqich):
     return JsonResponse(natija)
 
 
-@csrf_exempt
-@require_POST
-def tezcheck_webhook(request, distribyutor_id):
-    """TezCheck webhook (kabinetda endpoint sifatida qo'shiladi). Imzo xom tanadan tekshiriladi (request.body)."""
-    from . import onlayn_tolov
-    profil = DistribyutorProfil.objects.filter(id=distribyutor_id).first()
-    if not profil:
-        return JsonResponse({'ok': False}, status=404)
-    status, javob = onlayn_tolov.tezcheck_webhook(profil, request.headers, request.body)
-    return JsonResponse(javob, status=status)
-
-
 @login_required
 @require_POST
 def dokon_onlayn_tolash(request, distribyutor_id):
-    """Do'kon egasi distribyutor qarzini Payme, Click yoki TezCheck orqali to'laydi: to'lov yaratiladi va
-    provayder sahifasiga o'tiladi."""
+    """Do'kon egasi distribyutor qarzini Payme yoki Click orqali to'laydi (pul to'g'ridan-to'g'ri distribyutorning
+    o'z hisobiga): to'lov yaratiladi va provayder sahifasiga o'tiladi."""
     from users.services import ServiceError, foydalanuvchi_dokoni
     from . import onlayn_tolov
     if request.user.rol != 'dokon_egasi':
@@ -1164,9 +1119,8 @@ def dokon_onlayn_tolash(request, distribyutor_id):
     profil = DistribyutorProfil.objects.filter(id=distribyutor_id).first()
     if not dokon or not profil:
         return redirect('dokon_distribyutor_hisob')
-    # TezCheck plitkasi (click/payme/karta/uzum) bosilgan bo'lsa — provayder TezCheck, kanal — tanlangan tizim
-    kanal = (request.POST.get('tc_kanal') or '').strip().lower()[:20]
-    provayder = 'tezcheck' if kanal else request.POST.get('provayder')
+    kanal = ''
+    provayder = request.POST.get('provayder')
     try:
         ot = onlayn_tolov.tolov_yarat(dokon, profil, request.POST.get('summa'), provayder, request.user)
     except ServiceError as e:

@@ -68,7 +68,7 @@
     <div class="kpi{% if kpi.tolov_belgilanmagan %} yomon{% endif %}">
       <div class="k-nom"><i class="fas fa-circle-question"></i> To'lovi belgilanmagan</div>
       <div class="k-qiy">{{ kpi.tolov_belgilanmagan }}</div>
-      <div class="k-izoh">Yetkazilgan, lekin naqd/o'tkazma/nasiya belgilanmagan · <a href="/distribyutor/jonatmalar/" style="color:var(--accent);">Belgilash</a></div>
+      <div class="k-izoh">Yetkazilgan, lekin naqd/o'tkazma/nasiya belgilanmagan · <a href="{% url 'yetkazuvchi_jonatmalar' %}" style="color:var(--accent);">Belgilash</a></div>
     </div>
     <div class="kpi{% if kpi.uzoq_yetkazildi or kpi.shubhali_gps %} yomon{% endif %}">
       <div class="k-nom"><i class="fas fa-user-secret"></i> GPS shubhalari</div>

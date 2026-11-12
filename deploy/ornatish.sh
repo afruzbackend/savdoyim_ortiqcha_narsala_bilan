@@ -32,10 +32,13 @@ qadam "1/9 Tizim paketlari"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get install -y -q python3 python3-venv python3-dev build-essential libpq-dev \
-    postgresql postgresql-contrib nginx git curl rsync ufw fail2ban fonts-dejavu-core \
+    postgresql postgresql-contrib redis-server nginx git curl rsync ufw fail2ban fonts-dejavu-core \
     unattended-upgrades
 # Xavfsizlik yangilanishlari avtomatik o'rnatilsin
 dpkg-reconfigure -f noninteractive unattended-upgrades || true
+# Redis — umumiy kesh (login/kod hisoblagichlari, cheklovlar) barcha gunicorn jarayonlari uchun.
+# Standart sozlamada faqat 127.0.0.1 ni tinglaydi (tashqaridan ochiq emas).
+systemctl enable --now redis-server
 
 qadam "2/9 Foydalanuvchi va papkalar"
 # Alohida guruh: nginx (www-data) .env va kodni O'QIY OLMAYDI
@@ -118,12 +121,13 @@ else
 fi
 # Statik fayllar nginx o'qiy oladigan papkaga yig'iladi (app/ nginx uchun yopiq)
 grep -q '^STATIC_ROOT=' $APP/.env || echo "STATIC_ROOT=$ILDIZ/static" >> $APP/.env
+grep -q "^REDIS_URL=" $APP/.env || echo "REDIS_URL=redis://127.0.0.1:6379/1" >> $APP/.env
 chown $FOYD:$FOYD $APP/.env
 chmod 600 $APP/.env
 
 qadam "6/9 Migratsiya va statik fayllar"
 cd $APP
-sudo -u $FOYD $VENV/bin/python manage.py migrate --noinput
+sudo -u $FOYD env DB_STATEMENT_TIMEOUT=0 $VENV/bin/python manage.py migrate --noinput
 # Barkod bazasi fayli (barkodlar/barkodlar.csv) — yangi barkodlar bazaga qo'shiladi
 sudo -u $FOYD $VENV/bin/python manage.py barkodlar --tozala || true
 sudo -u $FOYD $VENV/bin/python manage.py barkodlar --yukla || true
@@ -134,7 +138,7 @@ qadam "7/9 systemd xizmatlari"
 cp $APP/deploy/systemd/*.service $APP/deploy/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now savdoyim.service
-systemctl enable --now savdoyim-zaxira.timer savdoyim-anomaliya.timer
+systemctl enable --now savdoyim-zaxira.timer savdoyim-anomaliya.timer savdoyim-obuna.timer
 if grep -q '^TELEGRAM_BOT_TOKEN=.\+' $APP/.env; then
     systemctl enable --now savdoyim-bot.service
 else
@@ -143,6 +147,7 @@ fi
 
 qadam "8/9 nginx"
 cp $APP/deploy/nginx/proxy_params.conf /etc/nginx/snippets/savdoyim_proxy.conf
+install -d -m 700 -o www-data -g www-data /var/cache/nginx/savdoyim_media   # rasm keshi
 cp $APP/deploy/nginx/savdoyim.conf /etc/nginx/sites-available/savdoyim
 ln -sf /etc/nginx/sites-available/savdoyim /etc/nginx/sites-enabled/savdoyim
 rm -f /etc/nginx/sites-enabled/default
@@ -151,7 +156,12 @@ systemctl enable nginx
 systemctl reload nginx
 
 qadam "9/9 Firewall (ufw) va fail2ban"
-ufw allow OpenSSH >/dev/null
+# AWS (deploy/aws): SSH SSM tunneli orqali keladi — 22-port ochilmaydi, faqat 80/443
+if [ -f /etc/savdoyim-ssh-yopiq ]; then
+    ufw default deny incoming >/dev/null
+else
+    ufw allow OpenSSH >/dev/null
+fi
 ufw allow 'Nginx Full' >/dev/null
 ufw --force enable >/dev/null
 cp $APP/deploy/fail2ban-savdoyim.conf /etc/fail2ban/jail.d/savdoyim.conf

@@ -3,9 +3,18 @@
 <html lang="uz" data-theme="light">
 <head>
 <meta charset="UTF-8">
+{% include '_tema_bosh.html' %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
 <title>Biz haqimizda — Savdoyim</title>
+<meta name="description" content="Savdoyim — kichik biznes uchun yagona raqamli tizim: kassa, ombor, qarz daftari, distribyutorga buyurtma, soliq va yetkazib berish.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Savdoyim">
+<meta property="og:title" content="Biz haqimizda — Savdoyim">
+<meta property="og:description" content="Kichik biznes uchun yagona raqamli tizim: kassa, ombor, qarz daftari, distribyutorga buyurtma, soliq va yetkazib berish.">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'logo3.png' %}">
+<meta name="twitter:card" content="summary">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
@@ -93,7 +102,8 @@
 <body>
   <div class="wrap">
     <div class="topbar">
-      <a href="{% url 'login' %}" class="back"><i class="fas fa-arrow-left"></i> Orqaga</a>
+      {# Kirgan foydalanuvchi o'z paneliga, mehmon login sahifasiga qaytadi #}
+      <a href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'login' %}{% endif %}" class="back"><i class="fas fa-arrow-left"></i> Orqaga</a>
       <div class="topbar-right">
         <button class="tbtn" onclick="tgl()" title="Mavzu"><span id="ti">🌙</span></button>
       </div>
@@ -126,7 +136,7 @@
         <div class="row"><div class="ic"><i class="fas fa-building"></i></div><div><div class="k">Kompaniya</div><div class="v">Savdoyim</div></div></div>
         <div class="row"><div class="ic"><i class="fas fa-map-marker-alt"></i></div><div><div class="k">Joylashuv</div><div class="v">Piskent tumani, Toshkent viloyati, O'zbekiston</div></div></div>
         <div class="row"><div class="ic"><i class="fas fa-envelope"></i></div><div><div class="k">Email</div><div class="v">phytonbackend@gmail.com</div></div></div>
-        <div class="row"><div class="ic"><i class="fas fa-flag"></i></div><div><div class="k">Bosqich</div><div class="v">MVP · Pre-seed</div></div></div>
+        <div class="row"><div class="ic"><i class="fas fa-flag"></i></div><div><div class="k">Bosqich</div><div class="v" data-i18n-skip>MVP · Pre-seed</div></div></div>
       </div>
     </div>
 
@@ -148,7 +158,6 @@
 <script>
   (function(){
     var h = document.documentElement;
-    h.setAttribute('data-theme', localStorage.getItem('dt-theme') || 'light');
     // Saytda tanlangan asosiy rang bu sahifada ham
     try { var r = localStorage.getItem('sv-rang');
       if (/^#[0-9a-f]{6}$/i.test(r || '')) { var n = parseInt(r.slice(1), 16), c = [n>>16&255, n>>8&255, n&255];
@@ -157,9 +166,10 @@
         h.style.setProperty('--ring', 'rgba(' + c.join(',') + ',.28)'); } } catch (e) {}
   })();
   function syncTi(){ document.getElementById('ti').textContent = document.documentElement.getAttribute('data-theme')==='dark'?'🌙':'☀️'; }
-  function tgl(){ const h=document.documentElement; const n=h.getAttribute('data-theme')==='dark'?'light':'dark'; h.setAttribute('data-theme',n); localStorage.setItem('dt-theme',n); syncTi(); }
+  function tgl(){ svTema.almashtir(); syncTi(); }
   syncTi();
 </script>
 <script src="{% static 'i18n.js' %}"></script>
+<script src="{% static 'js/emoji.js' %}"></script>
 </body>
 </html>

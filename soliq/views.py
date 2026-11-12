@@ -7,6 +7,7 @@ from django.db.models import Sum
 from .models import SoliqSozlama
 from kassa.models import SavdoChek
 from users.models import DokonEgasiProfil
+from users.sana import kun_boshi
 
 
 def _get_dokon(user):
@@ -19,11 +20,18 @@ def _get_dokon(user):
 
 
 def _hisob(dokon, stavka, boshlanish):
+    """Soliq bazasi — SOF savdo: shu davrda mijozga qaytarilgan pul (Qaytarish) ayriladi.
+    Qaytarilgan tovar uchun soliq hisoblanmaydi (aks holda soliq ortiqcha chiqardi)."""
+    from kassa.models import Qaytarish
     savdo = SavdoChek.objects.filter(
         dokon=dokon,
-        yaratilgan__date__gte=boshlanish,
+        yaratilgan__gte=kun_boshi(boshlanish),
     ).aggregate(s=Sum('jami'))['s'] or 0
-    return float(savdo), round(float(savdo) * stavka / 100, 2)
+    qaytarilgan = Qaytarish.objects.filter(
+        dokon=dokon, yaratilgan__gte=kun_boshi(boshlanish),
+    ).aggregate(s=Sum('summa'))['s'] or 0
+    sof = max(savdo - qaytarilgan, 0)
+    return float(sof), round(float(sof) * stavka / 100, 2)
 
 
 @login_required
@@ -33,12 +41,16 @@ def soliq_dashboard(request):
     dokon = _get_dokon(request.user)
     if not dokon:
         return redirect('login')
+    from obuna.services import faolmi
+    if not faolmi(dokon):
+        from obuna.cheklov import cheklov_sahifa
+        return cheklov_sahifa(request, 'Soliq hisoboti')
 
     sozlama, _ = SoliqSozlama.objects.get_or_create(dokon=dokon, defaults={'stavka': 12.0})
     bugun = timezone.localdate()
 
     k_s, k_sol = _hisob(dokon, sozlama.stavka, bugun)
-    h_s, h_sol = _hisob(dokon, sozlama.stavka, bugun - timedelta(days=7))
+    h_s, h_sol = _hisob(dokon, sozlama.stavka, bugun - timedelta(days=6))   # bugun + oldingi 6 kun (hisobot bilan bir xil)
     o_s, o_sol = _hisob(dokon, sozlama.stavka, bugun.replace(day=1))
     y_s, y_sol = _hisob(dokon, sozlama.stavka, bugun.replace(month=1, day=1))
 
@@ -58,12 +70,16 @@ def soliq_api(request):
     dokon = _get_dokon(request.user)
     if not dokon:
         return JsonResponse({'error': 'Profil topilmadi'}, status=404)
+    from obuna.services import faolmi
+    if not faolmi(dokon):                      # sahifa bilan bir xil cheklov (API orqali aylanib o'tilmasin)
+        from obuna.cheklov import cheklov_json
+        return cheklov_json()
 
     sozlama, _ = SoliqSozlama.objects.get_or_create(dokon=dokon, defaults={'stavka': 12.0})
     bugun = timezone.localdate()
 
     k_s, k_sol = _hisob(dokon, sozlama.stavka, bugun)
-    h_s, h_sol = _hisob(dokon, sozlama.stavka, bugun - timedelta(days=7))
+    h_s, h_sol = _hisob(dokon, sozlama.stavka, bugun - timedelta(days=6))
     o_s, o_sol = _hisob(dokon, sozlama.stavka, bugun.replace(day=1))
     y_s, y_sol = _hisob(dokon, sozlama.stavka, bugun.replace(month=1, day=1))
 

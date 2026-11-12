@@ -16,6 +16,7 @@ from .services import OrderService, sotuvchi_dokoni
 from users.models import DistribyutorProfil, DokonEgasiProfil
 from users.services import ServiceError, json_ok, json_err
 from mahsulot.models import Mahsulot, miqdor_json
+from users.sorov import butun_id
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +25,10 @@ def _req_data(request):
     """JSON yoki form POST — bir xil dict qaytaradi."""
     if request.content_type and 'json' in request.content_type:
         try:
-            return json.loads(request.body)
+            d = json.loads(request.body)
         except Exception:
             return {}
+        return d if isinstance(d, dict) else {}       # ro'yxat/satr/null -> bo'sh (500 emas)
     return request.POST
 
 
@@ -85,6 +87,9 @@ def buyurtmalar_royxat(request):
 def buyurtma_berish(request):
     if request.user.rol != 'dokon_egasi':
         return redirect('login')
+    from obuna.cheklov import tugaganmi, cheklov_sahifa
+    if tugaganmi(request.user):
+        return cheklov_sahifa(request, 'Distribyutorga buyurtma')
     distribyutorlar = DistribyutorProfil.objects.filter(tasdiqlangan=True).order_by('kompaniya_nomi')
     return render(request, 'buyurtma/berish.html', {
         'distribyutorlar': distribyutorlar,
@@ -97,6 +102,9 @@ def distribyutor_katalog(request, distribyutor_id):
     """Do'kon egasi uchun distribyutor katalogi (ulgurji narx + mavjud qoldiq)."""
     if request.user.rol != 'dokon_egasi':
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
+    from obuna.cheklov import tugaganmi, cheklov_json
+    if tugaganmi(request.user):
+        return cheklov_json()
     d = get_object_or_404(DistribyutorProfil, id=distribyutor_id, tasdiqlangan=True)
     q = (request.GET.get('q') or '').strip()[:60]
     qs = Mahsulot.objects.filter(distribyutor=d, dokon__isnull=True, faol=True)
@@ -114,6 +122,9 @@ def distribyutor_katalog(request, distribyutor_id):
 def buyurtma_yuborish(request):
     if request.user.rol != 'dokon_egasi':
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
+    from obuna.cheklov import tugaganmi, cheklov_json
+    if tugaganmi(request.user):
+        return cheklov_json()
     try:
         data = json.loads(request.body)
         if not isinstance(data, dict):
@@ -191,7 +202,7 @@ def buyurtma_holat(request, buyurtma_id):
         return JsonResponse({'error': 'JSON xato'}, status=400)
     holat = data.get('holat')
     user = request.user
-    if holat not in dict(Buyurtma.HOLAT):
+    if not isinstance(holat, str) or holat not in dict(Buyurtma.HOLAT):
         return JsonResponse({'error': "Noto'g'ri holat"}, status=400)
     try:
         if user.rol == 'distribyutor':
@@ -247,8 +258,9 @@ def _savat(user):
 @require_POST
 def savatga_qoshish(request):
     data = _req_data(request)
-    mahsulot = get_object_or_404(Mahsulot, id=data.get('mahsulot_id'), faol=True)
-    if mahsulot.soni <= 0:
+    mahsulot = get_object_or_404(Mahsulot, id=butun_id(data.get('mahsulot_id')), faol=True)
+    from obuna.services import faolmi
+    if mahsulot.soni <= 0 or (mahsulot.dokon_id and not faolmi(mahsulot.dokon)):
         return json_err("Bu mahsulot hozir mavjud emas.", status=400)
     # Kasrli (kg/litr) mahsulot uchun kasrli miqdor, dona uchun butun son
     qoldiq = mahsulot.soni if mahsulot.kasrli else int(mahsulot.soni)
@@ -281,7 +293,7 @@ def savatga_qoshish(request):
 @require_POST
 def savat_yangilash(request):
     savat = _savat(request.user)
-    item = get_object_or_404(SavatItem, id=request.POST.get('item_id'), savat=savat)
+    item = get_object_or_404(SavatItem, id=butun_id(request.POST.get('item_id')), savat=savat)
     try:
         soni = _decimal(request.POST.get('soni', 1), default='1')
         if item.mahsulot and not item.mahsulot.kasrli:
@@ -323,7 +335,7 @@ def buyurtma_checkout(request):
 @require_POST
 def tez_buyurtma(request):
     data = _req_data(request)
-    mahsulot = get_object_or_404(Mahsulot, id=data.get('mahsulot_id'), faol=True)
+    mahsulot = get_object_or_404(Mahsulot, id=butun_id(data.get('mahsulot_id')), faol=True)
     if not mahsulot.dokon:
         return json_err("Mahsulot do'koni topilmadi.", status=400)
     try:

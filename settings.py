@@ -88,6 +88,8 @@ TRUST_X_FORWARDED_FOR = env_bool('TRUST_X_FORWARDED_FOR', False)
 
 # Telegram bot tokeni (.env dan)
 TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '').strip()
+# Bot username (@siz) — "Botni ulash" havolasi uchun. Bo'sh bo'lsa Telegram getMe'dan olinadi.
+TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
 
 # Server (runserver) ishga tushganda Telegram bot ham avtomatik fon oqimida ishga tushsin.
 # O'chirish uchun .env da: RUN_BOT_WITH_SERVER=False
@@ -113,9 +115,12 @@ INSTALLED_APPS = [
     'yetkazib_beruvchi',
     'api.apps.ApiConfig',
     'taminot.apps.TaminotConfig',
+    'obuna.apps.ObunaConfig',
 ]
 
 MIDDLEWARE = [
+    # Django admin internetdan yopiq — faqat serverning o'zidan (SSH tunnel). ENG BIRINCHI turadi.
+    'users.middleware.AdminFaqatIchkidan',
     'django.middleware.security.SecurityMiddleware',
     # Juda katta so'rovni (fayl) Django o'qishidan oldin rad etish
     'users.middleware.YuklamaChegarasi',
@@ -127,6 +132,8 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # Do'kon egasi obunani boshlamaguncha (tarif + karta) faqat obuna oynasini ko'radi
+    'obuna.middleware.ObunaTanlash',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'users.middleware.XavfsizlikSarlavhalari',
 ]
@@ -145,6 +152,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'users.context_processors.bildirishnoma_soni',
+                'obuna.context_processors.obuna_holat',
             ],
         },
     },
@@ -158,6 +166,23 @@ SAVDOYIM_ALOQA = os.environ.get('SAVDOYIM_ALOQA', '').strip()
 # Onlayn to'lov (Payme, Click, TezCheck). 1-bosqichda (pilot) o'chiq: to'lovlar qo'lda yoziladi (naqd, o'tkazma,
 # nasiya). True bo'lsa — distribyutor kalitlarni kiritadi, do'kon qarzini onlayn to'laydi. Kod va ma'lumot saqlanadi.
 ONLAYN_TOLOV = env_bool('ONLAYN_TOLOV', False)
+
+# SaaS obuna to'lovi — PLATFORMANING (Savdoyim) TezCheck kassasi. Do'konlar oylik obunani shu kassaga to'laydi.
+# Berilmasa obuna sahifasi "to'lov hali ulanmagan" deydi (admin paneldan muddatni qo'lda uzaytirish mumkin).
+SAAS_TEZCHECK_API_KALIT = os.environ.get('SAAS_TEZCHECK_API_KALIT', '').strip()
+SAAS_TEZCHECK_KASSA_KODI = os.environ.get('SAAS_TEZCHECK_KASSA_KODI', '').strip()
+SAAS_TEZCHECK_WEBHOOK_SIR = os.environ.get('SAAS_TEZCHECK_WEBHOOK_SIR', '').strip()
+SAAS_TEZCHECK_SINOV = env_bool('SAAS_TEZCHECK_SINOV', False)   # True — sinov (test) to'lovlari ham qabul qilinadi
+
+# Kartani bog'lash va har oy avtomatik yechish — Payme Subscribe API (Payme Business'da alohida kassa:
+# ID va kalit). SINOV=True — checkout.test.paycom.uz (test kartalar, SMS kod 666666).
+PAYME_SUBSCRIBE_ID = os.environ.get('PAYME_SUBSCRIBE_ID', '').strip()
+PAYME_SUBSCRIBE_KALIT = os.environ.get('PAYME_SUBSCRIBE_KALIT', '').strip()
+PAYME_SUBSCRIBE_SINOV = env_bool('PAYME_SUBSCRIBE_SINOV', False)
+PAYME_SUBSCRIBE_ACCOUNT = os.environ.get('PAYME_SUBSCRIBE_ACCOUNT', 'order_id').strip() or 'order_id'
+# Do'kon egasi kirganda tarif tanlash (va karta bog'lash) majburiy. Testlarda o'chiq — mavjud testlar
+# do'konni "tanlangan" holda oladi; obuna testlari buni o'zi yoqadi.
+OBUNA_MAJBURIY = env_bool('OBUNA_MAJBURIY', True) and not RUNNING_TESTS
 
 # To'lov kalitlari bazada shifrlanadi (users/shifr.py). Berilmasa SECRET_KEY'dan hosil qilinadi — production'da
 # alohida bering: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -175,6 +200,13 @@ if os.environ.get('DB_ENGINE', 'sqlite').strip().lower() in ('postgres', 'postgr
             'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
+            # Ulanish har so'rovda qayta ochilmaydi (PostgreSQL'da har ulanish — alohida jarayon,
+            # ochish ~5-20 ms va CPU). 60 s qayta ishlatiladi; uzilgan bo'lsa — tekshirib yangilanadi.
+            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', 60)),
+            'CONN_HEALTH_CHECKS': True,
+            # Osilib qolgan og'ir so'rov bazani bloklab qo'ymasin (30 s dan keyin to'xtatiladi).
+            # Migratsiya uchun deploy skriptlari DB_STATEMENT_TIMEOUT=0 beradi (cheklovsiz).
+            'OPTIONS': {'options': f"-c statement_timeout={int(os.environ.get('DB_STATEMENT_TIMEOUT', 30000))}"},
         }
     }
 else:
@@ -230,7 +262,7 @@ CSRF_FAILURE_VIEW = 'users.xatolar.csrf_failure'
 # ── So'rov / yuklama chegaralari ──
 MAX_SOROV_HAJMI = 15 * 1024 * 1024            # 15 MB — rasm/Excel uchun yetarli (nginx bilan bir xil)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # fayl bo'lmagan POST tanasi (JSON) uchun
-DATA_UPLOAD_MAX_NUMBER_FIELDS = 3000           # katta forma (inventarizatsiya) uchun zaxira bilan
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 20000          # inventarizatsiya: har mahsulotga 2 maydon (bo'shlari yuborilmaydi)
 FILE_UPLOAD_PERMISSIONS = 0o644
 
 # CORS: faqat lokal (DEBUG) rejimda hammasiga ochiq; productionda .env CORS_ALLOW_ALL bilan.
@@ -322,7 +354,7 @@ CONTENT_SECURITY_POLICY = '' if os.environ.get('CSP', '').strip().lower() == 'of
     f"script-src 'self' 'unsafe-inline' {_CDN}",
     f"style-src 'self' 'unsafe-inline' {_CDN} https://fonts.googleapis.com",
     f"font-src 'self' data: {_CDN} https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://cdnjs.cloudflare.com https://tile.openstreetmap.org "
+    "img-src 'self' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://tile.openstreetmap.org "
     "https://*.tile.openstreetmap.org https://images.openfoodfacts.org https://static.openfoodfacts.org",
     "connect-src 'self' https://router.project-osrm.org https://nominatim.openstreetmap.org",
     "media-src 'self' blob:",
@@ -388,6 +420,15 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # Admin panel manzili (.env ADMIN_URL bilan o'zgartiring — taxmin qilinmasin)
 ADMIN_URL = os.environ.get('ADMIN_URL', 'admin/').strip('/') + '/'
+# Django admin INTERNETDAN YOPIQ (users.middleware.AdminFaqatIchkidan): tashqaridan 404.
+# Kirish — SSH tunnel: ssh -L 8001:127.0.0.1:8001 savdoyim  ->  http://localhost:8001/<ADMIN_URL>
+# (gunicorn shu port'ni faqat 127.0.0.1 da tinglaydi: deploy/gunicorn.conf.py, ADMIN_TUNNEL_PORT).
+# Favqulodda internetdan ochish kerak bo'lsa: ADMIN_INTERNETDAN=True (tavsiya etilmaydi).
+ADMIN_INTERNETDAN = env_bool('ADMIN_INTERNETDAN', False)
+ADMIN_TUNNEL_PORT = os.environ.get('ADMIN_TUNNEL_PORT', '8001').strip()
+if ADMIN_TUNNEL_PORT:
+    for _h in ('localhost', '127.0.0.1'):
+        CSRF_TRUSTED_ORIGINS.append(f'http://{_h}:{ADMIN_TUNNEL_PORT}')
 
 # ═════════════════════════════════════════════
 # LOGLAR

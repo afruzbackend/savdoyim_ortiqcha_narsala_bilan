@@ -78,7 +78,7 @@ def _telegram_botni_avto_ishga_tushir():
     def _ishga_tushir():
         from django.core.management import call_command
         try:
-            call_command('telegram_bot')
+            call_command('telegram_bot', server_bilan=True)
         except Exception as e:  # bot yiqilsa server ishlashda davom etsin
             sys.stderr.write(f"[telegram_bot] fon oqimida to'xtadi: {e}\n")
 

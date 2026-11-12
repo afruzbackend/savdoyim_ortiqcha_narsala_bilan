@@ -57,9 +57,16 @@ def ean_togri(barkod):
 
 
 def bazaga_mos(barkod):
-    """Umumiy bazada saqlanadigan barkod: nazorat raqami to'g'ri, qora ro'yxatda yo'q va O'zbekiston
-    GS1 kodi (478...). Chet el kodli tovarni admin qo'lda qo'shsa — u saqlanadi (tozala unga tegmaydi)."""
-    return barkod not in QORA_ROYXAT and ean_togri(barkod) and str(barkod).startswith('478')
+    """Umumiy bazada saqlanadigan barkod: nazorat raqami to'g'ri global kod (EAN-8/UPC/EAN-13/ITF-14)
+    va qora ro'yxatda yo'q. Faqat 478 emas — O'zbekistonda sotiladigan import tovarlar (Rossiya 460-469,
+    Qozog'iston 487, Turkiya 869, Xitoy 690-699 ...) ham kerak. Do'kon ichki/tarozi kodlari (2x, 02, 04)
+    ean_togri da rad etiladi — ular har do'konda boshqa tovar."""
+    return barkod not in QORA_ROYXAT and ean_togri(barkod)
+
+
+def ozbekmi(barkod):
+    """O'zbekiston GS1 prefiksi (478)."""
+    return str(barkod).startswith('478')
 
 
 # Faylga tasodifan tushib qolgan yozuvlar: sinov akkauntlari (test_akkauntlar), dori/BAD, odam ismi,
@@ -387,12 +394,12 @@ def katalogga_organ(barkod, nomi='', kategoriya='', rasm_nomi='', birlik='', use
 
 
 def dokonlardagi_yangi(limit=40):
-    """Do'konlar o'zi qo'shgan, yaroqli O'zbekiston (478) barkodli tovarlar — markaziy bazada hali yo'q.
+    """Do'konlar o'zi qo'shgan, yaroqli global barkodli tovarlar — markaziy bazada hali yo'q.
     Admin ko'rib bir bosishda qo'shadi: baza tashqi manbalardan tashqari real ishlatishdan ham o'sadi.
     Ko'p do'konda uchraganlari birinchi (ishonchliroq). -> [{barkod, nomi, hajm, birlik, kategoriya, dokonlar}]"""
     from django.db.models import Count
     from .models import Mahsulot
-    qatorlar = (Mahsulot.objects.filter(barkod__startswith='478', dokon__isnull=False)
+    qatorlar = (Mahsulot.objects.filter(dokon__isnull=False).exclude(barkod__isnull=True).exclude(barkod='')
                 .exclude(barkod__in=BarkodKatalog.objects.values('barkod'))
                 .values('barkod').annotate(dokonlar=Count('dokon', distinct=True))
                 .order_by('-dokonlar', 'barkod')[:limit * 3])
@@ -505,7 +512,8 @@ def bazaga_yukla(qatorlar, ustidan=False, rasmlar_papka=RASMLAR, user=None):
                 setattr(k, f, v)
         r = _rasmni_ol(d.get('rasm'), rasmlar_papka)
         if r and (ustidan or not (k.rasm and k.rasm.name)):
-            k.rasm.save(f"{k.barkod}{Path(r.name).suffix.lower()}", r, save=False)
+            r.name = f"{k.barkod}{Path(r.name).suffix.lower()}"
+            k.rasm = r                   # k.save() da siqiladi (WebP) va diskka yoziladi
         k.save()
     return {'qoshildi': qoshildi, 'yangilandi': yangilandi}
 

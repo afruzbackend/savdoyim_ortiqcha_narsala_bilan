@@ -51,7 +51,7 @@ class CustomUser(AbstractUser):
 
     def save(self, *args, **kwargs):
         from .image_utils import rasm_optimallash
-        rasm_optimallash(self.rasm, max_tomon=600, sifat=82)
+        rasm_optimallash(self.rasm)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -70,10 +70,13 @@ class DokonEgasiProfil(models.Model):
     logo = models.ImageField(upload_to='dokon_logolar/', blank=True, null=True,
                              validators=[rasm_kengaytma, fayl_hajmi])
     yaratilgan = models.DateTimeField(auto_now_add=True)
+    # Boshlang'ich sozlash (tarifdan keyin): pul tushadigan karta, Telegram bot, ish vaqti va
+    # ombor prognozi vaqti. Tugamaguncha egasi har kirishda /dokon/boshlash/ ga yo'naltiriladi.
+    sozlash_tugadi = models.BooleanField("Boshlang'ich sozlash tugagan", default=False)
 
     def save(self, *args, **kwargs):
         from .image_utils import rasm_optimallash
-        rasm_optimallash(self.logo, max_tomon=512, sifat=82)
+        rasm_optimallash(self.logo)
         super().save(*args, **kwargs)
 
     def __str__(self):

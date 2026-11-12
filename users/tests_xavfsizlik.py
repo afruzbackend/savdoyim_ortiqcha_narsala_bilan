@@ -112,6 +112,36 @@ class ParolTiklashTest(Asos):
         self.egasi.refresh_from_db()
         self.assertTrue(self.egasi.check_password('Yangi#Parol2026'))
 
+    @override_settings(TELEGRAM_BOT_TOKEN='123:soxta-token')
+    def test_emailsiz_sotuvchi_login_orqali_telegramdan_tiklaydi(self):
+        from unittest import mock
+        u = self._sotuvchi('tasdiqlangan')          # emaili yo'q
+        TelegramLink.objects.create(foydalanuvchi=u, chat_id=777)
+        javob = mock.Mock(ok=True)
+        javob.json.return_value = {'ok': True}
+        with mock.patch('requests.post', return_value=javob) as post:
+            r = self._kod_yubor(u.username.upper())  # login katta-kichik harfga sezgir emas
+        self.assertEqual(post.call_count, 1)
+        yuborilgan = post.call_args.kwargs['data']
+        self.assertEqual(yuborilgan['chat_id'], 777)
+        kod = [t for t in yuborilgan['text'].split() if t.isdigit() and len(t) == 6][0]
+        self.assertNotIn(kod, r.content.decode())
+        self.assertEqual(len(mail.outbox), 0)
+        self.client.post(reverse('forgot_password'),
+                         {'action': 'reset', 'code': kod, 'new_password': 'Yangi#Parol2026'})
+        u.refresh_from_db()
+        self.assertTrue(u.check_password('Yangi#Parol2026'))
+        # Parol tiklangach Telegram bog'lanishi ham bekor qilinadi
+        self.assertFalse(TelegramLink.objects.filter(foydalanuvchi=u).exists())
+
+    def test_email_ham_bot_ham_yoq_hisob_oshkor_qilinmaydi(self):
+        u = self._sotuvchi('tasdiqlangan')
+        r = self._kod_yubor(u.username).content.decode()
+        r2 = self._kod_yubor('bunday_login_yoq').content.decode()
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertIn('murojaat qiling', r)
+        self.assertIn('murojaat qiling', r2)
+
 
 class FaylYuklashTest(Asos):
     """H2: rasm bo'lmagan fayl saqlanmaydi; media faqat rasmlarni beradi."""
@@ -181,6 +211,25 @@ class OsonKirishTest(TestCase):
         self.assertTrue(u, r.content[:300])
         self.assertIsNotNone(u.rozilik_vaqti)
 
+    def test_notogri_koordinata_profilsiz_foydalanuvchi_qoldirmaydi(self):
+        for lat in ('abc', 'NaN', '500', 'Infinity'):
+            r = self.client.post('/user/register/', {
+                'rol': 'dokon_egasi', 'ism': 'Karim', 'username': 'karim.dokon', 'password': 'Bozor-2026-xyz',
+                'dokon_nomi': "Karim do'koni", 'latitude': lat, 'longitude': '69.2', 'rozilik': 'on'})
+            self.assertEqual(r.status_code, 200, lat)
+            self.assertFalse(CustomUser.objects.filter(username='karim.dokon').exists(), lat)
+        self.client.post('/user/register/', {
+            'rol': 'dokon_egasi', 'ism': 'Karim', 'username': 'karim.dokon', 'password': 'Bozor-2026-xyz',
+            'dokon_nomi': "Karim do'koni", 'latitude': '41,31', 'longitude': '69.24', 'rozilik': 'on'})
+        self.assertEqual(DokonEgasiProfil.objects.get(foydalanuvchi__username='karim.dokon').latitude, 41.31)
+
+    def test_profilsiz_egasi_cheksiz_aylanmaydi(self):
+        u = CustomUser.objects.create_user('profilsiz', password='Kuchli-parol-77', rol='dokon_egasi')
+        self.client.force_login(u)
+        r = self.client.get('/user/login/')
+        self.assertEqual(r.status_code, 200)                 # login sahifasi ochiladi, redirect yo'q
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_roziliksiz_royxatdan_otib_bolmaydi(self):
         self.client.post('/user/register/', {
             'rol': 'mijoz', 'ism': 'Karim', 'username': 'karim.roziliksiz', 'password': 'Bozor-2026-xyz'})
@@ -194,3 +243,56 @@ class OsonKirishTest(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(CustomUser.objects.filter(rol='sotuvchi').count(), oldin)
         self.assertNotContains(self.client.get('/user/dokon-egasi/sotuvchilar/'), 'name="harakat" value="yaratish"')
+
+
+class ParolTiklashKirganTest(Asos):
+    def test_kirgan_foydalanuvchi_paneliga_yonaltiriladi(self):
+        self.client.force_login(self.egasi)
+        r = self.client.get(reverse('forgot_password'))
+        self.assertEqual(r.status_code, 302)
+
+
+class AdminYopiqTest(TestCase):
+    """Django admin internetdan yopiq: nginx orqali kelgan so'rov (X-Forwarded-For bor yoki unix-soket —
+    REMOTE_ADDR bo'sh) 404 oladi; faqat serverning o'zidan (SSH tunnel, 127.0.0.1, proxy sarlavhasiz) ochiladi."""
+
+    def setUp(self):
+        from django.conf import settings
+        self.url = '/' + settings.ADMIN_URL
+        self.admin = CustomUser.objects.create_superuser('boss', password='Juda-Qattiq-Parol-77')
+
+    def test_internetdan_404(self):
+        for meta in ({'REMOTE_ADDR': '', 'HTTP_X_FORWARDED_FOR': '95.46.1.2'},      # nginx (unix soket)
+                     {'REMOTE_ADDR': '127.0.0.1', 'HTTP_X_FORWARDED_FOR': '95.46.1.2'},  # nginx (TCP)
+                     {'REMOTE_ADDR': '127.0.0.1', 'HTTP_X_REAL_IP': '95.46.1.2'},
+                     {'REMOTE_ADDR': '95.46.1.2'}):
+            self.assertEqual(self.client.get(self.url, **meta).status_code, 404, meta)
+            self.assertEqual(self.client.get(self.url + 'login/', **meta).status_code, 404, meta)
+            r = self.client.post(self.url + 'login/', {'username': 'boss', 'password': 'Juda-Qattiq-Parol-77'}, **meta)
+            self.assertEqual(r.status_code, 404, meta)
+        # Hatto kirgan superuser ham internetdan admin'ni ko'rmaydi
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(self.url, REMOTE_ADDR='', HTTP_X_FORWARDED_FOR='95.46.1.2').status_code, 404)
+        r = self.client.get('/product/barkodlar/', REMOTE_ADDR='', HTTP_X_FORWARDED_FOR='95.46.1.2')
+        self.assertNotContains(r, self.url, status_code=r.status_code)
+
+    def test_tunneldan_ochiladi(self):
+        self.assertEqual(self.client.get(self.url).status_code, 302)          # login sahifasiga
+        self.assertEqual(self.client.get(self.url + 'login/').status_code, 200)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    @override_settings(ADMIN_INTERNETDAN=True)
+    def test_favqulodda_ochiq(self):
+        self.assertEqual(self.client.get(self.url + 'login/', REMOTE_ADDR='', HTTP_X_FORWARDED_FOR='1.2.3.4').status_code, 200)
+
+    @override_settings(SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'))
+    def test_https_belgisi_faqat_admin_yolida(self):
+        """Tunnel so'rovi HTTPS deb belgilanadi — lekin faqat admin/statik yo'lda: aks holda lokal
+        http://localhost dagi oddiy login POST'i CSRF Origin tekshiruvidan o'tmay 403 olardi."""
+        from django.test import RequestFactory
+        from users.middleware import AdminFaqatIchkidan
+        mw, rf = AdminFaqatIchkidan(lambda r: r), RequestFactory()
+        self.assertFalse(mw(rf.post('/user/login/')).is_secure())
+        self.assertTrue(mw(rf.get(self.url)).is_secure())
+        self.assertTrue(mw(rf.get('/static/admin/css/base.css')).is_secure())

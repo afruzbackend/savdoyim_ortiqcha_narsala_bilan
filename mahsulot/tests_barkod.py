@@ -66,7 +66,7 @@ class BarkodBazaTest(_Media):
             qatorlar = qatorlarni_oqi('b.csv', matn.encode('utf-8-sig'))
             self.assertEqual([q['barkod'] for q in qatorlar], [A, B, '4780001', C])   # .0 kesildi, bo'shi tashlandi
             n = bazaga_yukla(qatorlar, rasmlar_papka=os.path.join(papka, 'rasmlar'))
-            self.assertEqual(n['qoshildi'], 2)                       # yaroqsiz va chet el barkodi kirmadi
+            self.assertEqual(n['qoshildi'], 3)                       # yaroqsiz kirmadi; chet el (import) kodi kiradi
             self.assertFalse(BarkodKatalog.objects.filter(barkod='4780001').exists())
             sut = BarkodKatalog.objects.get(barkod=A)
             self.assertEqual((sut.hajm, sut.kategoriya), ('1 L', 'sut'))
@@ -78,10 +78,11 @@ class BarkodBazaTest(_Media):
             self.assertEqual(BarkodKatalog.objects.get(barkod=A).nomi, 'Sut 3.2%')
             # Bazadan faylga — rasm ham papkaga chiqadi
             yol = os.path.join(papka, 'chiqish.csv')
-            self.assertEqual(faylga_yoz(yol, os.path.join(papka, 'chiq_rasm')), 2)
+            self.assertEqual(faylga_yoz(yol, os.path.join(papka, 'chiq_rasm')), 3)
             matn = open(yol, encoding='utf-8-sig').read()
-            self.assertIn(f'{A};Sut 3.2%;1 L;dona;sut;{A}.jpg', matn)
-            self.assertTrue(os.path.exists(os.path.join(papka, 'chiq_rasm', f'{A}.jpg')))
+            # Import qilingan rasm saqlashda WebP'ga siqiladi
+            self.assertIn(f'{A};Sut 3.2%;1 L;dona;sut;{A}.webp', matn)
+            self.assertTrue(os.path.exists(os.path.join(papka, 'chiq_rasm', f'{A}.webp')))
         finally:
             shutil.rmtree(papka, ignore_errors=True)
 
@@ -90,14 +91,15 @@ class BarkodBazaTest(_Media):
         BarkodKatalog.objects.create(barkod='4780000000011', nomi='Sut 2.5% 1 L')               # sinov akkaunti
         BarkodKatalog.objects.create(barkod='2000000088185', nomi='Chipsella')                 # do'kon ichki kodi
         BarkodKatalog.objects.create(barkod='4780001000014', nomi='Xato nazorat')
-        BarkodKatalog.objects.create(barkod=C, nomi='Snickers')                                # chet el kodi
+        BarkodKatalog.objects.create(barkod=C, nomi='Snickers')                                # import — qoladi
         BarkodKatalog.objects.create(barkod='5449000054227', nomi='Admin cola', qoshgan=admin)  # admin — qoladi
         BarkodKatalog.objects.create(barkod='12345', nomi='Admin kodi', qoshgan=admin)         # admin — tegilmaydi
         BarkodKatalog.objects.create(barkod=A, nomi='Milka 100 g', hajm='100 g', kategoriya='sut')
         BarkodKatalog.objects.create(barkod=B, nomi='Nesquik Shokolad', hajm='1 L', kategoriya='ichimliklar')
         n = tozala()
-        self.assertEqual(n['ochirildi'], 4)
-        self.assertEqual(set(BarkodKatalog.objects.values_list('barkod', flat=True)), {'12345', '5449000054227', A, B})
+        self.assertEqual(n['ochirildi'], 3)
+        self.assertEqual(set(BarkodKatalog.objects.values_list('barkod', flat=True)),
+                         {'12345', '5449000054227', A, B, C})
         milka = BarkodKatalog.objects.get(barkod=A)
         self.assertEqual((milka.nomi, milka.kategoriya), ('Milka', 'shirinlik'))   # shokolad sut emas
         self.assertEqual(BarkodKatalog.objects.get(barkod=B).kategoriya, 'ichimliklar')   # 1 L — ichimlik qoladi
@@ -114,8 +116,8 @@ class BarkodBazaTest(_Media):
         self.assertEqual((d['nomi'], d['manba']), ('Choy', 'katalog'))
 
     def test_dokonlardagi_yangi_barkodlar_taklif_qilinadi(self):
-        """Do'konlar qo'shgan yaroqli 478-kodli tovar (bazada yo'q) admin'ga taklif bo'ladi; bazada bori,
-        chet el kodi va nazorat raqami xato kod — yo'q. Ikki do'konda uchragani birinchi."""
+        """Do'konlar qo'shgan yaroqli global kodli tovar (bazada yo'q, import ham) admin'ga taklif bo'ladi;
+        bazada bori va nazorat raqami xato kod — yo'q. Ikki do'konda uchragani birinchi."""
         from .barkod_baza import dokonlardagi_yangi
         d1 = DokonEgasiProfil.objects.create(
             foydalanuvchi=CustomUser.objects.create_user('d1', password='x', rol='dokon_egasi'), dokon_nomi='D1')
@@ -126,7 +128,7 @@ class BarkodBazaTest(_Media):
             Mahsulot.objects.create(dokon=d, nomi=nomi, narx=1000, soni=1, barkod=kod)
         BarkodKatalog.objects.create(barkod='4780000000021', nomi='Bazada bor')
         t = dokonlardagi_yangi()
-        self.assertEqual([x['barkod'] for x in t], [A, B])
+        self.assertEqual([x['barkod'] for x in t], [A, B, C])
         self.assertEqual((t[0]['nomi'], t[0]['hajm'], t[0]['dokonlar']), ('Choy', '100 g', 2))
         self.client.force_login(CustomUser.objects.create_user('adm', password='x', is_staff=True))
         self.assertContains(self.client.get('/product/barkodlar/'), "Do'konlarda bor, bazada yo'q")
@@ -324,3 +326,53 @@ class TashqiNomTest(TestCase):
                        'Eco Tab idish yuvish mashinasi uchun tabletkalar', 'Slastin C vitaminli fruktoza', '7UP, PET 1 l'):
             self.assertIsNotNone(taklif_qatori('4780036864925', yaxshi), yaxshi)
         self.assertTrue(taklif_qatori('4780036864925', 'Qandaydir narsa')['holat'].startswith('tekshir'))
+
+
+class SoliqKatalogTest(TestCase):
+    """import_soliq_barkod: MXIK katalog yozuvi -> taklif nomi (internetsiz)."""
+
+    def test_sarlavha_va_hajm(self):
+        from mahsulot.management.commands.import_soliq_barkod import sarlavha
+        sut = {'brandName': 'lactel', 'subPositionName': 'Сут', 'attributeName': 'ёғлилиги 3,2% тетра брик',
+               'unitsName': 'шт. (тетра пак) 1 литр'}
+        self.assertEqual(sarlavha(sut), 'Lactel sut 3.2%, 1 l')
+        pishloq = {'brandName': 'NAVRUZ', 'subPositionName': 'Пишлоқлар (қаттиқ)', 'attributeName': '',
+                   'unitsName': 'шт. 0.35 килограмм'}
+        self.assertEqual(sarlavha(pishloq), "Navruz pishloq, 350 g")        # ko'plik, qavs; 0.35 kg -> 350 g
+        brendsiz = {'brandName': None, 'subPositionName': 'Кир ювиш кукуни', 'unitsName': '900 грамм'}
+        self.assertEqual(sarlavha(brendsiz), 'Kir yuvish kukuni, 900 g')
+
+    def test_tur_xususiyat_va_kategoriya(self):
+        from mahsulot.management.commands.import_soliq_barkod import qator, sarlavha
+        # Choy: byurokratik tur qisqaradi, "tortib" shirinlik deb taxmin qilinmaydi
+        choy = {'mxikCode': '00902001001000000', 'brandName': 'Best Tea',
+                'subPositionName': 'Тортиб сотиладиган ва қадоқланган кўк чой барча турдаги (қуруқ чой)',
+                'attributeName': 'Байха чойи, гилос ифори билан Картон қути 100 г.', 'unitsName': 'шт. (коробка) 100 грамм'}
+        q = qator('4780000000028', choy)
+        self.assertEqual((q['nomi'], q['hajm'], q['kategoriya']),
+                         ("Best Tea ko'k choy bayxa gilos iforli", '100 g', 'choy_qahva'))
+        # Ta'm attributeName dan olinadi, brend registri: "ZO'R" -> "Zo'r"
+        yogurt = {'mxikCode': '00403001001000000', 'brandName': "ZO'R", 'subPositionName': 'Йогурт',
+                  'attributeName': 'йогурт ёғлилиги 2,0% олма таъмли, пластик бутилка 0,27 кг',
+                  'unitsName': 'шт. (пэт бутылка)  0.27 килограмм'}
+        self.assertEqual(sarlavha(yogurt), "Zo'r yogurt olma ta'mli 2%, 270 g")
+        # unitsName da vergul tushib qolgan ('27 литр') — attributeName ('2,7 л') to'g'ri
+        yog = {'mxikCode': '01512001001000000', 'brandName': 'Almaz', 'subPositionName': 'Пахта ёғи (тозаланган)',
+               'attributeName': 'ПЭТ баклашка 2,7 л', 'unitsName': 'шт. (пэт бутылка) 27 литр'}
+        self.assertEqual(sarlavha(yog), "Almaz paxta yog'i, 2.7 l")
+        # Minglik bo'sh joy: '25 000 г' -> 25 kg; umumiy tur aniq nom bilan almashadi
+        guruch = {'mxikCode': '01006001001000000', 'brandName': 'Marfield', 'subPositionName': 'Гуруч (қадоқланган)',
+                  'attributeName': 'Лазер Полиэтилен қоп 25 000 г', 'unitsName': 'килограмм'}
+        self.assertEqual(sarlavha(guruch), 'Marfield guruch lazer, 25 kg')
+        turshak = {'mxikCode': '00811001001000000', 'brandName': 'Kantak',
+                   'subPositionName': 'Қуритилган мевалар (барча турдаги қуритилган мевалар)',
+                   'attributeName': 'Туршак, полиэтилен пакетда 500', 'unitsName': 'шт. (пакет) 500 грамм'}
+        self.assertEqual(sarlavha(turshak), 'Kantak turshak, 500 g')
+        # Kategoriya tur bo'yicha: salat bargi sabzavot (yarim tayyor emas), saqich shirinlik (un emas)
+        for mxik, tur, kat in (('00709001001000000', 'Салат барг', 'meva_sabzavot'),
+                               ('02106001001000000', 'Шакар қўшилмаган сақич', 'shirinlik'),
+                               ('02103001001000000', 'Приправалар', 'ziravorlar'),
+                               ('01101001001000000', 'Олий навли буғдой уни', 'un_yorma')):
+            r = {'mxikCode': mxik, 'brandName': 'Test', 'subPositionName': tur, 'attributeName': '',
+                 'unitsName': '100 грамм'}
+            self.assertEqual(qator('4780000000028', r)['kategoriya'], kat, tur)

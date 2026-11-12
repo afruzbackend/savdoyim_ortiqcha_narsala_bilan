@@ -45,6 +45,15 @@ def dokon_aniqla(user):
     return _dokon_aniqla(user)
 
 
+OBUNA_TUGAGAN = ("🔒 Obuna muddati tugagan — hisobotlar vaqtincha ishlamaydi.\n"
+                 "Saytda <b>Obuna</b> bo'limidan yangilang.")
+
+
+def obuna_tugagan(dokon):
+    from obuna.services import faolmi
+    return dokon is not None and not faolmi(dokon)
+
+
 def h(matn):
     """Telegram HTML rejimi uchun foydalanuvchi matnini ekranlash."""
     import html
@@ -80,7 +89,14 @@ def bogliq_user(chat_id):
 class Command(BaseCommand):
     help = "Savdoyim Telegram botni ishga tushiradi (long polling)."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--server-bilan', action='store_true', dest='server_bilan',
+            help="runserver ichidan ishga tushirilgan (lokal): shu token bilan boshqa joyda bot "
+                 "ishlayotgan bo'lsa (409 Conflict) bu nusxa o'zini to'xtatadi.")
+
     def handle(self, *args, **options):
+        server_bilan = options.get('server_bilan', False)
         token = getattr(settings, 'TELEGRAM_BOT_TOKEN', '') or ''
         if not token:
             self.stderr.write(self.style.ERROR(
@@ -100,6 +116,21 @@ class Command(BaseCommand):
 
             def handle(self, exception):
                 from django.db import OperationalError, close_old_connections
+                # 409: shu token bilan boshqa joyda (masalan serverda) bot ishlayapti. Ikkalasi
+                # navbatma-navbat bir-birini uzib, ikkalasi ham javob bermay qoladi. Lokal
+                # (runserver) nusxa chetga chiqadi — asosiy (server) bot ishlashda davom etadi.
+                if getattr(exception, 'error_code', None) == 409:
+                    if server_bilan:
+                        logger.warning("[telegram_bot] Shu token bilan boshqa joyda bot ishlayapti (409) — "
+                                       "lokal bot to'xtatildi. Lokal sinov uchun alohida token ishlating "
+                                       "yoki .env da RUN_BOT_WITH_SERVER=False qiling.")
+                        bot.stop_polling()
+                        return True
+                    if _time_mod.time() - self._oxirgi > 60:
+                        self._oxirgi = _time_mod.time()
+                        logger.warning("[telegram_bot] 409: shu token bilan boshqa joyda ham bot ishlayapti "
+                                       "(masalan lokal runserver). Ulardan birini to'xtating.")
+                    return False
                 if not isinstance(exception, OperationalError):
                     return False
                 close_old_connections()
@@ -131,7 +162,8 @@ class Command(BaseCommand):
                 f"🧾 Cheklar: <b>{data['chek_soni']} ta</b>",
                 "",
                 f"💵 Naqd: {pul(data['naqd'])}",
-                f"💳 Karta: {pul(data['karta'])}",
+                f"💳 Karta: {pul(data['karta'])}"
+                + (f" (📱 telefon: {pul(data['karta_telefon'])})" if data.get('karta_telefon') else ''),
                 f"📋 Qarz: {pul(data['qarz'])}",
             ]
             if data['top']:
@@ -154,6 +186,23 @@ class Command(BaseCommand):
         # ─────────────────────────────────────────
         @bot.message_handler(commands=['start'])
         def start(msg):
+            # Saytdagi "Botni ulash" tugmasi: /start <token> — parolsiz, bir bosishda bog'lanadi
+            qism = (msg.text or '').split(maxsplit=1)
+            if len(qism) == 2:
+                from users.services import telegram_bogla
+                from users.telegram_ulash import tokendan_user, tokenni_ishlat
+                egasi = tokendan_user(qism[1])
+                if egasi and dokon_aniqla(egasi) is not None and tokenni_ishlat(qism[1].strip()):
+                    telegram_bogla(egasi, msg.chat.id, msg.from_user.username or '')
+                    HOLAT.pop(msg.chat.id, None)
+                    bot.send_message(
+                        msg.chat.id,
+                        f"✅ Bot ulandi, <b>{h(egasi.first_name or egasi.username)}</b>!\n"
+                        "Endi kunlik hisobot, ombor prognozi va ogohlantirishlar shu yerga keladi.",
+                        reply_markup=asosiy_menyu())
+                    return
+                bot.send_message(msg.chat.id, "⚠️ Ulash havolasi eskirgan yoki ishlatilgan. "
+                                              "Saytda «Botni ulash» tugmasini qayta bosing yoki /login.")
             user = bogliq_user(msg.chat.id)
             if user:
                 bot.send_message(
@@ -265,11 +314,8 @@ class Command(BaseCommand):
                         chat_id,
                         "⚠️ Bu bot faqat <b>do'kon egasi</b> uchun (hisobot va kassa ma'lumotlari).")
                     return
-                TelegramLink.objects.update_or_create(
-                    foydalanuvchi=user,
-                    defaults={'chat_id': chat_id,
-                              'telegram_username': msg.from_user.username or ''},
-                )
+                from users.services import telegram_bogla
+                telegram_bogla(user, chat_id, msg.from_user.username or '')
                 bot.send_message(
                     chat_id,
                     f"✅ Xush kelibsiz, <b>{h(user.first_name or user.username)}</b>!\n"
@@ -322,12 +368,18 @@ class Command(BaseCommand):
             if not user:
                 return
             dokon = dokon_aniqla(user)
+            if obuna_tugagan(dokon):
+                bot.send_message(chat_id, OBUNA_TUGAGAN)
+                return
             data = kunlik_hisobot(dokon, sana)
             bot.send_message(chat_id, format_hisobot(data),
                              reply_markup=hujjat_tugmalari(sana))
 
         def _top_yubor(chat_id, user):
             dokon = dokon_aniqla(user)
+            if obuna_tugagan(dokon):
+                bot.send_message(chat_id, OBUNA_TUGAGAN)
+                return
             gacha = timezone.localdate()
             dan = gacha - dt.timedelta(days=30)
             data = oraliq_top(dokon, dan, gacha, top_limit=10)
@@ -343,6 +395,9 @@ class Command(BaseCommand):
 
         def _ombor_yubor(chat_id, user):
             dokon = dokon_aniqla(user)
+            if obuna_tugagan(dokon):
+                bot.send_message(chat_id, OBUNA_TUGAGAN)
+                return
             royxat = ombor_prognoz(dokon, ogohlantirish_kun=7)
             if not royxat:
                 bot.send_message(chat_id, "✅ Ombor to'liq. Yaqin kunlarda tugaydigan mahsulot yo'q.")
@@ -372,6 +427,9 @@ class Command(BaseCommand):
 
         def _kassa_yubor(chat_id, user):
             dokon = dokon_aniqla(user)
+            if obuna_tugagan(dokon):
+                bot.send_message(chat_id, OBUNA_TUGAGAN)
+                return
             k = kassa_holati(dokon)
             bugun = kunlik_hisobot(dokon, timezone.localdate())
             bot.send_message(
@@ -410,6 +468,9 @@ class Command(BaseCommand):
                 return
 
             dokon = dokon_aniqla(user)
+            if obuna_tugagan(dokon):
+                bot.answer_callback_query(c.id, "Obuna muddati tugagan")
+                return
             data = kunlik_hisobot(dokon, sana)
             nom_sana = sana.strftime('%Y-%m-%d')
             bot.answer_callback_query(c.id, "⏳ Hujjat tayyorlanmoqda...")
@@ -452,7 +513,10 @@ class Command(BaseCommand):
             hozir = now.time().replace(second=0, microsecond=0)
             for s in AvtoHisobotSozlama.objects.select_related('dokon', 'dokon__foydalanuvchi'):
                 link = TelegramLink.objects.filter(foydalanuvchi=s.dokon.foydalanuvchi).first()
-                if not link:
+                if not link or obuna_tugagan(s.dokon):        # obuna tugagan — avto-hisobot yuborilmaydi
+                    continue
+                from obuna.services import imkoniyat
+                if not imkoniyat(s.dokon, 'avto_hisobot'):     # tarifda yo'q (Biznes'dan boshlab)
                     continue
                 # Kunlik savdo hisoboti
                 if s.kunlik_yoq and hozir >= s.kunlik_vaqt and s.oxirgi_kunlik != bugun:
@@ -480,11 +544,17 @@ class Command(BaseCommand):
                         pass
 
         def _scheduler_loop():
+            from django.db import close_old_connections
             while True:
+                # Uzilgan/eskirgan ulanish (baza qayta ishga tushgan) har aylanishda yangilanadi —
+                # aks holda avto-hisobotlar jimgina to'xtab qolardi
+                close_old_connections()
                 try:
                     _avto_tekshir()
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning("[telegram_bot] avto-hisobot aylanishida xato: %s", str(e).splitlines()[:1])
+                finally:
+                    close_old_connections()
                 _time_mod.sleep(30)
 
         threading.Thread(target=_scheduler_loop, daemon=True).start()

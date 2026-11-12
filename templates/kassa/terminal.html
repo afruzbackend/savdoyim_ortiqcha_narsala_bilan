@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Karta terminal{% endblock %}
+{% block page_title %}Kartadan to'lov qabul qilish{% endblock %}
+{% block page_sub %}POS terminal yoki telefonning o'zi (NFC) — pul to'g'ridan-to'g'ri bank hisobingizga{% endblock %}
+{% block content %}
+<style>
+  .kt-wrap{max-width:640px}
+  .kt-turlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 6px}
+  .kt-tur{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer;background:var(--card);transition:border-color .15s}
+  .kt-tur input{position:absolute;opacity:0;pointer-events:none}
+  .kt-tur .ic{font-size:22px;color:var(--accent)}
+  .kt-tur b{font-size:14.5px}
+  .kt-tur span{font-size:12.5px;color:var(--text2);line-height:1.45}
+  .kt-tur:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.14)}
+  .kt-tur:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .kt-izoh{font-size:13px;color:var(--text2);line-height:1.6}
+  .kt-qadamlar{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--text2);line-height:1.7}
+  .kt-kengaytir{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .kt-wrap [hidden]{display:none!important}
+</style>
+
+<form method="post" class="kt-wrap" id="ktForma">
+  {% csrf_token %}
+  <div class="card">
+    <div class="card-title"><i class="fas fa-credit-card"></i> Kartani qanday qabul qilasiz?</div>
+    <div class="kt-turlar" role="radiogroup" aria-label="Karta qabul qilish usuli">
+      <label class="kt-tur"><input type="radio" name="karta_qabul" value="pos" {% if soz.karta_qabul == 'pos' %}checked{% endif %}>
+        <i class="fas fa-cash-register ic"></i><b>POS terminal</b><span>Bank bergan qurilma. Kassir terminal chekini ko'rib «Yakunlash»ni bosadi.</span></label>
+      <label class="kt-tur"><input type="radio" name="karta_qabul" value="softpos" {% if soz.karta_qabul == 'softpos' %}checked{% endif %}>
+        <i class="fas fa-mobile-screen-button ic"></i><b>Telefon (NFC)</b><span>Terminal kerak emas: mijoz kartasini kassirning Android telefoniga tegizadi.</span></label>
+      <label class="kt-tur"><input type="radio" name="karta_qabul" value="ikkalasi" {% if soz.karta_qabul == 'ikkalasi' %}checked{% endif %}>
+        <i class="fas fa-layer-group ic"></i><b>Ikkalasi ham</b><span>Kassada har safar tanlanadi.</span></label>
+    </div>
+    <div class="kt-izoh" style="margin-top:10px;"><i class="fas fa-building-columns"></i>
+      Ikkala holatda ham pul <b>bank orqali to'g'ridan-to'g'ri hisobingizga</b> tushadi — Savdoyim orqali o'tmaydi va karta ma'lumotini ko'rmaydi.</div>
+  </div>
+
+  <div class="card" id="ktSoftpos" style="margin-top:16px;">
+    <div class="card-title"><i class="fas fa-wifi" style="transform:rotate(90deg);"></i> Telefon terminal (SoftPOS)</div>
+    <div class="kt-izoh">Qanday ulanadi:</div>
+    <ol class="kt-qadamlar">
+      <li>Bankingizdan <b>SoftPOS</b> (Tap to Phone) xizmatini so'rang — Uzcard va Humo hamkor banklarida bor. Bank shartnoma tuzadi va ilovani beradi.</li>
+      <li>Ilovani kassadagi <b>NFC'li Android</b> telefonga o'rnating (iPhone'da ishlamaydi).</li>
+      <li>Ilova nomini pastga yozing — kassada «Karta» bosilganda summa tayyor turadi.</li>
+    </ol>
+    <div class="kt-izoh" style="margin-top:8px;">Komissiyani bank belgilaydi (masalan Uzcard/Humo ~0.2–0.3%, Visa/Mastercard ~1–2%) — shartnomada tekshiring.</div>
+    <div class="form-group" style="margin-top:14px;">
+      <label class="form-label" for="ktIlova">Ilova nomi</label>
+      <input id="ktIlova" name="softpos_ilova" class="form-control" maxlength="60" value="{{ soz.softpos_ilova }}" placeholder="Masalan: MARTA">
+    </div>
+    <button type="button" class="kt-kengaytir" id="ktKengBtn" aria-expanded="{% if soz.softpos_havola %}true{% else %}false{% endif %}" aria-controls="ktKeng">
+      <i class="fas fa-sliders"></i> Bank bergan ochish havolasi (ixtiyoriy)</button>
+    <div id="ktKeng" {% if not soz.softpos_havola %}hidden{% endif %} style="margin-top:10px;">
+      <div class="kt-izoh" style="margin-bottom:8px;">
+        Ba'zi banklar ilovani summa bilan to'g'ridan-to'g'ri ochish havolasini beradi. Bo'lsa — shu yerga qo'ying:
+        <code>{summa}</code> — so'm, <code>{summa_tiyin}</code> — tiyin, <code>{chek}</code> — sotuv belgisi.
+        Bo'sh qolsa: summa nusxalanadi, kassir ilovani o'zi ochib qo'yadi.</div>
+      <input name="softpos_havola" class="form-control" maxlength="300" value="{{ soz.softpos_havola }}" spellcheck="false" autocomplete="off"
+             placeholder="intent://pay?amount={summa_tiyin}#Intent;scheme=...;package=...;end">
+    </div>
+  </div>
+
+  <div style="margin-top:16px;"><button class="btn btn-primary"><i class="fas fa-floppy-disk"></i> Saqlash</button></div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const f = document.getElementById('ktForma'), blok = document.getElementById('ktSoftpos');
+  const yangila = () => { blok.hidden = (f.karta_qabul.value || 'pos') === 'pos'; };
+  f.addEventListener('change', yangila); yangila();
+  const btn = document.getElementById('ktKengBtn'), keng = document.getElementById('ktKeng');
+  btn.addEventListener('click', () => { keng.hidden = !keng.hidden; btn.setAttribute('aria-expanded', String(!keng.hidden)); });
+})();
+</script>
+{% endblock %}

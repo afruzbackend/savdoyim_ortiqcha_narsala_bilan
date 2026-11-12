@@ -58,6 +58,7 @@ urlpatterns = [
     path('order/', include('buyurtma.urls')),
     path('chat/', include('chat.urls')),
     path('api/', include('api.urls')),
+    path('obuna/', include('obuna.urls')),
 ]
 
 # Yuklangan media — faqat RASMLAR ochiq beriladi (mahsulot, logo, avatar, sharh).

@@ -62,29 +62,15 @@
       <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-bolt" style="color:var(--accent);"></i> Onlayn to'lash — {{ tanlangan.kompaniya_nomi }}</div>
       <label class="form-label" for="otSumma">Summa (so'm)</label>
       <input id="otSumma" name="summa" type="text" inputmode="numeric" autocomplete="off" class="form-control" value="{{ tanlangan_qarz|floatformat:0 }}" required>
-      {% if plitkalar %}
-      <!-- TezCheck: tizim plitkasini bosing — to'lov sahifasi ochiladi (Click/Payme — to'g'ridan-to'g'ri o'sha tizim) -->
       <div class="tt-sarlavha">To'lov tizimini tanlang</div>
-      <div class="tt-qator n{{ plitkalar|length }}" role="group" aria-label="To'lov tizimlari">
-        {# Har logoning ikki varianti: .tt-kun — oq rejim, .tt-tun — qora rejim (CSS mavzuga qarab ko'rsatadi) #}
-        {% if 'click' in plitkalar %}<button name="tc_kanal" value="click" class="tt" aria-label="Click orqali to'lash" title="Click">
+      <div class="tt-qator n{% if onlayn.payme_yoqilgan and onlayn.click_yoqilgan %}2{% else %}1{% endif %}" role="group" aria-label="To'lov tizimlari">
+        {# Pul distribyutorning o'z Payme Business / Click hisobiga tushadi. .tt-kun — oq rejim, .tt-tun — qora rejim #}
+        {% if onlayn.click_yoqilgan %}<button name="provayder" value="click" class="tt" aria-label="Click orqali to'lash" title="Click">
           <img class="tt-kun" src="{% static 'img/tolov/click-light.svg' %}" alt="" width="157" height="40">
           <img class="tt-tun" src="{% static 'img/tolov/click-dark.svg' %}" alt="" width="157" height="40"></button>{% endif %}
-        {% if 'payme' in plitkalar %}<button name="tc_kanal" value="payme" class="tt" aria-label="Payme orqali to'lash" title="Payme">
+        {% if onlayn.payme_yoqilgan %}<button name="provayder" value="payme" class="tt" aria-label="Payme orqali to'lash" title="Payme">
           <img class="tt-kun" src="{% static 'img/tolov/payme-light.png' %}" alt="" width="330" height="96">
           <img class="tt-tun" src="{% static 'img/tolov/payme-dark.png' %}" alt="" width="330" height="96"></button>{% endif %}
-        {% if 'karta' in plitkalar %}<button name="tc_kanal" value="karta" class="tt tt-juft" aria-label="Uzcard yoki Humo karta bilan to'lash" title="Uzcard · Humo">
-          <img class="tt-kun tt-uzcard" src="{% static 'img/tolov/uzcard-light.png' %}" alt="" width="71" height="96">
-          <img class="tt-tun tt-uzcard" src="{% static 'img/tolov/uzcard-dark.png' %}" alt="" width="71" height="96">
-          <img class="tt-humo" src="{% static 'img/tolov/humo.png' %}" alt="" width="190" height="48"></button>{% endif %}
-        {% if 'uzum' in plitkalar %}<button name="tc_kanal" value="uzum" class="tt" aria-label="Uzum Bank orqali to'lash" title="Uzum Bank">
-          <img class="tt-kun" src="{% static 'img/tolov/uzum-light.png' %}" alt="" width="328" height="96">
-          <img class="tt-tun" src="{% static 'img/tolov/uzum-dark.png' %}" alt="" width="328" height="96"></button>{% endif %}
-      </div>
-      {% endif %}
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-        {% if onlayn.payme_yoqilgan %}<button name="provayder" value="payme" class="btn btn-primary"><i class="fas fa-wallet"></i> Payme orqali</button>{% endif %}
-        {% if onlayn.click_yoqilgan %}<button name="provayder" value="click" class="btn btn-primary"><i class="fas fa-credit-card"></i> Click orqali</button>{% endif %}
       </div>
       <div style="font-size:12px;color:var(--text3);margin-top:8px;">Pul to'g'ridan-to'g'ri distribyutor hisobiga o'tadi; to'lov tasdiqlangach qarz avtomatik kamayadi.</div>
     </form>

@@ -256,15 +256,6 @@ class OnlaynTolovSozlama(models.Model):
     click_service_id = models.CharField("Click service_id", max_length=32, blank=True)
     click_merchant_id = models.CharField("Click merchant_id", max_length=32, blank=True)
     click_secret = ShifrlanganMaydon("Click SECRET_KEY", max_length=128, blank=True)
-    # TezCheck — bitta ulanish bilan Click, Payme, Uzum va Uzcard/Humo kartalari (to'lov sahifasida mijoz tanlaydi)
-    tezcheck_api_kalit = ShifrlanganMaydon("TezCheck API kaliti", max_length=200, blank=True)
-    tezcheck_kassa_kodi = models.CharField("TezCheck kassa kodi", max_length=64, blank=True)
-    tezcheck_webhook_sir = ShifrlanganMaydon("TezCheck webhook siri", max_length=200, blank=True)
-    # "Ulanishni tekshirish"da kassadan olingan usullar [{"code": "click", "name": "Click"}, ...] —
-    # do'kon sahifasida faqat shu tizimlar logosi ko'rinadi
-    tezcheck_usullar = models.JSONField("TezCheck kassadagi usullar", default=list, blank=True)
-    tezcheck_sinov = models.BooleanField("TezCheck sinov to'lovlarini ham qabul qilish", default=False,
-                                         help_text="Faqat ulanishni tekshirish uchun: sinov to'lovi ham qarzni kamaytiradi")
     yangilangan = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -279,13 +270,9 @@ class OnlaynTolovSozlama(models.Model):
         return bool(self.click_service_id and self.click_merchant_id and self.click_secret)
 
     @property
-    def tezcheck_yoqilgan(self):
-        # Webhook ixtiyoriy: to'lov holati TezCheck API'dan ham so'raladi (do'kon sahifaga qaytganda)
-        return bool(self.tezcheck_api_kalit and self.tezcheck_kassa_kodi)
-
-    @property
     def birortasi_yoqilgan(self):
-        return self.payme_yoqilgan or self.click_yoqilgan or self.tezcheck_yoqilgan
+        # Pul distribyutorning o'z Payme/Click hisobiga (TezCheck — faqat platforma obunasi uchun)
+        return self.payme_yoqilgan or self.click_yoqilgan
 
 
 class OnlaynTolov(models.Model):

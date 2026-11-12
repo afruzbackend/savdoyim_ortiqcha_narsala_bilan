@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Obuna{% endblock %}
+{% block page_title %}Obuna{% endblock %}
+{% block page_sub %}Savdoyim tarifi va to'lov{% endblock %}
+{% block content %}
+{% include 'obuna/_uslub.html' %}
+<style>
+  .ob-holat{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .ob-belgi{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .ob-belgi.yashil{background:rgba(34,197,94,.12);color:#16a34a}
+  .ob-belgi.sariq{background:rgba(245,158,11,.14);color:#d97706}
+  .ob-belgi.qizil{background:rgba(239,68,68,.12);color:#dc2626}
+  .ob-holat h2{font-size:18px;font-weight:800;margin:0}
+  .ob-holat p{font-size:13.5px;color:var(--text2);margin:3px 0 0}
+  .ob-davr{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg3);border:1px solid var(--border);flex-wrap:wrap}
+  .ob-davr label{cursor:pointer}
+  .ob-davr input{position:absolute;opacity:0;pointer-events:none}
+  .ob-davr span{display:block;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:700;color:var(--text2);transition:background .15s,color .15s}
+  .ob-davr input:checked + span{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .ob-davr input:focus-visible + span{outline:2px solid var(--accent);outline-offset:1px}
+  .ob-tugmalar{display:flex;flex-direction:column;gap:6px}
+  .ob-tugmalar .btn{justify-content:center;width:100%}
+</style>
+
+{# ── Joriy holat ── #}
+<div class="card">
+  <div class="ob-holat">
+    {% if not obuna.faol %}
+      <div class="ob-belgi qizil"><i class="fas fa-circle-exclamation"></i></div>
+      <div>
+        <h2>Obuna muddati tugagan</h2>
+        <p>Kassada savdo ishlayapti, lekin hisobotlar, distribyutorga buyurtma va mijozlar uchun vitrina to'xtatilgan. To'lang — hammasi darhol tiklanadi.</p>
+      </div>
+    {% elif obuna.sinov %}
+      <div class="ob-belgi {% if obuna.qolgan_kun <= 5 %}sariq{% else %}yashil{% endif %}"><i class="fas fa-gift"></i></div>
+      <div>
+        <h2>Bepul sinov: {{ obuna.qolgan_kun }} kun qoldi</h2>
+        <p>{{ obuna.tarif.nomi }} tarifi imkoniyatlari ochiq. Sinov {{ obuna.tugash|date:"d.m.Y" }} da tugaydi —
+          {% if obuna.avto_yechish and obuna.karta_bor %}shu kuni {{ obuna.tarif.narx|pul }} so'm kartadan avtomatik yechiladi.{% else %}davom etish uchun to'lov qiling.{% endif %}</p>
+      </div>
+    {% else %}
+      <div class="ob-belgi {% if obuna.qolgan_kun <= 5 %}sariq{% else %}yashil{% endif %}"><i class="fas fa-circle-check"></i></div>
+      <div>
+        <h2>{{ obuna.tarif.nomi }} tarifi faol</h2>
+        <p>{{ obuna.tugash|date:"d.m.Y" }} gacha amal qiladi ({{ obuna.qolgan_kun }} kun qoldi).
+          {% if obuna.avto_yechish and obuna.karta_bor %}Keyingi oy kartadan avtomatik to'lanadi.{% endif %}</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Karta va avtomatik to'lov ── #}
+{% if payme_ulangan %}
+<div class="card">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <div class="ob-belgi" style="background:rgba(0,181,173,.12);color:#00b5ad;"><i class="fas fa-credit-card"></i></div>
+    <div style="flex:1;min-width:200px;">
+      {% if obuna.karta_bor %}
+      <div style="font-weight:800;">{{ obuna.karta_raqam }} <span style="font-weight:500;color:var(--text3);font-size:12.5px;">{{ obuna.karta_muddat }}</span></div>
+      <div style="font-size:13px;color:var(--text2);">Avtomatik to'lov: {% if obuna.avto_yechish %}<b style="color:#16a34a;">yoqilgan</b>{% else %}<b>o'chirilgan</b>{% endif %}{% if obuna.urinish %} · <span style="color:#dc2626;">oxirgi urinishda yechilmadi</span>{% endif %}</div>
+      {% else %}
+      <div style="font-weight:800;">Karta bog'lanmagan</div>
+      <div style="font-size:13px;color:var(--text2);">Kartani bog'lasangiz, obuna har oy avtomatik uzayadi.</div>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'obuna_avto' %}" style="display:flex;gap:6px;flex-wrap:wrap;">
+      {% csrf_token %}
+      {% if obuna.karta_bor %}
+        {% if obuna.avto_yechish %}<button class="btn btn-outline btn-sm" name="amal" value="ochir">Avto-to'lovni o'chirish</button>
+        {% else %}<button class="btn btn-primary btn-sm" name="amal" value="yoq">Avto-to'lovni yoqish</button>{% endif %}
+        <a href="{% url 'obuna_karta_yangi' %}" class="btn btn-outline btn-sm">Kartani almashtirish</a>
+        <button class="btn btn-outline btn-sm" name="amal" value="uzish" style="color:var(--danger);" data-tasdiq="Karta uziladi, avtomatik to'lov to'xtaydi." data-tasdiq-sarlavha="Kartani uzasizmi?">Uzish</button>
+      {% else %}
+        <a href="{% url 'obuna_karta_yangi' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Karta bog'lash</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ── Tariflar ── #}
+<div class="card">
+  {% if not tolov_ulangan and not obuna.karta_bor %}
+  <div class="alert alert-info" style="margin-bottom:14px;"><i class="fas fa-info-circle"></i> Onlayn to'lov hali ulanmagan. Obunani faollashtirish uchun administrator bilan bog'laning.</div>
+  {% endif %}
+  <form method="post" action="{% url 'obuna_tolash' %}" id="obForm">
+    {% csrf_token %}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="font-weight:800;font-size:15px;">Tarif va muddat</div>
+      <div class="ob-davr" role="radiogroup" aria-label="To'lov muddati">
+        {% for oy in oylar %}
+        <label><input type="radio" name="oylar" value="{{ oy }}" {% if forloop.first %}checked{% endif %}><span>{{ oy }} oy</span></label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="ob-tariflar">
+      {% for t in tariflar %}
+      {% with joriy=obuna.tarif_id %}
+      <div class="ob-tarif{% if t.mashhur %} mashhur{% endif %}{% if joriy == t.id %} joriy{% endif %}">
+        {% if joriy == t.id %}<span class="ob-yorliq">Joriy tarif</span>{% elif t.mashhur %}<span class="ob-yorliq">Tavsiya</span>{% endif %}
+        <div class="ob-nom">{{ t.nomi }}</div>
+        <div class="ob-narx">{{ t.narx|pul }} <small>so'm / oy</small></div>
+        <div class="ob-jami" data-narx="{{ t.narx|floatformat:0 }}"></div>
+        {% include 'obuna/_imkoniyatlar.html' %}
+        <div class="ob-tugmalar">
+          {% if obuna.karta_bor %}
+          <button type="submit" name="tanlov" value="{{ t.id }}|karta" class="btn {% if t.mashhur %}btn-primary{% else %}btn-outline{% endif %}"
+                  data-tasdiq="{{ obuna.karta_raqam }} kartasidan {{ t.nomi }} tarifi uchun to'lov yechiladi." data-tasdiq-sarlavha="To'lovni tasdiqlaysizmi?">
+            <i class="fas fa-credit-card"></i> {% if joriy == t.id %}Kartadan uzaytirish{% else %}Kartadan to'lash{% endif %}
+          </button>
+          {% endif %}
+          {% if tolov_ulangan %}
+          <button type="submit" name="tanlov" value="{{ t.id }}|payme" class="btn {% if t.mashhur and not obuna.karta_bor %}btn-primary{% else %}btn-outline{% endif %}">
+            <i class="fas fa-wallet"></i> Payme orqali
+          </button>
+          <button type="submit" name="tanlov" value="{{ t.id }}|boshqa" class="btn btn-outline btn-sm" style="font-size:12px;">Click, Uzum yoki boshqa karta</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </form>
+  <div style="font-size:12.5px;color:var(--text3);margin-top:14px;line-height:1.6;">
+    <i class="fas fa-lock"></i> «Payme orqali» — QR kodsiz, to'g'ridan-to'g'ri Payme sahifasi ochiladi. Boshqa tarifga o'tsangiz, qolgan kunlaringiz narx nisbatida yangi tarifga o'tkaziladi.
+  </div>
+</div>
+
+{% if tolovlar %}
+<div class="card">
+  <div style="font-weight:800;margin-bottom:10px;">To'lovlar tarixi</div>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Sana</th><th>Tarif</th><th>Muddat</th><th>Summa</th><th>Usul</th><th>Holat</th></tr>
+      {% for p in tolovlar %}
+      <tr>
+        <td>{{ p.yaratilgan|date:"d.m.Y H:i" }}</td>
+        <td>{{ p.tarif.nomi }}</td>
+        <td>{{ p.oylar }} oy</td>
+        <td style="font-weight:700;">{{ p.summa|pul }} so'm</td>
+        <td style="font-size:12.5px;color:var(--text2);">{% if p.usul == 'karta' %}Karta{% if p.avto %} (avto){% endif %}{% else %}{{ p.kanal|default:"To'lov sahifasi"|capfirst }}{% endif %}</td>
+        <td>{% if p.holat == 'tolandi' %}<span class="status status-green"><i class="fas fa-check"></i> To'landi</span>{% else %}<span class="status status-warn"><i class="fas fa-clock"></i> Kutilmoqda</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  const form = document.getElementById('obForm');
+  const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  function yangila() {
+    const oy = parseInt((form.querySelector('input[name=oylar]:checked') || {}).value || '1', 10);
+    form.querySelectorAll('.ob-jami').forEach(el => {
+      el.textContent = oy > 1 ? (oy + ' oy uchun jami: ' + fmt(parseFloat(el.dataset.narx) * oy) + " so'm") : '';
+    });
+  }
+  form.addEventListener('change', yangila);
+  yangila();
+})();
+</script>
+{% endblock %}

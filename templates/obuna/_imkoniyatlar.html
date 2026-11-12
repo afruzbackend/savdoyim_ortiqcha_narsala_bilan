@@ -1,0 +1,14 @@
+{% load savdo_extras %}
+{# Tarif imkoniyatlari ro'yxati: t — Tarif #}
+<ul class="ob-list">
+  <li><i class="fas fa-check"></i> Kassa, ombor, qarz daftari</li>
+  <li><i class="fas fa-check"></i> Hisobotlar va Telegram bot</li>
+  <li><i class="fas fa-check"></i> Distribyutorga buyurtma, mijozlar vitrinasi</li>
+  <li><i class="fas fa-user-tie"></i> {% if t.max_sotuvchi %}{{ t.max_sotuvchi }} ta sotuvchi{% else %}Cheksiz sotuvchi{% endif %}</li>
+  <li><i class="fas fa-boxes"></i> {% if t.max_mahsulot %}{{ t.max_mahsulot|pul }} ta mahsulot{% else %}Cheksiz mahsulot{% endif %}</li>
+  <li class="{% if not t.eksport %}yoq{% endif %}"><i class="fas {% if t.eksport %}fa-file-excel{% else %}fa-xmark{% endif %}"></i> Excel/PDF eksport va import</li>
+  <li class="{% if not t.avto_hisobot %}yoq{% endif %}"><i class="fas {% if t.avto_hisobot %}fa-paper-plane{% else %}fa-xmark{% endif %}"></i> Telegramga avtomatik hisobot</li>
+  <li class="{% if not t.onlayn_qr %}yoq{% endif %}"><i class="fas {% if t.onlayn_qr %}fa-qrcode{% else %}fa-xmark{% endif %}"></i> Kassada onlayn QR to'lov</li>
+  <li class="{% if not t.ai %}yoq{% endif %}"><i class="fas {% if t.ai %}fa-robot{% else %}fa-xmark{% endif %}"></i> AI hisobot yordamchisi</li>
+  <li class="{% if not t.vitrina_ustun %}yoq{% endif %}"><i class="fas {% if t.vitrina_ustun %}fa-ranking-star{% else %}fa-xmark{% endif %}"></i> Mijozlar vitrinasida birinchi o'rinda</li>
+</ul>

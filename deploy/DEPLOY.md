@@ -1,5 +1,8 @@
 # Savdoyim — eski kompyuterni serverga aylantirish va deploy
 
+> **AWS (Elastic IP) da ishga tushirish** — [aws/AWS.md](aws/AWS.md). U yerda server, o'zgarmas IP,
+> faqat 80/443 port va kalit bilan SSH bitta skript bilan yaratiladi; qolgani shu yo'riqnomadagi kabi.
+
 Bu yo'riqnoma bo'yicha **bir kunda** ishga tushadi. Hamma buyruqlar serverda (Ubuntu) bajariladi,
 agar boshqacha yozilmagan bo'lsa.
 
@@ -9,7 +12,7 @@ Arxitektura:
 Internet ─► Cloudflare (HTTPS) ─► cloudflared (tunnel) ─► nginx :80 ─► gunicorn (unix socket) ─► Django
                                                               │                                  │
                                                      /static/ ni o'zi beradi              PostgreSQL
-Fon xizmatlari: savdoyim-bot (Telegram), savdoyim-zaxira.timer (03:30), savdoyim-anomaliya.timer (09:00)
+Fon xizmatlari: savdoyim-bot (Telegram), savdoyim-zaxira.timer (03:30), savdoyim-anomaliya.timer (09:00), savdoyim-obuna.timer (har soat: obunani kartadan uzaytirish)
 ```
 
 ---
@@ -52,13 +55,13 @@ sudo mkdir -p /srv/savdoyim && sudo chown $USER /srv/savdoyim
 ```
 
 ```bash
-git clone https://github.com/afruzbackend/savdoyim26.08.git /srv/savdoyim/src
+git clone https://github.com/afruzbackend/savdoyimtoliq.git /srv/savdoyim/src
 ```
 
 Private repo parol so'raydi → GitHub'da *Settings → Developer settings → Personal access tokens*
 (faqat shu repo, faqat `Contents: Read`) yarating va parol o'rniga shuni kiriting.
 
-**Variant B — fleshka/scp:** Windows'dan `scp -r savdoyim26.08 foydalanuvchi@192.168.1.50:/srv/savdoyim/src`
+**Variant B — fleshka/scp:** Windows'dan `scp -r savdoyim foydalanuvchi@192.168.1.50:/srv/savdoyim/src`
 
 ## 3. Avtomatik o'rnatish (bitta buyruq)
 
@@ -68,7 +71,7 @@ Domen bo'lsa — domenni, hali bo'lmasa — lokal IP'ni bering:
 cd /srv/savdoyim/src && sudo bash deploy/ornatish.sh savdoyim.uz
 ```
 
-Skript o'zi qiladi: paketlar, `savdoyim` tizim foydalanuvchisi, venv, PostgreSQL baza va parol,
+Skript o'zi qiladi: paketlar, `savdoyim` tizim foydalanuvchisi, venv, PostgreSQL baza va parol, Redis kesh,
 `.env` (tasodifiy SECRET_KEY va **admin manzili** — ekranga chiqaradi, yozib oling!), migratsiya,
 statik fayllar, systemd xizmatlari, nginx, firewall (ufw), fail2ban va oxirida `healthz` tekshiruvi.
 

@@ -173,3 +173,27 @@ class YaqinDokonTest(TestCase):
     def test_notogri_koordinata_hisobga_olinmaydi(self):
         self.client.force_login(self.mijoz)
         self.assertEqual(self.client.get('/user/mijoz/?lat=abc&lng=999').status_code, 200)
+
+
+class RezervTozalashTest(TestCase):
+    """Muddati o'tgan buyurtma rezervi yangi buyurtma kelmasa ham soatlik buyruq bilan bo'shaydi."""
+
+    setUp = MijozBuyurtmaOqimTest.setUp
+
+    def test_rezerv_tozala_buyrugi(self):
+        from datetime import timedelta
+        from django.core.management import call_command
+        from django.utils import timezone
+        from io import StringIO
+        self.client.force_login(self.mijoz)
+        _post(self.client, '/order/savat/qoshish/', {'mahsulot_id': self.cola.id, 'soni': 3})
+        self.assertEqual(_post(self.client, '/order/savat/checkout/').status_code, 201)
+        self.cola.refresh_from_db()
+        self.assertEqual(self.cola.soni, Decimal('17'))
+        MijozBuyurtma.objects.update(yaratilgan=timezone.now() - timedelta(hours=13))
+        out = StringIO()
+        call_command('rezerv_tozala', stdout=out)
+        self.assertIn('1 ta', out.getvalue())
+        self.cola.refresh_from_db()
+        self.assertEqual(self.cola.soni, Decimal('20'))
+        self.assertEqual(MijozBuyurtma.objects.get().holat, 'bekor')

@@ -3,11 +3,13 @@ from django.db.models import Sum
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from datetime import date
+from django.utils import timezone
 import calendar
 
 from kassa.models import SavdoChek, QarzDaftar, Kassa
 from mahsulot.models import Mahsulot
 from users.models import DokonEgasiProfil
+from users.sana import kun_boshi, kun_oxiri
 
 OY_NOMLARI = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
 
@@ -51,8 +53,8 @@ def dokon_egasi_dashboard(request):
             summa = float(
                 SavdoChek.objects.filter(
                     dokon=dokon,
-                    yaratilgan__date__gte=bosh,
-                    yaratilgan__date__lte=min(oxir, bugun),
+                    yaratilgan__gte=kun_boshi(bosh),
+                    yaratilgan__lt=kun_oxiri(min(oxir, bugun)),
                 ).aggregate(s=Sum('jami'))['s'] or 0
             )
 
@@ -76,7 +78,7 @@ def dokon_egasi_dashboard(request):
 def dokonlar_api(request):
     dokonlar = list(
         DokonEgasiProfil.objects.filter(
-            foydalanuvchi__tasdiqlangan=True
+            foydalanuvchi__tasdiqlangan=True, obuna__tugash__gt=timezone.now()
         ).values('id', 'dokon_nomi', 'manzil', 'latitude', 'longitude')
     )
     return JsonResponse({'dokonlar': dokonlar})

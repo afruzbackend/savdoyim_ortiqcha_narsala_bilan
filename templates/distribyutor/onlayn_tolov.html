@@ -34,50 +34,10 @@
 </style>
 {% endblock %}
 {% block content %}
-{% if ONLAYN_TOLOV %}{% if s.tezcheck_yoqilgan %}{% include 'partials/tezcheck_yoriqnoma.html' %}{% else %}{% include 'partials/tezcheck_yoriqnoma.html' with ochiq=True %}{% endif %}{% endif %}
 <form method="post" autocomplete="off">{% csrf_token %}
 {% if ONLAYN_TOLOV %}{# 1-bosqichda (pilot) onlayn to'lov o'chiq — .env ONLAYN_TOLOV=True bilan yoqiladi #}
-<div class="card">
-  <div class="card-title" style="justify-content:space-between;">
-    <span><i class="fas fa-bolt"></i> TezCheck — Click, Payme, Uzum, Uzcard/Humo bitta ulanishda <span class="ot-tavsiya">Tavsiya</span></span>
-    <span class="ot-holat {% if s.tezcheck_yoqilgan %}on{% else %}off{% endif %}">{% if s.tezcheck_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
-  </div>
-  <div class="ot-izoh" style="margin-bottom:10px;">Do'kon "Onlayn to'lash"ni bosadi — TezCheck sahifasida o'ziga qulay tizimni tanlab to'laydi,
-    pul sizning TezCheck kassangizga tushadi, qarz o'zi kamayadi.</div>
-  <div class="ot-grid" style="gap:10px;">
-    <div class="form-group"><label class="form-label" for="tcKalit">API kaliti</label>
-      <input id="tcKalit" name="tezcheck_api_kalit" type="password" class="form-control" maxlength="200" autocomplete="off"
-             placeholder="{% if s.tezcheck_api_kalit %}Saqlangan {{ s.tezcheck_api_kalit|maska }} — o'zgartirish uchun yangisini yozing{% else %}Kassa API kaliti (aps_...){% endif %}"></div>
-    <div class="form-group"><label class="form-label" for="tcKassa">Kassa kodi</label>
-      <input id="tcKassa" name="tezcheck_kassa_kodi" type="password" class="form-control" maxlength="64" autocomplete="off"
-             placeholder="{% if s.tezcheck_kassa_kodi %}Saqlangan {{ s.tezcheck_kassa_kodi|maska }} — o'zgartirish uchun yangisini yozing{% else %}cdk_...{% endif %}"></div>
-  </div>
-  <div class="form-group"><label class="form-label" for="tcSir">Webhook siri (signing secret)</label>
-    <input id="tcSir" name="tezcheck_webhook_sir" type="password" class="form-control" maxlength="200" autocomplete="off"
-           placeholder="{% if s.tezcheck_webhook_sir %}Saqlangan {{ s.tezcheck_webhook_sir|maska }} — o'zgartirish uchun yangisini yozing{% else %}wbs_... (endpoint qo'shilganda bir marta ko'rsatiladi){% endif %}"></div>
-  <div class="ot-izoh">TezCheck kabinetida webhook endpoint qo'shing (HTTPS bo'lishi shart), hodisalar — hammasi:</div>
-  <div class="ot-url"><code>{{ tezcheck_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ tezcheck_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div>
-  <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:12px 0 4px;">
-    <input type="checkbox" name="tezcheck_sinov" {% if s.tezcheck_sinov %}checked{% endif %}>
-    Sinov to'lovlarini ham qabul qilish (faqat tekshirish uchun — sinov to'lovi ham qarzni kamaytiradi)</label>
-  {% if s.tezcheck_usullar %}
-  <div class="ot-izoh" style="margin-top:6px;">Kassadagi to'lov usullari (do'konga shular ko'rinadi):
-    {% for u in s.tezcheck_usullar %}<span class="ot-usul">{{ u.name }}</span>{% endfor %}</div>
-  {% endif %}
-  {% if s.tezcheck_api_kalit and s.tezcheck_kassa_kodi and not s.tezcheck_webhook_sir %}
-  <div class="ot-ogoh"><i class="fas fa-circle-info"></i> Webhook siri yo'q: to'lov do'kon sahifaga qaytganda tekshirib yoziladi.
-    Webhook qo'shsangiz (sayt HTTPS domenda bo'lganda) — to'lov darhol yoziladi.</div>
-  {% endif %}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-  {% if s.tezcheck_api_kalit and s.tezcheck_kassa_kodi %}
-  <button type="submit" form="tcTekshirForma" class="btn btn-outline btn-sm">
-    <i class="fas fa-plug-circle-check"></i> Ulanishni tekshirish</button>
-  {% endif %}
-  {% if s.tezcheck_api_kalit or s.tezcheck_kassa_kodi or s.tezcheck_webhook_sir %}<button type="submit" form="uzTezCheck" class="btn btn-outline btn-sm ot-uz" style="margin-top:0;"><i class="fas fa-link-slash"></i> Uzish</button>{% endif %}
-  </div>
-</div>
-<details class="ot-qoshimcha"{% if s.payme_yoqilgan or s.click_yoqilgan %} open{% endif %}>
-  <summary><i class="fas fa-plug"></i> Payme yoki Click'ni TezCheck'siz, to'g'ridan-to'g'ri ulash <span>(ixtiyoriy — TezCheck ulangan bo'lsa kerak emas)</span></summary>
+<div class="ot-izoh" style="margin:0 2px 12px;">Do'kon «Onlayn to'lash»ni bosadi va Payme yoki Click orqali to'laydi —
+  pul <b>to'g'ridan-to'g'ri sizning Payme Business / Click hisobingizga</b> tushadi, qarz o'zi kamayadi.</div>
 <div class="ot-grid">
   <div class="card">
     <div class="card-title" style="justify-content:space-between;">
@@ -122,7 +82,6 @@
     {% if s.click_service_id or s.click_merchant_id or s.click_secret %}<button type="submit" form="uzClick" class="btn btn-outline btn-sm ot-uz"><i class="fas fa-link-slash"></i> Uzish</button>{% endif %}
   </div>
 </div>
-</details>
 {% endif %}
 <div class="card"{% if ONLAYN_TOLOV %} style="margin-top:16px;"{% endif %}>
   <div class="card-title"><i class="fas fa-file-invoice"></i> Hisob-faktura rekvizitlari</div>
@@ -141,8 +100,7 @@
 </div>
 <button class="btn btn-primary" style="margin:14px 0 20px;"><i class="fas fa-floppy-disk"></i> Saqlash</button>
 </form>
-{% if ONLAYN_TOLOV %}<form id="tcTekshirForma" method="post" hidden>{% csrf_token %}<input type="hidden" name="amal" value="tezcheck_tekshir"></form>
-{% for kod, nom in uzish_formalar %}<form id="uz{{ nom }}" method="post" hidden data-nom="{{ nom }}" onsubmit="return uzishTasdiq(this)">{% csrf_token %}<input type="hidden" name="amal" value="uzish_{{ kod }}"></form>
+{% if ONLAYN_TOLOV %}{% for kod, nom in uzish_formalar %}<form id="uz{{ nom }}" method="post" hidden data-nom="{{ nom }}" onsubmit="return uzishTasdiq(this)">{% csrf_token %}<input type="hidden" name="amal" value="uzish_{{ kod }}"></form>
 {% endfor %}{% endif %}
 
 {% with e=efaktura %}

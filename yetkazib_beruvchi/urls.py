@@ -35,7 +35,6 @@ urlpatterns = [
     path('onlayn/', views.distribyutor_onlayn_sozlama, name='distribyutor_onlayn_sozlama'),
     path('onlayn/payme/<int:distribyutor_id>/', views.payme_endpoint, name='payme_endpoint'),
     path('onlayn/click/<int:distribyutor_id>/<str:bosqich>/', views.click_endpoint, name='click_endpoint'),
-    path('onlayn/tezcheck/<int:distribyutor_id>/', views.tezcheck_webhook, name='tezcheck_webhook'),
     path('onlayn/tolash/<int:distribyutor_id>/', views.dokon_onlayn_tolash, name='dokon_onlayn_tolash'),
     path('haydovchi-kassa/<int:foydalanuvchi_id>/topshirdi/', views.haydovchi_topshirdi, name='haydovchi_topshirdi'),
     # Eslatma: /jonatmalar/ yuqorida (yetkazuvchi_jonatmalar) rol bo'yicha

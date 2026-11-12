@@ -135,7 +135,7 @@ class Mahsulot(models.Model):
     def save(self, *args, **kwargs):
         # Yangi yuklangan rasmni kichraytirib/siqib saqlaymiz (tezlik uchun)
         from users.image_utils import rasm_optimallash
-        rasm_optimallash(self.rasm, max_tomon=1280, sifat=82)
+        rasm_optimallash(self.rasm)
         # Do'kondagi tarozi mahsulotiga PLU raqami avtomatik beriladi (qo'lda o'zgartirsa bo'ladi)
         if self.plu is None and self.dokon_id and self.kasrli:
             self.plu = keyingi_plu(self.dokon_id)
@@ -437,7 +437,7 @@ class SharhRasm(models.Model):
 
     def save(self, *args, **kwargs):
         from users.image_utils import rasm_optimallash
-        rasm_optimallash(self.rasm, max_tomon=1000, sifat=80)
+        rasm_optimallash(self.rasm)
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -482,7 +482,7 @@ class BarkodKatalog(models.Model):
 
     def save(self, *args, **kwargs):
         from users.image_utils import rasm_optimallash
-        rasm_optimallash(self.rasm, max_tomon=800, sifat=82)
+        rasm_optimallash(self.rasm)
         if not self.hajm:
             self.hajm = hajm_ajrat(self.nomi)
         super().save(*args, **kwargs)

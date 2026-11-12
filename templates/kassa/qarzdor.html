@@ -77,8 +77,11 @@ async function tolash(){
   } else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
 }
 function eslatma(){
-  const matn = `Assalomu alaykum, {{ qd.ism|escapejs }}! {{ dokon_nomi|escapejs }} do'konida sizda ${fmt({{ qolgan|floatformat:0|default:0 }})} so'm qarz bor. Iltimos, imkoni bo'lganda to'lab qo'ying. Rahmat!`;
-  window.location.href = `sms:{{ qd.telefon|escapejs }}?body=${encodeURIComponent(matn)}`;
+  const ism = "{{ qd.ism|escapejs }}", dokon = "{{ dokon_nomi|escapejs }}", tel = "{{ qd.telefon|escapejs }}";
+  const qolgan = Number("{{ qolgan|floatformat:0|default:0|escapejs }}") || 0;
+  const matn = 'Assalomu alaykum, ' + ism + '! ' + dokon + " do'konida sizda " + fmt(qolgan)
+    + " so'm qarz bor. Iltimos, imkoni bo'lganda to'lab qo'ying. Rahmat!";
+  window.location.href = 'sms:' + tel.replace(/[^\d+]/g, '') + '?body=' + encodeURIComponent(matn);
 }
 </script>
 {% endblock %}

@@ -55,19 +55,25 @@
 
   <span style="flex:1;"></span>
 
+  {% if eksport_mumkin %}
   <a href="{% url 'hisobot_export' 'pdf' %}?davr={{ davr }}" class="btn btn-outline btn-sm" title="PDF yuklab olish">
     <i class="fas fa-file-pdf" style="color:#ef4444;"></i> PDF
   </a>
   <a href="{% url 'hisobot_export' 'excel' %}?davr={{ davr }}" class="btn btn-outline btn-sm" title="Excel yuklab olish">
     <i class="fas fa-file-excel" style="color:var(--accent3);"></i> Excel
   </a>
+  {% else %}
+  <a href="{% url 'obuna' %}" class="btn btn-outline btn-sm" style="opacity:.75;" title="PDF/Excel {{ eksport_tarif }} tarifidan boshlab">
+    <i class="fas fa-lock"></i> PDF / Excel <span style="font-size:11px;color:var(--accent);font-weight:800;">{{ eksport_tarif }}</span>
+  </a>
+  {% endif %}
 </div>
 
 <div class="stats-grid" style="margin-bottom:20px;">
   <div class="stat-card blue">
     <div class="stat-label">Jami Savdo</div>
     <div class="stat-value">{{ jami_savdo|floatformat:0 }}</div>
-    <div class="stat-sub">UZS</div>
+    <div class="stat-sub">UZS{% if qaytarilgan %} · qaytarilgan {{ qaytarilgan|floatformat:0 }} ayirilgan{% endif %}</div>
   </div>
   <div class="stat-card green">
     <div class="stat-label">Cheklar Soni</div>
@@ -257,7 +263,7 @@
           <td style="font-weight:700;color:var(--accent);">{{ c.jami|floatformat:0 }}</td>
           <td>
             {% if c.tolash_turi == 'naqd' %}<span class="status status-green">💵 Naqd</span>
-            {% elif c.tolash_turi == 'karta' %}<span class="status status-blue">💳 Karta</span>
+            {% elif c.tolash_turi == 'karta' %}<span class="status status-blue"{% if c.terminal_ref %} title="Terminal chek raqami: {{ c.terminal_ref }}"{% endif %}>{% if c.karta_usul == 'softpos' %}📱 Karta (NFC){% elif c.karta_usul == 'qr' %}📲 QR{% else %}💳 Karta{% endif %}</span>
             {% else %}<span class="status status-warn">📋 Qarz</span>
             {% endif %}
           </td>
@@ -321,6 +327,9 @@
     Har kuni belgilangan vaqtda hisobot Telegram botga avtomatik yuboriladi.
     (Buning uchun botga bir marta <b>/start</b> orqali kirgan bo'lishingiz kerak.)
   </p>
+  {% if not avto_mumkin %}
+  <a href="{% url 'obuna' %}" class="alert alert-info" style="display:flex;gap:8px;text-decoration:none;margin-bottom:12px;"><i class="fas fa-lock"></i> Avtomatik hisobot Biznes tarifidan boshlab ishlaydi — tarifni oshirish</a>
+  {% endif %}
   <form method="post" action="{% url 'avto_hisobot_saqlash' %}">
     {% csrf_token %}
     <div class="grid-2">

@@ -108,6 +108,11 @@ class SavdoChek(models.Model):
     to_langan = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     qaytim = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     tolash_turi = models.CharField(max_length=10, choices=TOLASH, default='naqd')
+    # Karta to'lovi qaysi yo'l bilan olindi (bank ko'chirmasi bilan solishtirish va hisobot uchun)
+    KARTA_USUL = [('pos', 'POS terminal'), ('softpos', 'Telefon (NFC)'), ('qr', 'QR / onlayn')]
+    karta_usul = models.CharField(max_length=8, choices=KARTA_USUL, blank=True, default='')
+    # Terminal chekidagi raqam (RRN / chek №) — ixtiyoriy; bank ko'chirmasida aynan shu raqam bo'ladi
+    terminal_ref = models.CharField(max_length=32, blank=True, default='')
     token = models.UUIDField(default=uuid.uuid4, editable=False, db_index=True, null=True)
     # Oflayn kassada yaratilgan sotuvning qurilmadagi ID'si — sinxronda takror yozilmasligi uchun
     client_uuid = models.CharField(max_length=40, null=True, blank=True, unique=True)
@@ -187,6 +192,9 @@ class Qaytarish(models.Model):
     izoh = models.TextField(blank=True)
     # Pul qayerdan chiqdi: kassadan (naqd/karta) yoki qarzdan kamaydimi
     kassadan = models.BooleanField(default=True)
+    # Kassadan AYNAN qancha chiqdi. Qisman to'langan qarz chekida qaytarishning bir qismi qolgan qarzdan
+    # ayiriladi, faqat ortig'i kassadan beriladi — smena verkasi va hisobot shu summani oladi.
+    kassadan_summa = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     yaratilgan = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -296,39 +304,74 @@ class QarzTolov(models.Model):
 
 
 class DokonOnlaynSozlama(models.Model):
-    """Do'konning o'z TezCheck kassasi: kassada QR orqali onlayn to'lov (pul to'g'ridan-to'g'ri do'konga).
-    Kalitlar bazada shifrlangan (users/shifr.py), sahifaga hech qachon to'liq chiqmaydi."""
+    """Do'konning o'z to'lov kassasi: kassada QR orqali onlayn to'lov — pul to'g'ridan-to'g'ri DO'KONGA tushadi
+    (Payme Business). TezCheck bu yerda yo'q: u faqat platforma obunasi uchun.
+    Kalit bazada shifrlangan (users/shifr.py), sahifaga hech qachon to'liq chiqmaydi."""
     dokon = models.OneToOneField(DokonEgasiProfil, on_delete=models.CASCADE, related_name='onlayn_sozlama')
-    tezcheck_api_kalit = ShifrlanganMaydon("TezCheck API kaliti", max_length=200, blank=True)
-    tezcheck_kassa_kodi = models.CharField("TezCheck kassa kodi", max_length=64, blank=True)
-    tezcheck_webhook_sir = ShifrlanganMaydon("TezCheck webhook siri", max_length=200, blank=True)
-    tezcheck_usullar = models.JSONField("TezCheck kassadagi usullar", default=list, blank=True)
-    tezcheck_sinov = models.BooleanField("Sinov to'lovlarini ham qabul qilish", default=False)
+    payme_merchant_id = models.CharField("Payme kassa ID", max_length=64, blank=True)
+    payme_kalit = ShifrlanganMaydon("Payme kassa kaliti", max_length=200, blank=True)
+    payme_sinov = models.BooleanField("Payme sinov (test) kassasi", default=False)
+    # ── Karta orqali (P2P): bank API'siz — mijoz Payme/Click/bank ilovasida shu kartaga o'tkazadi,
+    # do'kon egasi SMS'dan pul tushganini ko'rib tasdiqlaydi. Raqam bazada shifrlangan.
+    karta_raqam = ShifrlanganMaydon("Karta raqami", max_length=19, blank=True)
+    karta_egasi = models.CharField("Karta egasi (F.I.Sh.)", max_length=100, blank=True)
+    karta_sotuvchi_tasdiqlaydi = models.BooleanField(
+        "Sotuvchi ham «Pul tushdi» ni bosa oladi", default=False,
+        help_text="O'chiq bo'lsa — faqat do'kon egasi tasdiqlaydi (SMS egasining telefoniga keladi)")
     yangilangan = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Do'kon onlayn to'lov sozlamasi"
 
     @property
-    def tezcheck_yoqilgan(self):
-        # Webhook ixtiyoriy: to'lov holati TezCheck API'dan so'raladi
-        return bool(self.tezcheck_api_kalit and self.tezcheck_kassa_kodi)
+    def payme_yoqilgan(self):
+        return bool(self.payme_merchant_id and self.payme_kalit)
+
+    @property
+    def karta_yoqilgan(self):
+        return bool(self.karta_raqam and self.karta_egasi)
+
+    @property
+    def birortasi_yoqilgan(self):
+        return self.payme_yoqilgan or self.karta_yoqilgan
 
 
 class KassaOnlaynTolov(models.Model):
-    """Kassadagi QR to'lov: TezCheck hisobi. To'langach sotuv (SavdoChek) shu yozuvga bog'lanadi."""
-    HOLAT = [('kutilmoqda', "To'lov kutilmoqda"), ('tolandi', "To'landi"), ('bekor', 'Bekor')]
-    KANAL_NOMI = {'payme': 'Payme', 'click': 'Click', 'uzum': 'Uzum', 'karta': 'Uzcard/Humo'}
+    """Kassadagi QR to'lov: do'konning Payme kassasiga chek yoki do'kon kartasiga P2P o'tkazma
+    (eski yozuvlarda — TezCheck). To'langach sotuv (SavdoChek) shu yozuvga bog'lanadi.
+
+    Karta (P2P) holatlari: kutilmoqda -> (mijoz «To'ladim» bosdi) tekshirilmoqda -> (egasi SMS'ni ko'rib) tolandi | bekor."""
+    HOLAT = [('kutilmoqda', "To'lov kutilmoqda"), ('tekshirilmoqda', "Mijoz to'ladi — tekshirilmoqda"),
+             ('tolandi', "To'landi"), ('bekor', 'Bekor')]
+    PROVAYDER = [('tezcheck', 'TezCheck'), ('payme', "Payme (to'g'ridan-to'g'ri)"), ('karta', "Karta (P2P)")]
+    KANAL_NOMI = {'payme': 'Payme', 'click': 'Click', 'uzum': 'Uzum', 'karta': 'Karta'}
     dokon = models.ForeignKey(DokonEgasiProfil, on_delete=models.CASCADE, related_name='kassa_onlayn_tolovlar')
     summa = models.DecimalField(max_digits=15, decimal_places=2)
-    holat = models.CharField(max_length=12, choices=HOLAT, default='kutilmoqda')
-    tashqi_id = models.CharField(max_length=64, blank=True, db_index=True, help_text="TezCheck hisob (link_...) id")
+    holat = models.CharField(max_length=16, choices=HOLAT, default='kutilmoqda')
+    provayder = models.CharField(max_length=10, choices=PROVAYDER, default='payme')
+    tashqi_id = models.CharField(max_length=64, blank=True, db_index=True,
+                                 help_text="Payme tranzaksiya id")
     tolov_url = models.CharField(max_length=500, blank=True)
     kanal = models.CharField(max_length=20, blank=True, help_text="Mijoz tanlagan tizim: click/payme/uzum/karta")
     chek = models.OneToOneField(SavdoChek, on_delete=models.SET_NULL, null=True, blank=True, related_name='onlayn_tolov')
     yaratdi = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True)
     yaratilgan = models.DateTimeField(auto_now_add=True)
     tolangan = models.DateTimeField(null=True, blank=True)
+    # Payme Merchant API tranzaksiya holati: 0 — yo'q, 1 — yaratildi, 2 — bajarildi, -1/-2 — bekor
+    payme_holat = models.SmallIntegerField(default=0)
+    payme_yaratildi = models.BigIntegerField(null=True, blank=True)
+    payme_bajarildi = models.BigIntegerField(null=True, blank=True)
+    payme_bekor = models.BigIntegerField(null=True, blank=True)
+    bekor_sabab = models.SmallIntegerField(null=True, blank=True)
+    # ── Karta (P2P) ──
+    # Ochiq to'lov sahifasi kaliti (/checkout/tolov/<token>/) — QR shu sahifaga olib boradi. Payme yozuvlarida bo'sh.
+    token = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    # QR yaratilgan paytdagi karta (egasi keyin kartani almashtirsa ham, mijoz ko'rgan karta saqlanadi)
+    karta_raqam = ShifrlanganMaydon(max_length=19, blank=True)
+    karta_egasi = models.CharField(max_length=100, blank=True)
+    mijoz_toladi = models.DateTimeField(null=True, blank=True, help_text="Mijoz «To'ladim» ni bosgan vaqt")
+    tasdiqladi = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='tasdiqlagan_karta_tolovlar', help_text="«Pul tushdi» ni bosgan")
 
     class Meta:
         verbose_name = "Kassa QR to'lovi"
@@ -340,4 +383,8 @@ class KassaOnlaynTolov(models.Model):
 
     @property
     def usul_nomi(self):
-        return self.KANAL_NOMI.get(self.kanal, self.kanal.capitalize() if self.kanal else 'QR (TezCheck)')
+        return self.KANAL_NOMI.get(self.kanal, self.kanal.capitalize() if self.kanal else 'QR')
+
+    @property
+    def karta_oxiri(self):
+        return (self.karta_raqam or '')[-4:]

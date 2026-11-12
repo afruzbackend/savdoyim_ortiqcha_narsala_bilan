@@ -196,9 +196,22 @@ async function invYubor(action){
     if(!(await svTasdiq("Ombor o'zgarmaydi, kiritilgan sonlar o'chadi.", {sarlavha: 'Sanoqni bekor qilasizmi?', ha: 'Ha, bekor qilish', yoq: "Yo'q", xavfli: true}))) return;
   }
   document.getElementById('invAction').value = action;
+  invBoshlarniOchir();
   document.getElementById('invForm').submit();
 }
-// Sahifa ochilganda mavjud qiymatlar bo'yicha farq va hisobни chizamiz
+// Bo'sh maydonlar yuborilmaydi (server ularni baribir "bo'sh" deb o'qiydi) — minglab mahsulotli
+// do'konda POST maydonlari soni cheklovdan oshib ketmasligi uchun.
+function invBoshlarniOchir(){
+  document.querySelectorAll('#invForm input.inv-real, #invForm input.inv-izoh').forEach(inp => {
+    if(inp.value.trim() === '') inp.disabled = true;
+  });
+}
+document.getElementById('invForm').addEventListener('submit', invBoshlarniOchir);
+// "Orqaga" bilan qaytilganda maydonlar yana yoziladigan bo'lsin
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('#invForm input:disabled').forEach(inp => { inp.disabled = false; });
+});
+// Sahifa ochilganda mavjud qiymatlar bo'yicha farq va hisobni chizamiz
 document.querySelectorAll('#invForm input.inv-real').forEach(invFarq);
 </script>
 {% endif %}

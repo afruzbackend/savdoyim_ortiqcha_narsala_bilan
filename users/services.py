@@ -261,3 +261,15 @@ def ip_cheklov(request, nom, limit, soniya):
         return True
     _oshir(kalit, soniya)
     return False
+
+
+def telegram_bogla(user, chat_id, tg_username=''):
+    """Telegram chatini foydalanuvchiga bog'laydi. Shu chat oldin boshqa hisobga bog'langan bo'lsa —
+    o'sha bog'lanish olib tashlanadi (chat_id unique: aks holda IntegrityError va bot javobsiz qolardi)."""
+    from django.db import transaction
+    from .models import TelegramLink
+    with transaction.atomic():
+        TelegramLink.objects.filter(chat_id=chat_id).exclude(foydalanuvchi=user).delete()
+        link, _ = TelegramLink.objects.update_or_create(
+            foydalanuvchi=user, defaults={'chat_id': chat_id, 'telegram_username': (tg_username or '')[:150]})
+    return link

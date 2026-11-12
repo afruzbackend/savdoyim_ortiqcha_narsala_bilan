@@ -8,6 +8,9 @@ Endpointlar:
   GET   /api/qarzlar/       -> qarzlar (?hammasi=1)
   GET   /api/cheklar/       -> savdo cheklari
   GET   /api/kassa/         -> kassa balansi
+
+Ro'yxatlar (mahsulotlar/qarzlar/cheklar) sahifalanadi: `?limit=100&offset=0` (ko'pi bilan 500).
+Javob oddiy ro'yxat; jami soni `X-Total-Count`, keyingi sahifa `Link` sarlavhasida.
 """
 from django.urls import path
 from rest_framework.routers import DefaultRouter

@@ -41,7 +41,7 @@ sudo -u $FOYD $VENV/bin/pip install -q -r requirements.txt
 
 echo "━━━ 4/6 Tekshiruv + migratsiya ━━━"
 sudo -u $FOYD $VENV/bin/python manage.py check --deploy --fail-level ERROR
-sudo -u $FOYD $VENV/bin/python manage.py migrate --noinput
+sudo -u $FOYD env DB_STATEMENT_TIMEOUT=0 $VENV/bin/python manage.py migrate --noinput
 # Barkod bazasi fayli (barkodlar/barkodlar.csv) — yangi barkodlar bazaga qo'shiladi
 sudo -u $FOYD $VENV/bin/python manage.py barkodlar --tozala || true
 sudo -u $FOYD $VENV/bin/python manage.py barkodlar --yukla || true
@@ -52,11 +52,14 @@ sudo -u $FOYD $VENV/bin/python manage.py collectstatic --noinput -v 0
 echo "━━━ 6/6 Qayta ishga tushirish ━━━"
 cp $APP/deploy/systemd/*.service $APP/deploy/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
+# Yangi qo'shilgan taymerlar (eski serverda ham yoqilsin)
+systemctl enable --now savdoyim-obuna.timer || true
 # restart (reload emas): unit fayldagi o'zgarishlar ham qo'llansin; ~2-3 soniya uzilish
 systemctl restart savdoyim
 systemctl is-enabled --quiet savdoyim-bot 2>/dev/null && systemctl restart savdoyim-bot || true
 cp $APP/deploy/nginx/proxy_params.conf /etc/nginx/snippets/savdoyim_proxy.conf
 install -m 644 $APP/deploy/logrotate-savdoyim /etc/logrotate.d/savdoyim
+install -d -m 700 -o www-data -g www-data /var/cache/nginx/savdoyim_media   # rasm keshi
 cp $APP/deploy/nginx/savdoyim.conf /etc/nginx/sites-available/savdoyim && nginx -t && systemctl reload nginx
 
 sleep 2

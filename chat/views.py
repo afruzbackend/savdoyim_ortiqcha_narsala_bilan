@@ -3,6 +3,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+from django.utils import timezone
 from .models import ChatXona, ChatXabar
 from users.models import CustomUser
 
@@ -77,6 +78,8 @@ def xabar_yuborish(request, xona_id):
         data = json.loads(request.body)
     except Exception:
         return JsonResponse({'error': 'JSON xato'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'error': 'JSON obyekt kerak'}, status=400)
     matn = str(data.get('matn', '') or '').strip()
     if not matn:
         return JsonResponse({'error': "Bo'sh xabar"}, status=400)
@@ -89,27 +92,29 @@ def xabar_yuborish(request, xona_id):
         'id': x.id,
         'matn': x.matn,
         'yuboruvchi': request.user.first_name or request.user.username,
-        'vaqt': x.yaratilgan.strftime('%H:%M'),
+        'vaqt': timezone.localtime(x.yaratilgan).strftime('%H:%M'),
     })
 
 
 @login_required
 def xabarlar_olish(request, xona_id):
+    # Har necha soniyada chaqiriladi — iloji boricha yengil (xabar egasi bitta JOIN bilan)
     xona = get_object_or_404(ChatXona, id=xona_id)
-    if request.user not in xona.ishtirokchilar.all():
+    if not xona.ishtirokchilar.filter(id=request.user.id).exists():
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
     try:
         oxirgi_id = int(request.GET.get('oxirgi_id', 0))
     except (TypeError, ValueError):
         oxirgi_id = 0
-    xabarlar = xona.xabarlar.filter(id__gt=oxirgi_id)
+    xabarlar = (xona.xabarlar.filter(id__gt=oxirgi_id).select_related('yuboruvchi')
+                .order_by('id')[:100])
     return JsonResponse({
         'xabarlar': [{
             'id': x.id,
             'matn': x.matn,
             'yuboruvchi': x.yuboruvchi.first_name or x.yuboruvchi.username,
-            'men': x.yuboruvchi == request.user,
-            'vaqt': x.yaratilgan.strftime('%H:%M'),
+            'men': x.yuboruvchi_id == request.user.id,
+            'vaqt': timezone.localtime(x.yaratilgan).strftime('%H:%M'),
         } for x in xabarlar]
     })
 
@@ -137,6 +142,8 @@ def yangi_chat(request):
         data = json.loads(request.body)
     except Exception:
         return JsonResponse({'error': 'JSON xato'}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'error': 'JSON obyekt kerak'}, status=400)
     foydalanuvchi_id = data.get('foydalanuvchi_id')
     boshqa = (CustomUser.objects.filter(id=foydalanuvchi_id, is_active=True, is_staff=False,
                                         is_superuser=False).first()

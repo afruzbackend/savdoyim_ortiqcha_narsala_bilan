@@ -1,0 +1,12 @@
+[Unit]
+Description=Savdoyim — soatlik: buyurtma rezervi, obuna to'lovlari va kartadan avto-uzaytirish
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+User=savdoyim
+Group=savdoyim
+WorkingDirectory=/srv/savdoyim/app
+EnvironmentFile=-/srv/savdoyim/app/.env
+ExecStart=-/srv/savdoyim/venv/bin/python manage.py rezerv_tozala
+ExecStart=/srv/savdoyim/venv/bin/python manage.py obuna_avto_yechish

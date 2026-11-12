@@ -1,5 +1,6 @@
-"""Do'konning distribyutorga onlayn to'lovi: Payme (Merchant API, JSON-RPC), Click (Shop API, Prepare/Complete)
-va TezCheck (bitta ulanish: Click, Payme, Uzum, Uzcard/Humo — mijoz to'lov sahifasida tanlaydi).
+"""Do'konning distribyutorga onlayn to'lovi: Payme (Merchant API, JSON-RPC), Click (Shop API, Prepare/Complete).
+Pul to'g'ridan-to'g'ri distribyutorning o'z hisobiga tushadi. TezCheck bu yerda yo'q — u faqat platforma
+obunasi uchun (obuna/tezcheck.py).
 
 Oqim: do'kon "Onlayn to'lash" bosadi -> OnlaynTolov yaratiladi -> Payme/Click to'lov sahifasiga o'tadi ->
 provayder bizning endpointimizni chaqiradi -> to'lov tasdiqlansa DistribyutorTolov yoziladi (qarz kamayadi).
@@ -8,12 +9,10 @@ Har distribyutorning o'z kassasi (OnlaynTolovSozlama): pul distribyutor hisobiga
 Endpointlar (distribyutor kabinetida ko'rsatiladi):
     Payme:  POST /distribyutor/onlayn/payme/<distribyutor_id>/            (hisob maydoni: tolov_id)
     Click:  POST /distribyutor/onlayn/click/<distribyutor_id>/prepare/  va  .../complete/
-    TezCheck webhook: POST /distribyutor/onlayn/tezcheck/<distribyutor_id>/   (kabinetda endpoint sifatida qo'shiladi)
 """
 import base64
 import hashlib
 import hmac
-import json
 import logging
 import time
 from decimal import Decimal, InvalidOperation
@@ -59,7 +58,7 @@ def dokon_tolay_oladi(distribyutor_idlar):
 
 def tolov_yarat(dokon, distribyutor, summa, provayder, user=None):
     s = sozlama(distribyutor)
-    if provayder not in ('payme', 'click', 'tezcheck'):
+    if provayder not in ('payme', 'click'):            # TezCheck — faqat platforma obunasi uchun
         raise ServiceError("To'lov usuli noto'g'ri")
     if not (s and getattr(s, f'{provayder}_yoqilgan')):
         raise ServiceError("Bu distribyutor onlayn to'lovni hali ulamagan")
@@ -76,11 +75,8 @@ def tolov_yarat(dokon, distribyutor, summa, provayder, user=None):
 
 
 def tolov_havolasi(ot, qaytish_url='', kanal=''):
-    """Provayderning to'lov sahifasi manzili (TezCheck uchun — API orqali hisob yaratiladi;
-    `kanal` — do'kon bosgan tizim plitkasi: click/payme bo'lsa to'lov sahifasi shu tizim bilan ochiladi)."""
+    """Provayderning (Payme yoki Click) to'lov sahifasi manzili — distribyutorning o'z kassasi."""
     s = sozlama(ot.distribyutor)
-    if ot.provayder == 'tezcheck':
-        return tezcheck_hisob_yarat(ot, qaytish_url, kanal)
     if ot.provayder == 'payme':
         params = f"m={s.payme_merchant_id};ac.{PAYME_HISOB_MAYDONI}={ot.id};a={int(ot.summa * 100)}"
         if qaytish_url:
@@ -369,264 +365,3 @@ def click_complete(distribyutor, p):
             return _click_javob(p, -7, 'Failed to update user')
         ot.save()
     return _click_javob(p, 0, 'Success', merchant_confirm_id=ot.tolov_id)
-
-
-# ─── TezCheck (tezcheck.uz): bitta ulanish — Click, Payme, Uzum, Uzcard/Humo ──────────────────
-# Hujjat: https://tezcheck.uz/api-docs. Oqim: server POST /bills (summa tiyinda) -> payment_url (FAQAT bir marta
-# beriladi, saqlanadi) -> mijoz to'lov sahifasida tizimni tanlab to'laydi -> TezCheck imzolangan webhook yuboradi
-# (payment.succeeded ...) -> qarz kamayadi. Webhook endpointi va uning siri TezCheck kabinetida qo'shiladi.
-
-TEZCHECK_URL = getattr(settings, 'TEZCHECK_API_URL', 'https://api.tezcheck.uz/api/merchant/v1').rstrip('/')
-TEZCHECK_IMZO_MUDDATI = 300          # soniya: eski (qayta yuborilgan/o'g'irlangan) webhook qabul qilinmaydi
-
-
-_sessiya_kesh = {}
-
-
-def _sessiya():
-    """Jarayon bo'yicha bitta HTTP sessiya: TezCheck bilan ulanish (TLS) qayta ishlatiladi —
-    har so'rov ~330 ms o'rniga ~30 ms. Ulanish uzilsa requests o'zi yangisini ochadi."""
-    import os
-    import requests
-    pid = os.getpid()                       # gunicorn fork'dan keyin har worker o'z sessiyasini oladi
-    if pid not in _sessiya_kesh:
-        _sessiya_kesh.clear()
-        ses = requests.Session()
-        ses.mount('https://', requests.adapters.HTTPAdapter(pool_connections=2, pool_maxsize=4, max_retries=0))
-        _sessiya_kesh[pid] = ses
-    return _sessiya_kesh[pid]
-
-
-def tezcheck_isit():
-    """Ulanishni oldindan ochib qo'yadi (kassir tizim tanlaguncha) — birinchi to'lov tezroq. Xato bo'lsa jim."""
-    import requests
-    try:
-        _sessiya().get(f'{TEZCHECK_URL}/health', timeout=4)
-    except requests.RequestException:
-        pass
-
-
-def _tezcheck(s, metod, yol, body=None, idempotency=None, timeout=15):
-    """TezCheck API so'rovi -> javobdagi `data`. Xato bo'lsa ServiceError (foydalanuvchiga tushunarli matn)."""
-    import requests
-    sarlavha = {'Authorization': f'Bearer {s.tezcheck_api_kalit}', 'X-Cash-Desk-Code': s.tezcheck_kassa_kodi,
-                'Accept': 'application/json', 'User-Agent': 'Savdoyim/1.0'}
-    if idempotency:
-        sarlavha['Idempotency-Key'] = idempotency
-    try:
-        r = _sessiya().request(metod, f'{TEZCHECK_URL}{yol}', json=body, headers=sarlavha, timeout=timeout)
-    except requests.RequestException:
-        logger.warning("TezCheck: so'rov yuborilmadi (%s %s)", metod, yol, exc_info=True)
-        raise ServiceError("To'lov tizimi bilan aloqa yo'q. Birozdan so'ng qayta urining.", code=502)
-    try:
-        javob = r.json()
-    except ValueError:
-        javob = {}
-    if r.status_code >= 400 or 'error' in javob:
-        xato = javob.get('error') or {}
-        logger.warning("TezCheck xato %s: %s %s (request_id=%s)", r.status_code, xato.get('code'),
-                       xato.get('message'), xato.get('request_id'))
-        if r.status_code == 401:
-            raise ServiceError("TezCheck kaliti yoki kassa kodi noto'g'ri.", code=502)
-        raise ServiceError(f"To'lov tizimi xatosi: {xato.get('message') or r.status_code}", code=502)
-    return javob.get('data') or {}
-
-
-# Do'kon sahifasidagi plitkalar (kanal) va TezCheck provider_code'lari. Kodlar kassaning /payment-methods
-# javobidan olingan: Uzcard/Humo kartalari — "plum", Uzum — "wlcm" (kanal wlcm_uzum).
-TEZCHECK_KANALLAR = ('click', 'payme', 'karta', 'uzum')
-_PROVAYDER_KANAL = {'click': 'click', 'payme': 'payme', 'plum': 'karta', 'uzcard': 'karta', 'humo': 'karta',
-                    'wlcm': 'uzum', 'uzum': 'uzum'}
-
-
-def tezcheck_kanal(usul):
-    """TezCheck usuli ({'code'/'provider_code', 'channel_code', 'name'}) -> plitka kanali yoki ''."""
-    kod = str(usul.get('code') or usul.get('provider_code') or '').lower()
-    if kod in _PROVAYDER_KANAL:
-        return _PROVAYDER_KANAL[kod]
-    matn = f"{usul.get('channel_code') or ''} {usul.get('name') or ''}".lower()
-    if 'uzum' in matn:
-        return 'uzum'
-    if 'uzcard' in matn or 'humo' in matn:
-        return 'karta'
-    return ''
-
-
-def tezcheck_plitkalar(s):
-    """Do'konga ko'rsatiladigan tizimlar. Kassa usullari ma'lum bo'lsa — faqat ular (tartib: Click, Payme, karta,
-    Uzum); hali tekshirilmagan bo'lsa — Click va Payme (TezCheck hujjatida kafolatlangan)."""
-    if not s.tezcheck_usullar:
-        return ['click', 'payme']
-    bor = {tezcheck_kanal(u) for u in s.tezcheck_usullar}
-    return [k for k in TEZCHECK_KANALLAR if k in bor]
-
-
-def _ruxsat_kodlari(s, kanal):
-    """Tanlangan plitka -> allowed_provider_codes (to'lov sahifasi shu tizim bilan ochiladi)."""
-    kodlar = [str(u.get('code')) for u in (s.tezcheck_usullar or []) if u.get('code') and tezcheck_kanal(u) == kanal]
-    if not kodlar and kanal in ('click', 'payme'):
-        kodlar = [kanal]
-    return kodlar
-
-
-def tezcheck_hisob_yarat(ot, qaytish_url='', kanal=''):
-    """TezCheck'da hisob (bill) ochadi va to'lov sahifasi manzilini qaytaradi.
-    Idempotency-Key — tarmoq uzilib qayta yuborilsa ikkinchi hisob ochilmaydi."""
-    s = sozlama(ot.distribyutor)
-    body = {
-        'amount_minor': int((ot.summa * 100).to_integral_value()),       # tiyin: 1 so'm = 100
-        'title': f"{ot.distribyutor.kompaniya_nomi}: qarz to'lovi"[:191],
-        'description': f"{ot.dokon.dokon_nomi} — Savdoyim onlayn to'lov #{ot.id}"[:2000],
-        'external_reference': f'OT-{ot.id}',
-    }
-    if qaytish_url:
-        body['return_url'] = qaytish_url[:255]
-    kodlar = _ruxsat_kodlari(s, kanal) if kanal in TEZCHECK_KANALLAR else []
-    if kodlar:
-        body['allowed_provider_codes'] = kodlar
-    data = _tezcheck(s, 'POST', '/bills', body, idempotency=f'savdoyim-ot-{ot.id}')
-    hisob_ = data.get('bill') or {}
-    url = data.get('payment_url') or ''
-    if not url or not str(url).startswith('https://'):
-        logger.error("TezCheck: payment_url kelmadi yoki https emas (bill=%s)", hisob_.get('id'))
-        raise ServiceError("To'lov sahifasini ochib bo'lmadi. Birozdan so'ng qayta urining.", code=502)
-    ot.tashqi_id, ot.tolov_url, ot.holat = str(hisob_.get('id') or '')[:64], url[:500], 'kutilmoqda'
-    ot.save(update_fields=['tashqi_id', 'tolov_url', 'holat'])
-    return url
-
-
-def tezcheck_usullar(s):
-    """Ulanishni tekshirish: kassada yoqilgan to'lov usullari [{'provider_code', 'name', ...}]."""
-    data = _tezcheck(s, 'POST', '/payment-methods', {}, timeout=10)
-    return data if isinstance(data, list) else data.get('methods') or data.get('items') or []
-
-
-def tezcheck_usullar_yangila(s):
-    """Kassadagi usullarni oladi va saqlaydi (do'kon sahifasidagi logolar shundan). Xato bo'lsa — ServiceError."""
-    usullar = []
-    for u in tezcheck_usullar(s):
-        if not isinstance(u, dict):
-            continue
-        usul = {'code': str(u.get('provider_code') or '')[:30], 'channel_code': str(u.get('channel_code') or '')[:40],
-                'name': str(u.get('name') or u.get('provider_code') or '')[:60]}
-        if tezcheck_kanal(usul) == 'uzum' and 'uzum' not in usul['name'].lower():
-            usul['name'] = f"Uzum ({usul['name']})"                  # "WLCM" — Uzum to'lov kanali
-        usullar.append(usul)
-    s.tezcheck_usullar = usullar
-    s.save(update_fields=['tezcheck_usullar', 'yangilangan'])
-    return usullar
-
-
-def tezcheck_imzo_togri(sir, sarlavhalar, xom_body, hozir=None):
-    """X-Checkout-Signature: 'v1=<hex>[,v1=<hex>]' = HMAC-SHA256(sir, f'{timestamp}.{delivery_id}.{raw_body}').
-    Sir almashtirilayotganda ikki qiymat keladi — bittasi mos kelsa yetadi. Eski timestamp (>300 s) — rad."""
-    ts = str(sarlavhalar.get('X-Checkout-Timestamp') or '')
-    yetkazish = str(sarlavhalar.get('X-Checkout-Delivery') or '')
-    imzolar = [q.strip()[3:] for q in str(sarlavhalar.get('X-Checkout-Signature') or '').split(',')
-               if q.strip().startswith('v1=')]
-    if not (sir and ts.isdigit() and yetkazish and imzolar):
-        return False
-    if abs((hozir or time.time()) - int(ts)) > TEZCHECK_IMZO_MUDDATI:
-        return False
-    kutilgan = hmac.new(sir.encode(), f'{ts}.{yetkazish}.'.encode() + xom_body, hashlib.sha256).hexdigest()
-    return any(hmac.compare_digest(kutilgan, i) for i in imzolar)
-
-
-def tezcheck_webhook(distribyutor, sarlavhalar, xom_body):
-    """TezCheck hodisasini qayta ishlaydi -> (http_status, javob_dict).
-    2xx — qabul qilindi (TezCheck qayta yubormaydi); imzo xato — 401 (qayta yuboradi, lekin o'tmaydi)."""
-    s = sozlama(distribyutor)
-    if not (s and s.tezcheck_yoqilgan) or not tezcheck_imzo_togri(s.tezcheck_webhook_sir, sarlavhalar, xom_body):
-        logger.warning("TezCheck webhook: imzo xato yoki ulanmagan (distribyutor=%s)", distribyutor.id)
-        return 401, {'ok': False}
-    try:
-        hodisa = json.loads(xom_body.decode('utf-8'))
-        data = hodisa['data']
-    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
-        return 400, {'ok': False}
-    turi, data = str(hodisa.get('type') or ''), data if isinstance(data, dict) else {}
-    ref = str(data.get('external_reference') or '')
-    if not ref.startswith('OT-') or not ref[3:].isdigit():
-        return 200, {'ok': True, 'izoh': "boshqa hisob — e'tiborsiz"}
-    if data.get('environment') != 'live' and not s.tezcheck_sinov:
-        logger.info("TezCheck: sinov to'lovi e'tiborsiz (%s)", ref)
-        return 200, {'ok': True, 'izoh': "sinov to'lovi"}
-    if (data.get('problem') or {}).get('unknown_reason'):
-        logger.warning("TezCheck: natija noma'lum (%s) — kutiladi", ref)          # hujjat: kutish, bekor qilmaslik
-        return 200, {'ok': True}
-    with transaction.atomic():
-        ot = (OnlaynTolov.objects.select_for_update()
-              .filter(id=int(ref[3:]), distribyutor=distribyutor, provayder='tezcheck').first())
-        if not ot or (ot.tashqi_id and data.get('bill_id') and data['bill_id'] != ot.tashqi_id):
-            logger.warning("TezCheck: %s topilmadi yoki hisob mos emas", ref)
-            return 200, {'ok': True}
-        if data.get('provider_code'):
-            ot.kanal = (tezcheck_kanal({'code': data['provider_code'], 'channel_code': data.get('channel_code')})
-                        or str(data['provider_code']))[:20]
-        if turi == 'payment.succeeded':
-            if ot.holat == 'tolandi':
-                return 200, {'ok': True, 'izoh': 'allaqachon'}               # takroriy hodisa
-            if data.get('amount_minor') != int((ot.summa * 100).to_integral_value()):
-                logger.error("TezCheck: summa mos emas %s: %s != %s", ref, data.get('amount_minor'), ot.summa)
-                return 200, {'ok': True, 'izoh': 'summa mos emas'}
-            try:
-                _tolandi(ot)
-            except ServiceError as e:
-                logger.error("TezCheck: to'lovni yozib bo'lmadi %s: %s", ref, e)
-                return 500, {'ok': False}                                  # TezCheck qayta yuboradi
-            ot.save()
-        elif turi in ('payment.refunded', 'payment.charged_back') and ot.holat == 'tolandi':
-            _qaytarildi(ot)
-            ot.save()
-        elif turi in ('payment.failed', 'payment.canceled', 'payment.expired') and ot.holat != 'tolandi':
-            ot.holat = 'bekor'
-            ot.save(update_fields=['holat', 'kanal'])
-        elif turi == 'payment.partially_refunded':
-            hisob._xabar(distribyutor.foydalanuvchi, f"{ot.dokon.dokon_nomi}: onlayn to'lov #{ot.id} qisman qaytarildi — "
-                         "akt-sverkada to'lov summasini tekshiring", havola=f'/distribyutor/hisob/{ot.dokon_id}/')
-        else:
-            ot.save(update_fields=['kanal'])
-    return 200, {'ok': True}
-
-
-def tezcheck_holat_yangila(ot):
-    """Webhook kelmagan bo'lsa ham (HTTPS yo'q, yetkazilmadi): hisob holatini TezCheck'dan so'raydi.
-    Do'kon to'lov sahifasidan qaytganda chaqiriladi. Takroriy chaqiruv xavfsiz (to'langan bo'lsa — tegilmaydi)."""
-    from django.core.cache import cache
-    if ot.provayder != 'tezcheck' or ot.holat != 'kutilmoqda' or not ot.tashqi_id:
-        return ot
-    if not cache.add(f'ot-tc-savol:{ot.id}', 1, 5):
-        return ot
-    s = sozlama(ot.distribyutor)
-    if not (s and s.tezcheck_yoqilgan):
-        return ot
-    try:
-        data = _tezcheck(s, 'POST', f'/bills/{ot.tashqi_id}', {}, timeout=6)
-    except ServiceError:
-        return ot
-    hisob_, tolov = data.get('bill') or {}, data.get('payment') or {}
-    if not hisob_.get('paid'):
-        if hisob_.get('state') in ('expired', 'revoked', 'exhausted'):
-            OnlaynTolov.objects.filter(id=ot.id, holat='kutilmoqda').update(holat='bekor')
-            ot.refresh_from_db()
-        return ot
-    muhit = tolov.get('environment') or hisob_.get('environment')
-    if muhit and muhit != 'live' and not s.tezcheck_sinov:
-        return ot
-    summa_tiyin = tolov.get('amount_minor', hisob_.get('amount_minor'))
-    with transaction.atomic():
-        ot = OnlaynTolov.objects.select_for_update().get(id=ot.id)
-        if ot.holat != 'kutilmoqda':
-            return ot
-        if summa_tiyin is not None and int(summa_tiyin) != int((ot.summa * 100).to_integral_value()):
-            logger.error("TezCheck: summa mos emas OT-%s: %s != %s", ot.id, summa_tiyin, ot.summa)
-            return ot
-        if tolov.get('provider_code'):
-            ot.kanal = (tezcheck_kanal({'code': tolov['provider_code']}) or str(tolov['provider_code']))[:20]
-        try:
-            _tolandi(ot)
-        except ServiceError as e:
-            logger.error("TezCheck: to'lovni yozib bo'lmadi OT-%s: %s", ot.id, e)
-            return ot
-        ot.save()
-    return ot

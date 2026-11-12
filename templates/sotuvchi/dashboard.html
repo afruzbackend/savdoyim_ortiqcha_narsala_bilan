@@ -25,11 +25,11 @@
   <div class="card">
     <div class="card-title"><i class="fas fa-bolt"></i> Tezkor Harakatlar</div>
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <a href="/checkout/kassa/" class="btn btn-primary" style="justify-content:flex-start;"><i class="fas fa-cash-register"></i> Kassani Ochish</a>
-      <a href="/product/mahsulot/" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-boxes"></i> Mahsulotlar</a>
-      <a href="/checkout/kassa/qarzlar/" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-file-invoice-dollar"></i> Qarz Daftar</a>
-      <a href="/product/mahsulot/skanner/" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-barcode"></i> Barkod Skaneri</a>
-      <a href=" /chat/chat/" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-comments"></i> Chat</a>
+      <a href="{% url 'kassa' %}" class="btn btn-primary" style="justify-content:flex-start;"><i class="fas fa-cash-register"></i> Kassani Ochish</a>
+      <a href="{% url 'mahsulot_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-boxes"></i> Mahsulotlar</a>
+      <a href="{% url 'qarz_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-file-invoice-dollar"></i> Qarz Daftar</a>
+      <a href="{% url 'skanner' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-barcode"></i> Barkod Skaneri</a>
+      <a href="{% url 'chat_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-comments"></i> Chat</a>
     </div>
   </div>
   <div class="card">

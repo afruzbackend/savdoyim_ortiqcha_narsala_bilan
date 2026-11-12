@@ -19,6 +19,7 @@ from .models import (Kassa, SavdoChek, SavdoChekMahsulot, QarzDaftar,
                      AvtoHisobotSozlama, Smena, Qaytarish)
 from mahsulot.models import Mahsulot
 from users.models import TelegramLink
+from users.sana import kun_boshi, kun_oxiri
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,16 @@ KUN_NOMLARI = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya']
 
 def _is_json_request(request):
     return request.content_type == 'application/json'
+
+
+def _json_lugat(request):
+    """So'rov tanasidagi JSON obyekt (dict). Buzuq JSON yoki obyekt bo'lmasa (ro'yxat, son, null) — None:
+    view 500 emas, 400 qaytaradi."""
+    try:
+        data = json.loads(request.body or b'{}')
+    except (ValueError, TypeError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _error_response(request, message, status=400):
@@ -83,6 +94,28 @@ def _get_dokon(user):
     """Do'kon egasi yoki TASDIQLANGAN sotuvchining do'koni (yagona manba)."""
     from users.services import foydalanuvchi_dokoni
     return foydalanuvchi_dokoni(user)
+
+
+def _ai_obuna_tekshir(dokon):
+    """AI: obuna tugagan bo'lsa yoki tarifda AI bo'lmasa — JSON javob, aks holda None."""
+    from obuna.services import faolmi, ai_mumkin
+    if not faolmi(dokon):
+        from obuna.cheklov import cheklov_json
+        return cheklov_json()
+    if not ai_mumkin(dokon):
+        return JsonResponse({'ok': False, 'xato': "AI hisobot yordamchisi Pro tarifida mavjud (Obuna bo'limi)."},
+                            status=403)
+    return None
+
+
+def _imk(dokon, nom):
+    from obuna.services import imkoniyat
+    return imkoniyat(dokon, nom)
+
+
+def _imk_tarif(nom):
+    from obuna.services import imkoniyat_tarifi
+    return imkoniyat_tarifi(nom)
 
 
 def _egasi_dokoni(user):
@@ -186,7 +219,7 @@ def _hisobot_grafik(dokon, davr, bugun):
         # Bugungi savdo — soatlar bo'yicha bitta so'rovda guruhlab olamiz.
         xom = (
             SavdoChek.objects
-            .filter(dokon=dokon, yaratilgan__date=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(bugun), yaratilgan__lt=kun_oxiri(bugun))
             .annotate(soat=ExtractHour('yaratilgan'))
             .values('soat')
             .annotate(s=Sum('jami'))
@@ -194,7 +227,7 @@ def _hisobot_grafik(dokon, davr, bugun):
         summa_by_soat = {r['soat']: float(r['s'] or 0) for r in xom}
         q_xom = (
             Qaytarish.objects
-            .filter(dokon=dokon, yaratilgan__date=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(bugun), yaratilgan__lt=kun_oxiri(bugun))
             .annotate(soat=ExtractHour('yaratilgan'))
             .values('soat').annotate(s=Sum('summa'))
         )
@@ -207,8 +240,8 @@ def _hisobot_grafik(dokon, davr, bugun):
         boshi = bugun - timedelta(days=6)
         xom = (
             SavdoChek.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=boshi,
-                    yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(boshi),
+                    yaratilgan__lt=kun_oxiri(bugun))
             .annotate(kun=TruncDate('yaratilgan'))
             .values('kun')
             .annotate(s=Sum('jami'))
@@ -216,7 +249,7 @@ def _hisobot_grafik(dokon, davr, bugun):
         summa_by_kun = {r['kun']: float(r['s'] or 0) for r in xom}
         q_xom = (
             Qaytarish.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=boshi, yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(boshi), yaratilgan__lt=kun_oxiri(bugun))
             .annotate(kun=TruncDate('yaratilgan'))
             .values('kun').annotate(s=Sum('summa'))
         )
@@ -234,8 +267,8 @@ def _hisobot_grafik(dokon, davr, bugun):
         oy_boshi = date(bugun.year, bugun.month, 1)
         xom = (
             SavdoChek.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=oy_boshi,
-                    yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(oy_boshi),
+                    yaratilgan__lt=kun_oxiri(bugun))
             .annotate(kun=TruncDate('yaratilgan'))
             .values('kun')
             .annotate(s=Sum('jami'))
@@ -243,7 +276,7 @@ def _hisobot_grafik(dokon, davr, bugun):
         summa_by_kun = {r['kun']: float(r['s'] or 0) for r in xom}
         q_xom = (
             Qaytarish.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=oy_boshi, yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(oy_boshi), yaratilgan__lt=kun_oxiri(bugun))
             .annotate(kun=TruncDate('yaratilgan'))
             .values('kun').annotate(s=Sum('summa'))
         )
@@ -261,8 +294,8 @@ def _hisobot_grafik(dokon, davr, bugun):
         yil_boshi = date(bugun.year, 1, 1)
         xom = (
             SavdoChek.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=yil_boshi,
-                    yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(yil_boshi),
+                    yaratilgan__lt=kun_oxiri(bugun))
             .annotate(oy=ExtractMonth('yaratilgan'))
             .values('oy')
             .annotate(s=Sum('jami'))
@@ -270,7 +303,7 @@ def _hisobot_grafik(dokon, davr, bugun):
         summa_by_oy = {r['oy']: float(r['s'] or 0) for r in xom}
         q_xom = (
             Qaytarish.objects
-            .filter(dokon=dokon, yaratilgan__date__gte=yil_boshi, yaratilgan__date__lte=bugun)
+            .filter(dokon=dokon, yaratilgan__gte=kun_boshi(yil_boshi), yaratilgan__lt=kun_oxiri(bugun))
             .annotate(oy=ExtractMonth('yaratilgan'))
             .values('oy').annotate(s=Sum('summa'))
         )
@@ -339,6 +372,7 @@ def kassa_view(request):
         'cart_total': cart_total,
         'smena': _ochiq_smena(dokon),
         'qr_plitkalar': _qr_plitkalar(dokon),
+        'terminal': _terminal_sozlama(dokon),
     })
 
 
@@ -440,6 +474,8 @@ def smena_yopish(request):
         f"🧾 Cheklar: <b>{data['chek_soni']} ta</b>",
         f"💵 Naqd: {pul(data['naqd'])} · 💳 Karta: {pul(data['karta'])} · 📋 Qarz: {pul(data['qarz'])}",
     ]
+    if data.get('karta_telefon'):
+        matn.append(f"📱 Shundan telefon terminal (NFC): {pul(data['karta_telefon'])}")
     if data.get('qaytarilgan'):
         matn.append(f"↩️ Qaytarilgan: <b>{pul(data['qaytarilgan'])}</b>")
 
@@ -613,15 +649,14 @@ def kassa_skan(request):
     dokon = _get_dokon(request.user)
     if not dokon:
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
-    try:
-        data = json.loads(request.body)
-    except (ValueError, TypeError):
+    data = _json_lugat(request)
+    if data is None:
         return JsonResponse({'error': 'JSON xato'}, status=400)
 
     if not _ochiq_smena(dokon):
         return JsonResponse({'error': "Smena yopiq. Avval smenani oching.", 'smena_yopiq': True}, status=400)
 
-    barkod = (data.get('barkod') or '').strip()
+    barkod = str(data.get('barkod') or '').strip()[:50] if isinstance(data.get('barkod'), (str, int)) else ''
     if not barkod:
         return JsonResponse({'error': "Barkod bo'sh"}, status=400)
 
@@ -682,6 +717,44 @@ def kassa_skan(request):
     })
 
 
+def _terminal_sozlama(dokon):
+    """Kassa uchun karta qabul qilish sozlamasi (POS / telefon-NFC). Yozuv yo'q bo'lsa — standart (POS)."""
+    from dokon.models import DokonSozlama
+    return DokonSozlama.objects.filter(dokon=dokon).first() or DokonSozlama(dokon=dokon)
+
+
+def terminal_saqla(request, soz):
+    """Karta qabul qilish usuli (POS / telefon-NFC / ikkalasi) va SoftPOS ilova sozlamasini formadan saqlaydi.
+    Onboarding faqat usulni yuboradi — ilova maydonlari formada bo'lmasa o'zgarmaydi. -> True | False."""
+    tur = request.POST.get('karta_qabul')
+    soz.karta_qabul = tur if tur in dict(soz.KARTA_QABUL) else 'pos'
+    if 'softpos_ilova' in request.POST or 'softpos_havola' in request.POST:
+        havola = (request.POST.get('softpos_havola') or '').strip()[:300]
+        xato = soz.havola_xatosi(havola)
+        if xato:
+            messages.error(request, xato)
+            return False
+        soz.softpos_ilova = ' '.join((request.POST.get('softpos_ilova') or '').split())[:60]
+        soz.softpos_havola = havola
+    soz.save()
+    return True
+
+
+@login_required
+def terminal_sozlama(request):
+    """Kartadan to'lov qabul qilish: oddiy POS terminal yoki telefonning o'zi (bank SoftPOS ilovasi, NFC).
+    Pul har doim bank orqali to'g'ridan-to'g'ri do'kon hisobiga — Savdoyim faqat sotuvni yozadi."""
+    dokon = _egasi_dokoni(request.user)
+    if not dokon:
+        return redirect('home')
+    soz = _terminal_sozlama(dokon)
+    if request.method == 'POST':
+        if terminal_saqla(request, soz):
+            messages.success(request, "✅ Karta qabul qilish sozlamasi saqlandi.")
+        return redirect('kassa_terminal')
+    return render(request, 'kassa/terminal.html', {'soz': soz})
+
+
 @login_required
 @require_POST
 def savdo_qilish(request):
@@ -693,9 +766,8 @@ def savdo_qilish(request):
         return _error_response(request, "Smena yopiq. Sotishni yakunlash uchun smena ochiq bo'lishi kerak.", 400)
 
     if _is_json_request(request):
-        try:
-            data = json.loads(request.body)
-        except (ValueError, TypeError):
+        data = _json_lugat(request)
+        if data is None:
             return JsonResponse({'error': 'JSON xato'}, status=400)
         mahsulotlar_data = data.get('mahsulotlar', [])
     else:
@@ -704,13 +776,14 @@ def savdo_qilish(request):
         mahsulotlar_data = [{'id': pid, 'soni': qty} for pid, qty in cart.items()]
 
     tolash_turi = data.get('tolash_turi', 'naqd')
-    # QR (onlayn) — faqat TezCheck tasdiqlagan, hali chekka bog'lanmagan to'lov bilan; chek naqdsiz ("karta")
+    karta_usul = str(data.get('karta_usul') or '')
+    # QR (onlayn) — faqat to'lov tizimi (Payme) tasdiqlagan, hali chekka bog'lanmagan to'lov bilan; chek naqdsiz ("karta")
     qr_id = None
     if tolash_turi == 'onlayn':
         qr_id = str(data.get('onlayn_id') or '')
         if not qr_id.isdigit():
             return _error_response(request, "Onlayn to'lov topilmadi", 400)
-        tolash_turi = 'karta'
+        tolash_turi, karta_usul = 'karta', 'qr'
 
     try:
         chegirma = _decimal(data.get('chegirma', 0))
@@ -722,7 +795,7 @@ def savdo_qilish(request):
     if tolash_turi == 'qarz':
         mijoz_ism = data.get('mijoz_ism', '')
         mijoz_telefon = data.get('mijoz_telefon', '')
-        qaytarish_sana = (data.get('qaytarish_sana', '') or '').strip() or None
+        qaytarish_sana = str(data.get('qaytarish_sana') or '').strip() or None
     else:
         mijoz_ism = ''
         mijoz_telefon = ''
@@ -751,6 +824,7 @@ def savdo_qilish(request):
                 dokon, request.user, mahsulotlar_data, tolash_turi=tolash_turi,
                 chegirma=chegirma, berilgan=berilgan, mijoz_ism=mijoz_ism,
                 mijoz_telefon=mijoz_telefon, qaytarish_sana=qaytarish_sana,
+                karta_usul=karta_usul, terminal_ref=data.get('terminal_ref', ''),
             )
             if qr:
                 # Savat to'lovdan keyin o'zgargan bo'lsa (mahsulot qo'shilgan/olingan) — sotuv yozilmaydi
@@ -868,8 +942,8 @@ def qaytarish_qil(request):
     if not dokon:
         return _error_response(request, "Ruxsat yo'q", 403)
 
-    chek_id = request.POST.get('chek_id')
-    chek = SavdoChek.objects.filter(dokon=dokon, id=chek_id).first()
+    from .savdo_service import butun_id
+    chek = SavdoChek.objects.filter(dokon=dokon, id=butun_id(request.POST.get('chek_id'))).first()
     if not chek:
         messages.error(request, "Chek topilmadi.")
         return redirect('qaytarish')
@@ -901,19 +975,23 @@ def qaytarish_qil(request):
 @login_required
 def qarz_royxat(request):
     """Qarz daftar — MIJOZ bo'yicha: har qarzdorning jami qolgan qarzi, muddati, oxirgi to'lovi."""
-    from django.db.models import Sum, Max, Min, Q, Count
-    from .models import Qarzdor
+    from django.db.models import Sum, Max, Min, Q, Count, OuterRef, Subquery
+    from .models import Qarzdor, QarzTolov
     dokon = _get_dokon(request.user)
     if not dokon:
         return redirect('login')
     ochiq = Q(qarzlar__to_langan=False)
     q = (request.GET.get('q') or '').strip()[:60]
+    # Oxirgi to'lov — alohida subquery: tolovlar'ni JOIN qilsak, har qarz qatori to'lovlar soniga
+    # ko'payib, Sum(summa) ham shuncha marta oshib ketardi (600 000 qarz 3 to'lovdan keyin 1 791 000).
+    oxirgi_tolov = (QarzTolov.objects.filter(qarz__qarzdor=OuterRef('pk'), dokon=dokon)
+                    .order_by('-sana').values('sana')[:1])
     qarzdorlar = (Qarzdor.objects.filter(dokon=dokon)
                   .annotate(qolgan=Sum('qarzlar__summa', filter=ochiq),
                             ochiq_soni=Count('qarzlar', filter=ochiq),
                             jami_tolangan=Sum('qarzlar__tolangan_summa'),
                             muddat=Min('qarzlar__qaytarish_sana', filter=ochiq),
-                            oxirgi_tolov=Max('qarzlar__tolovlar__sana'),
+                            oxirgi_tolov=Subquery(oxirgi_tolov),
                             oxirgi_qarz=Max('qarzlar__yaratilgan')))
     if q:
         qarzdorlar = qarzdorlar.filter(Q(ism__icontains=q) | Q(telefon__icontains=q))
@@ -985,7 +1063,7 @@ def sotuvchilar_kpi(request):
     def _agg(dan):
         return {r['sotuvchi']: r for r in (
             SavdoChek.objects
-            .filter(dokon=dokon, sotuvchi__isnull=False, yaratilgan__date__gte=dan)
+            .filter(dokon=dokon, sotuvchi__isnull=False, yaratilgan__gte=kun_boshi(dan))
             .values('sotuvchi').annotate(savdo=Sum('jami'), cheklar=Count('id')))}
 
     kun = _agg(bugun)
@@ -1027,10 +1105,7 @@ def qarz_tolash(request, qarz_id):
     from .savdo_service import qarz_tolash_yadro, SavdoXato
     data = request.POST
     if _is_json_request(request):
-        try:
-            data = json.loads(request.body or '{}')
-        except (ValueError, TypeError):
-            data = {}
+        data = _json_lugat(request) or {}
     summa = (str(data.get('summa') or '')).replace(' ', '').replace(',', '.') or None
     try:
         tolov = qarz_tolash_yadro(dokon, qarz_id, summa=summa,
@@ -1052,6 +1127,11 @@ def hisobot_view(request):
     if not dokon:
         return redirect('login')
 
+    from obuna.services import faolmi
+    if not faolmi(dokon):
+        from obuna.cheklov import cheklov_sahifa
+        return cheklov_sahifa(request, 'Hisobotlar')
+
     davr = request.GET.get('davr', 'kunlik')
     bugun = timezone.localdate()
 
@@ -1068,15 +1148,20 @@ def hisobot_view(request):
         boshlanish = bugun
 
     cheklar = SavdoChek.objects.filter(
-        dokon=dokon, yaratilgan__date__gte=boshlanish
+        dokon=dokon, yaratilgan__gte=kun_boshi(boshlanish)
     ).select_related('sotuvchi').order_by('-yaratilgan')
 
-    jami_savdo = cheklar.aggregate(s=Sum('jami'))['s'] or 0
+    # Jami savdo — SOF: shu davrdagi qaytarishlar ayriladi (grafik, PDF/Excel va Telegram hisoboti bilan bir xil;
+    # ilgari bu yerda yalpi summa chiqib, qolgan joylardagi raqamdan farq qilardi).
+    yalpi_savdo = cheklar.aggregate(s=Sum('jami'))['s'] or 0
+    qaytarilgan = Qaytarish.objects.filter(
+        dokon=dokon, yaratilgan__gte=kun_boshi(boshlanish)).aggregate(s=Sum('summa'))['s'] or 0
+    jami_savdo = yalpi_savdo - qaytarilgan
     jami_son = cheklar.count()
 
     eng_sotilgan = (
         SavdoChekMahsulot.objects
-        .filter(chek__dokon=dokon, chek__yaratilgan__date__gte=boshlanish)
+        .filter(chek__dokon=dokon, chek__yaratilgan__gte=kun_boshi(boshlanish))
         .values('mahsulot_nomi')
         .annotate(jami_soni=Sum('soni'), jami_summa=Sum('jami'))
         .order_by('-jami_soni')[:10]
@@ -1098,8 +1183,10 @@ def hisobot_view(request):
 
     return render(request, 'kassa/hisobot.html', {
         'davr': davr,
-        'ai_yoqmi': _ai_mavjud(),
+        'ai_yoqmi': _ai_mavjud() and _ai_obuna_tekshir(dokon) is None,
         'jami_savdo': jami_savdo,
+        'yalpi_savdo': yalpi_savdo,
+        'qaytarilgan': qaytarilgan,
         'jami_son': jami_son,
         'eng_sotilgan': eng_sotilgan,
         'kassa': kassa,
@@ -1108,6 +1195,9 @@ def hisobot_view(request):
         'kun_data': kun_data,
         'oy_data': oy_data,
         'avto': avto,
+        'eksport_mumkin': _imk(dokon, 'eksport'),
+        'avto_mumkin': _imk(dokon, 'avto_hisobot'),
+        'eksport_tarif': _imk_tarif('eksport'),
         'olik': olik,
         'olik_jami_qiymat': olik_jami_qiymat,
     })
@@ -1120,6 +1210,10 @@ def avto_hisobot_saqlash(request):
     dokon = _egasi_dokoni(request.user)
     if not dokon:
         return redirect('login')
+    if not _imk(dokon, 'avto_hisobot'):
+        from obuna.services import imkoniyat_matni
+        messages.error(request, imkoniyat_matni('avto_hisobot'))
+        return redirect('hisobot')
     from datetime import datetime as _dt
 
     def _vaqt(qiymat, default):
@@ -1174,6 +1268,13 @@ def hisobot_export(request, fmt):
     dokon = _egasi_dokoni(request.user)
     if not dokon:
         return redirect('login')
+    from obuna.services import faolmi, imkoniyat
+    if not faolmi(dokon):
+        from obuna.cheklov import cheklov_sahifa
+        return cheklov_sahifa(request, 'Hisobotlar')
+    if not imkoniyat(dokon, 'eksport'):
+        from obuna.cheklov import imkoniyat_yoq_sahifa
+        return imkoniyat_yoq_sahifa(request, 'eksport', 'Hisobot eksporti')
 
     bugun = timezone.localdate()
     sana_param = request.GET.get('sana')
@@ -1237,6 +1338,9 @@ def ai_tahlil(request):
     dokon = _egasi_dokoni(request.user)
     if not dokon:
         return JsonResponse({'ok': False, 'xato': 'Do\'kon topilmadi.'}, status=403)
+    oldin = _ai_obuna_tekshir(dokon)
+    if oldin:
+        return oldin
 
     if not _ai_limit_ok(dokon):
         return JsonResponse({'ok': False, 'xato': "Bugungi AI so'rovlar limiti tugadi. Ertaga qayta urinib ko'ring."}, status=429)
@@ -1253,16 +1357,16 @@ def ai_chat(request):
     dokon = _egasi_dokoni(request.user)
     if not dokon:
         return JsonResponse({'ok': False, 'xato': 'Do\'kon topilmadi.'}, status=403)
+    oldin = _ai_obuna_tekshir(dokon)
+    if oldin:
+        return oldin
 
     if not _ai_limit_ok(dokon):
         return JsonResponse({'ok': False, 'xato': "Bugungi AI so'rovlar limiti tugadi. Ertaga qayta urinib ko'ring."}, status=429)
 
     if _is_json_request(request):
-        try:
-            data = json.loads(request.body or '{}')
-        except (ValueError, TypeError):
-            data = {}
-        savol = (data.get('savol') or '').strip()
+        data = _json_lugat(request) or {}
+        savol = str(data.get('savol') or '').strip() if isinstance(data.get('savol'), str) else ''
         davr = _davr_tozala(data.get('davr'))
     else:
         savol = (request.POST.get('savol') or '').strip()
@@ -1325,6 +1429,7 @@ def kassa_oflayn_sinx(request):
                 mijoz_telefon=str(s.get('mijoz_telefon') or '')[:20] if tur == 'qarz' else '',
                 qaytarish_sana=(str(s.get('qaytarish_sana') or '').strip()[:10] or None) if tur == 'qarz' else None,
                 oflayn=True, client_uuid=uid, vaqt=vaqt,
+                karta_usul=str(s.get('karta_usul') or ''), terminal_ref=s.get('terminal_ref', ''),
             )
             natijalar[uid] = 'ok' if chek.client_uuid == uid and chek.oflayn else 'takror'
         except IntegrityError:
@@ -1338,66 +1443,117 @@ def kassa_oflayn_sinx(request):
     return JsonResponse({'status': 'ok', 'natijalar': natijalar})
 
 
-# ─── ONLAYN TO'LOV (QR): mijoz telefoni bilan skanerlab to'laydi, pul do'konning TezCheck kassasiga ─────────
+# ─── ONLAYN TO'LOV (QR): mijoz telefoni bilan skanerlab to'laydi, pul do'konning O'Z Payme hisobiga ─────────
+# TezCheck bu yerda ishlatilmaydi — u faqat platforma obunasi uchun.
 
-_DOKON_TC_MAYDONLAR = ('tezcheck_api_kalit', 'tezcheck_kassa_kodi', 'tezcheck_webhook_sir')
+
+def _dokon_payme_saqla(request, s):
+    """Payme Business kassa ID va kaliti. Bo'sh qoldirilgan kalit — eskisi saqlanadi (sahifaga chiqmaydi)."""
+    import re
+    mid = ''.join((request.POST.get('payme_merchant_id') or '').split())[:64]
+    kalit = ''.join((request.POST.get('payme_kalit') or '').split())[:200]
+    if mid and not re.fullmatch(r'[0-9a-fA-F]{24}', mid):
+        messages.error(request, "Payme kassa ID 24 belgidan iborat bo'ladi (kabinetda: Kassa → Sozlamalar). "
+                                "Qayta tekshiring.")
+        return
+    if mid:
+        s.payme_merchant_id = mid.lower()
+    if kalit:
+        s.payme_kalit = kalit
+    s.payme_sinov = request.POST.get('payme_sinov') == 'on'
+    s.save()
+    if s.payme_yoqilgan:
+        messages.success(request, "Payme ulandi. Kassada «Payme» tanlansa — QR to'g'ridan-to'g'ri Payme'ga olib boradi.")
+    else:
+        messages.warning(request, "Saqlandi. Payme ishlashi uchun kassa ID va kalitning ikkalasi kerak.")
 
 
-def _dokon_tezcheck_tekshir(request, s):
+def _dokon_karta_saqla(request, s):
+    """Karta (P2P): raqam + egasining F.I.Sh. Bo'sh qoldirilgan raqam — eskisi saqlanadi (sahifaga to'liq chiqmaydi).
+    -> True saqlandi, False xato (xabar messages'da). Boshlang'ich sozlash (dokon/boshlash.py) ham ishlatadi."""
     from users.services import ServiceError
-    from yetkazib_beruvchi.onlayn_tolov import tezcheck_usullar_yangila
+    from .onlayn_tolov import karta_tozala, egasi_tozala, karta_maska, karta_turi
+    raqam_matn = (request.POST.get('karta_raqam') or '').strip()
     try:
-        usullar = tezcheck_usullar_yangila(s)
+        raqam = karta_tozala(raqam_matn) if raqam_matn or not s.karta_raqam else s.karta_raqam
+        egasi = egasi_tozala(request.POST.get('karta_egasi'))
     except ServiceError as e:
         messages.error(request, e.message)
+        return False
+    s.karta_raqam, s.karta_egasi = raqam, egasi
+    # Belgi faqat shu sozlama sahifasining formasida bor — boshqa forma (onboarding) uni o'chirib yubormasin
+    if request.POST.get('amal') == 'karta_saqla':
+        s.karta_sotuvchi_tasdiqlaydi = request.POST.get('karta_sotuvchi_tasdiqlaydi') == 'on'
+    s.save()
+    messages.success(request, f"Karta ulandi: {karta_turi(raqam)} {karta_maska(raqam)} — {egasi}. "
+                              "Kassada «Karta» tanlansa — QR shu kartaga to'lov sahifasini ochadi.")
+    return True
+
+
+def _karta_tasdiq_post(request, dokon):
+    """Sozlama sahifasidagi ro'yxatdan "Pul tushdi" / "Tushmadi" (egasi kassada bo'lmasa ham tasdiqlaydi)."""
+    from users.services import ServiceError
+    from .models import KassaOnlaynTolov
+    from .onlayn_tolov import pul_tushdi, pul_tushmadi
+    tid = request.POST.get('tolov_id') or ''
+    t = KassaOnlaynTolov.objects.filter(id=int(tid), dokon=dokon).first() if tid.isdigit() else None
+    if not t:
+        messages.error(request, "To'lov topilmadi")
         return
-    nomlar = ', '.join(u['name'] for u in usullar if u.get('name'))
-    if nomlar:
-        messages.success(request, f"TezCheck ulandi. Kassada QR to'lov tayyor: {nomlar}")
-    else:
-        messages.warning(request, "TezCheck ulandi, lekin kassada hali to'lov usuli yoqilmagan (TezCheck kabinetida yoqing)")
+    try:
+        if request.POST.get('natija') == 'tushdi':
+            pul_tushdi(t, request.user)
+            messages.success(request, f"Tasdiqlandi: {t.summa:,.0f} so'm. Kassa ochiq bo'lsa — sotuv o'zi yakunlanadi."
+                             .replace(',', ' '))
+        else:
+            pul_tushmadi(t, request.user)
+            messages.info(request, "To'lov «tushmadi» deb belgilandi va bekor qilindi")
+    except ServiceError as e:
+        messages.error(request, e.message)
 
 
 @login_required
 def onlayn_sozlama(request):
-    """Do'kon egasi o'z TezCheck kassasini ulaydi — kassada "QR" to'lov paydo bo'ladi."""
+    """Do'kon egasi o'z Payme Business kassasini yoki kartasini (P2P) ulaydi — kassada "QR" to'lov paydo bo'ladi."""
     from .models import DokonOnlaynSozlama
+    from .onlayn_tolov import karta_maska, karta_turi
     if request.user.rol != 'dokon_egasi' or not getattr(settings, 'ONLAYN_TOLOV', False):
         return redirect('home')
     dokon = _get_dokon(request.user)
     if not dokon:
         return redirect('home')
+    if not _imk(dokon, 'onlayn_qr'):
+        from obuna.cheklov import imkoniyat_yoq_sahifa
+        return imkoniyat_yoq_sahifa(request, 'onlayn_qr', "Onlayn to'lov (QR)")
     # GET bazaga yozmaydi: yozuv faqat birinchi saqlashda yaratiladi
     s = DokonOnlaynSozlama.objects.filter(dokon=dokon).first() or DokonOnlaynSozlama(dokon=dokon)
     if request.method == 'POST':
         amal = request.POST.get('amal', '')
-        if amal == 'tekshir' and s.tezcheck_yoqilgan:
-            _dokon_tezcheck_tekshir(request, s)
-        elif amal == 'uzish':
-            for m in _DOKON_TC_MAYDONLAR:
-                setattr(s, m, '')
-            s.tezcheck_usullar = []
+        if amal == 'payme_saqla':
+            _dokon_payme_saqla(request, s)
+        elif amal == 'payme_uzish':
+            s.payme_merchant_id, s.payme_kalit = '', ''
             s.save()
-            messages.success(request, "TezCheck ulanishi uzildi, kalitlar o'chirildi")
-        else:
-            # Saqlangan qiymat sahifaga chiqmaydi: bo'sh qoldirilgan maydon — eskisi saqlanadi
-            yangi = False
-            for m in _DOKON_TC_MAYDONLAR:
-                q = ''.join((request.POST.get(m) or '').split())[:s._meta.get_field(m).max_length]
-                if q and q != getattr(s, m):
-                    setattr(s, m, q)
-                    yangi = yangi or m != 'tezcheck_webhook_sir'
-            s.tezcheck_sinov = request.POST.get('tezcheck_sinov') == 'on'
+            messages.success(request, "Payme ulanishi uzildi, kalit o'chirildi")
+        elif amal == 'karta_saqla':
+            _dokon_karta_saqla(request, s)
+        elif amal == 'karta_uzish':
+            s.karta_raqam, s.karta_egasi, s.karta_sotuvchi_tasdiqlaydi = '', '', False
             s.save()
-            messages.success(request, "Saqlandi")
-            if yangi and s.tezcheck_yoqilgan:
-                _dokon_tezcheck_tekshir(request, s)
+            messages.success(request, "Karta uzildi, raqam bazadan o'chirildi")
+        elif amal == 'karta_tasdiq':
+            _karta_tasdiq_post(request, dokon)
         return redirect('kassa_onlayn_sozlama')
-    return render(request, 'kassa/onlayn_sozlama.html', {
+    tolovlar = list(dokon.kassa_onlayn_tolovlar.select_related('chek')[:30])
+    from users.middleware import karta_skaner_csp
+    return karta_skaner_csp(render(request, 'kassa/onlayn_sozlama.html', {
         's': s,
-        'webhook_url': request.build_absolute_uri(reverse('kassa_qr_webhook', args=[dokon.id])),
-        'tolovlar': dokon.kassa_onlayn_tolovlar.select_related('chek')[:30],
-    })
+        'payme_url': request.build_absolute_uri(reverse('kassa_payme_endpoint', args=[dokon.id])),
+        'tolovlar': tolovlar,
+        'karta_maska': karta_maska(s.karta_raqam),
+        'karta_turi': karta_turi(s.karta_raqam) if s.karta_raqam else '',
+        'kutayotgan_karta': [t for t in tolovlar if t.provayder == 'karta' and t.holat in ('kutilmoqda', 'tekshirilmoqda')],
+    }))
 
 
 def _qr_svg(matn):
@@ -1415,8 +1571,12 @@ def _qr_svg(matn):
         return _qr_data_uri(matn)
 
 
-def _qr_json(t, qr_rasm=False):
-    d = {'ok': True, 'id': t.id, 'holat': t.holat, 'summa': float(t.summa), 'usul': t.usul_nomi}
+def _qr_json(t, qr_rasm=False, user=None):
+    d = {'ok': True, 'id': t.id, 'holat': t.holat, 'summa': float(t.summa), 'usul': t.usul_nomi, 'kanal': t.kanal}
+    if t.provayder == 'karta':
+        from .onlayn_tolov import tasdiqlay_oladimi, karta_maska
+        d['karta'] = karta_maska(t.karta_raqam)
+        d['tasdiqlay_oladi'] = tasdiqlay_oladimi(user, t.dokon)
     if qr_rasm:
         d['url'] = t.tolov_url
         d['qr'] = _qr_svg(t.tolov_url)
@@ -1426,17 +1586,14 @@ def _qr_json(t, qr_rasm=False):
 @login_required
 @require_POST
 def qr_isit(request):
-    """QR oynasi ochilganda: serverdan TezCheck'gacha ulanish oldindan ochiladi (kassir tanlaguncha tayyor)."""
-    from yetkazib_beruvchi.onlayn_tolov import tezcheck_isit
-    if _get_dokon(request.user):
-        tezcheck_isit()
+    """QR oynasi ochilganda chaqiriladi (eski kassa sahifalari uchun). Payme QR darhol tayyorlanadi — ish yo'q."""
     return JsonResponse({'ok': True})
 
 
 @login_required
 @require_POST
 def qr_yarat(request):
-    """Kassa: savat summasiga TezCheck hisobi + QR. Summa serverdagi savatdan hisoblanadi (brauzerdan emas)."""
+    """Kassa: savat summasiga to'lov + QR (do'konning Payme kassasi). Summa serverdagi savatdan (brauzerdan emas)."""
     from users.services import ServiceError
     from .onlayn_tolov import qr_yarat as _yarat
     dokon = _get_dokon(request.user)
@@ -1452,10 +1609,11 @@ def qr_yarat(request):
     except (ValueError, TypeError, AttributeError):
         kanal = ''
     try:
-        t = _yarat(dokon, jami, request.user, kanal=kanal)
+        t = _yarat(dokon, jami, request.user, kanal=kanal,
+                   sahifa_url=lambda token: request.build_absolute_uri(reverse('kassa_karta_sahifa', args=[token])))
     except ServiceError as e:
         return JsonResponse({'error': e.message}, status=e.code if 400 <= e.code < 600 else 400)
-    return JsonResponse(_qr_json(t, qr_rasm=True))
+    return JsonResponse(_qr_json(t, qr_rasm=True, user=request.user))
 
 
 def _qr_topish(request, qr_id):
@@ -1473,7 +1631,7 @@ def qr_holat(request, qr_id):
     t = _qr_topish(request, qr_id)
     if not t:
         return JsonResponse({'error': 'Topilmadi'}, status=404)
-    return JsonResponse(_qr_json(holat_yangila(t)))
+    return JsonResponse(_qr_json(holat_yangila(t), user=request.user))
 
 
 @login_required
@@ -1483,17 +1641,85 @@ def qr_bekor(request, qr_id):
     t = _qr_topish(request, qr_id)
     if not t:
         return JsonResponse({'error': 'Topilmadi'}, status=404)
-    return JsonResponse(_qr_json(bekor_qil(t)))
+    return JsonResponse(_qr_json(bekor_qil(t), user=request.user))
+
+
+@login_required
+@require_POST
+def qr_karta_tasdiq(request, qr_id):
+    """Kassa oynasida "Pul tushdi" / "Tushmadi": egasi SMS'ni ko'rib bosadi. Tushdi -> kassa sotuvni o'zi yakunlaydi."""
+    from users.services import ServiceError
+    from .onlayn_tolov import pul_tushdi, pul_tushmadi
+    t = _qr_topish(request, qr_id)
+    if not t:
+        return JsonResponse({'error': 'Topilmadi'}, status=404)
+    try:
+        natija = str((json.loads(request.body or b'{}') or {}).get('natija') or '')
+    except (ValueError, TypeError, AttributeError):
+        natija = ''
+    try:
+        t = pul_tushdi(t, request.user) if natija == 'tushdi' else pul_tushmadi(t, request.user)
+    except ServiceError as e:
+        return JsonResponse({'error': e.message}, status=e.code if 400 <= e.code < 600 else 400)
+    return JsonResponse(_qr_json(t, user=request.user))
+
+
+def karta_sahifa(request, token):
+    """OCHIQ (login'siz) to'lov sahifasi — mijoz kassadagi QR'ni skanerlaganda ochiladi: do'kon kartasi, F.I.Sh.,
+    aniq summa, nusxa tugmalari, "To'ladim". ?json=1 — holat (sahifa o'zi so'rab turadi)."""
+    from users.services import ServiceError
+    from .models import KassaOnlaynTolov
+    from .onlayn_tolov import (mijoz_toladim, egasiga_xabar, muddati_otdimi, karta_formatla, karta_turi,
+                               KARTA_MUDDAT)
+    t = get_object_or_404(KassaOnlaynTolov.objects.select_related('dokon'), token=token, provayder='karta')
+    xato = ''
+    if request.method == 'POST':
+        try:
+            if mijoz_toladim(t):
+                egasiga_xabar(t)
+        except ServiceError as e:
+            xato = e.message
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'ok': not xato, 'holat': t.holat, 'error': xato}, status=200 if not xato else 400)
+        if not xato:
+            return redirect('kassa_karta_sahifa', token=token)      # F5 qayta yubormasin
+    if request.GET.get('json'):
+        return JsonResponse({'ok': True, 'holat': t.holat})
+    javob = render(request, 'kassa/karta_tolov.html', {
+        't': t,
+        'dokon_nomi': t.dokon.dokon_nomi,
+        'karta': karta_formatla(t.karta_raqam),
+        'karta_toza': t.karta_raqam,
+        'karta_turi': karta_turi(t.karta_raqam),
+        'summa_toza': format(t.summa.quantize(Decimal('1')), 'f'),
+        'muddati_otgan': t.holat == 'kutilmoqda' and muddati_otdimi(t),
+        'muddat_daqiqa': int(KARTA_MUDDAT.total_seconds() // 60),
+        'xato': xato,
+    })
+    # Karta raqami bor sahifa: qidiruv tizimlari indekslamasin, brauzer/proksi keshlamasin, manzili boshqa saytga
+    # (payme.uz va h.k.) ketmasin. 'no-referrer' EMAS: unda brauzer formani "Origin: null" bilan yuboradi -> CSRF 403.
+    javob['X-Robots-Tag'] = 'noindex, nofollow'
+    javob['Cache-Control'] = 'no-store'
+    javob['Referrer-Policy'] = 'same-origin'
+    return javob
 
 
 @csrf_exempt
-@require_POST
-def qr_webhook(request, dokon_id):
-    """TezCheck webhook (do'kon kassasi). Imzo do'konning webhook siri bilan tekshiriladi."""
+def payme_endpoint(request, dokon_id):
+    """Payme Merchant API (do'kon kassasi). Payme Business kabinetida "Endpoint URL" — shu manzil.
+    Javob har doim HTTP 200 — xato JSON ichida (Payme protokoli)."""
     from users.models import DokonEgasiProfil
-    from .onlayn_tolov import webhook
+    from yetkazib_beruvchi.onlayn_tolov import _xabar3
+    from .models import DokonOnlaynSozlama
+    from .payme_kassa import rpc
+    if request.method != 'POST':
+        return JsonResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32300, 'message': _xabar3("Faqat POST")}})
+    try:
+        data = json.loads(request.body)
+    except (ValueError, TypeError):
+        return JsonResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': _xabar3("JSON xato")}})
     dokon = DokonEgasiProfil.objects.filter(id=dokon_id).first()
-    if not dokon:
-        return JsonResponse({'ok': False}, status=404)
-    status, javob = webhook(dokon, request.headers, request.body)
-    return JsonResponse(javob, status=status)
+    s = DokonOnlaynSozlama.objects.filter(dokon=dokon).first() if dokon else None
+    return JsonResponse(rpc(dokon, s, request.META.get('HTTP_AUTHORIZATION', ''), data))
+
+

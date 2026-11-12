@@ -132,6 +132,11 @@
   border-radius:12px;background:var(--bg3);color:var(--text2);}
 .qr-holat.ok{background:rgba(16,185,129,.12);color:#10b981;}
 .qr-holat.xato{background:rgba(239,68,68,.10);color:var(--danger);}
+.qr-holat.ogoh{background:rgba(245,158,11,.14);color:#d97706;}
+.qr-karta{margin-top:10px;}
+.qr-karta-info{font-size:12.5px;color:var(--text3);margin-bottom:2px;}
+.qr-karta-izoh{font-size:12.5px;color:var(--text3);line-height:1.5;margin-top:8px;}
+.qr-tushdi{background:#10b981;border-color:#10b981;}
 .qr-tugmalar{display:flex;gap:8px;margin-top:12px;}
 .qr-tugmalar .btn{flex:1;justify-content:center;}
 .qr-tugmalar #qrHavola{flex:0 0 auto;padding-inline:14px;}
@@ -144,6 +149,19 @@
 .pc-badge{color:#fff!important;}
 .pc:hover{box-shadow:0 4px 16px var(--glow-blue);}
 .chek-box,.karta-input{transition:background 0.3s,border-color 0.3s;}
+.kt-usul{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.kt-usul label{cursor:pointer;position:relative}
+.kt-usul input{position:absolute;opacity:0;pointer-events:none}
+.kt-usul span{display:block;text-align:center;padding:8px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-weight:700;color:var(--text2)}
+.kt-usul input:checked+span{border-color:var(--accent);color:var(--accent);background:rgba(var(--accent-rgb),.08)}
+.kt-usul input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.kt-panel{font-size:13px;color:var(--text2);padding:10px 12px;border-radius:10px;background:rgba(var(--accent-rgb),0.08)}
+.kt-panel[hidden]{display:none}
+.kt-summa{display:flex;align-items:center;justify-content:center;gap:8px;font-size:26px;font-weight:900;color:var(--text);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kt-nusxa{background:none;border:0;color:var(--text3);font-size:16px;cursor:pointer;padding:6px}
+.kt-och{width:100%;justify-content:center;margin-top:8px}
+.kt-qadam{margin:10px 0 0;padding-left:18px;line-height:1.6}
+.kt-sozla{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--text3)}
 .empty-chek{text-align:center;padding:40px 0;color:var(--text3);}
 .empty-chek i{font-size:36px;margin-bottom:10px;display:block;opacity:0.3;}
 .hidden{display:none!important;}
@@ -187,7 +205,7 @@
     <div style="font-size:11px;color:var(--text2);">Kassa Balansi</div>
     <div style="font-size:18px;font-weight:800;color:var(--accent);">{{ kassa.balans|pul }} UZS</div>
   </div>
-  <a href="/checkout/kassa/hisobot/" class="btn btn-outline btn-sm"><i class="fas fa-chart-bar"></i> Hisobot</a>
+  <a href="{% url 'hisobot' %}" class="btn btn-outline btn-sm"><i class="fas fa-chart-bar"></i> Hisobot</a>
 </div>
 
 <style>.smena-locked{opacity:.35;pointer-events:none;filter:grayscale(.6);user-select:none;}</style>
@@ -406,12 +424,38 @@ function smenaYopishToggle(){
         </div>
       </div>
 
-      <!-- KARTA: to'lov terminal (POS) orqali; karta ma'lumoti tizimga KIRITILMAYDI -->
+      <!-- KARTA: POS terminal yoki telefon terminal (bank SoftPOS ilovasi, NFC). Pul bank orqali to'g'ridan-to'g'ri
+           do'kon hisobiga; karta ma'lumoti tizimga KIRITILMAYDI. Sozlama: Karta terminal (kassa/terminal.html) -->
       <div id="karta-fields" class="hidden">
-        <div style="font-size:13px;color:var(--text2);padding:10px 12px;border-radius:10px;background:rgba(var(--accent-rgb),0.08);margin-bottom:10px;">
+        {% if terminal.pos_bor and terminal.softpos_bor %}
+        <div class="kt-usul" role="radiogroup" aria-label="Karta qaysi terminalda">
+          <label><input type="radio" name="karta_usul" value="softpos" checked onchange="ktUsul()"><span>📱 Telefon (NFC)</span></label>
+          <label><input type="radio" name="karta_usul" value="pos" onchange="ktUsul()"><span>💳 POS terminal</span></label>
+        </div>
+        {% else %}
+        <input type="hidden" name="karta_usul" value="{% if terminal.softpos_bor %}softpos{% else %}pos{% endif %}">
+        {% endif %}
+        <div id="ktPos" class="kt-panel" {% if terminal.softpos_bor %}hidden{% endif %}>
           <i class="fas fa-credit-card"></i> Mijoz kartani to'lov terminali (POS) orqali to'laydi.
           Terminal chekini tekshirib, so'ng "Yakunlash" tugmasini bosing.
         </div>
+        {% if terminal.softpos_bor %}
+        {{ terminal.softpos_havola|json_script:'ktHavolaJson' }}
+        <div id="ktSoftpos" class="kt-panel">
+          <div class="kt-summa"><span id="ktSumma">{{ cart_total|floatformat:0 }}</span> so'm
+            <button type="button" class="kt-nusxa" onclick="ktNusxa()" aria-label="Summani nusxalash"><i class="fas fa-copy"></i></button></div>
+          <button type="button" class="btn btn-primary kt-och" onclick="ktOch()">
+            <i class="fas fa-mobile-screen-button"></i> {% if terminal.softpos_havola %}{{ terminal.softpos_ilova|default:"Terminal ilovasi" }}ni ochish{% else %}Summani nusxalash{% endif %}</button>
+          <ol class="kt-qadam">
+            <li>{% if terminal.softpos_havola %}Ilova summa bilan ochiladi{% else %}{{ terminal.softpos_ilova|default:"Terminal ilovasi" }}ni oching, summani qo'ying{% endif %}</li>
+            <li>Mijoz kartasini (yoki telefonini) telefon orqasiga tegizsin</li>
+            <li>Ilovada «To'lov o'tdi» chiqqach — shu yerda «Yakunlash»</li>
+          </ol>
+        </div>
+        {% endif %}
+        <input type="text" name="terminal_ref" class="form-control" maxlength="32" inputmode="numeric" autocomplete="off"
+               placeholder="Terminal chek raqami (RRN) — ixtiyoriy" aria-label="Terminal chek raqami (ixtiyoriy)" style="margin-top:8px;">
+        {% if user.rol == 'dokon_egasi' %}<a href="{% url 'kassa_terminal' %}" class="kt-sozla"><i class="fas fa-gear"></i> Terminalni sozlash</a>{% endif %}
       </div>
 
       {% if qr_plitkalar %}
@@ -484,6 +528,15 @@ function smenaYopishToggle(){
       <div class="qr-rasm" id="qrRasm"></div>
       <div class="qr-izoh" id="qrIzoh">Mijoz telefoni kamerasi bilan skanerlaydi — to'lov sahifasi o'zi ochiladi</div>
       <div class="qr-holat" id="qrHolat" role="status" aria-live="polite"></div>
+      <!-- Karta (P2P): bank API yo'q — egasi SMS'da pul tushganini ko'rib bosadi -->
+      <div class="qr-karta" id="qrKarta" hidden>
+        <div class="qr-karta-info" id="qrKartaInfo"></div>
+        <div class="qr-tugmalar" id="qrKartaTugma" hidden>
+          <button type="button" class="btn btn-primary qr-tushdi" onclick="qrKartaTasdiq('tushdi')"><i class="fas fa-circle-check"></i> Pul tushdi</button>
+          <button type="button" class="btn btn-outline" onclick="qrKartaTasdiq('tushmadi')" style="color:var(--danger);"><i class="fas fa-ban"></i> Tushmadi</button>
+        </div>
+        <div class="qr-karta-izoh" id="qrKartaIzoh" hidden>Pulni do'kon egasi SMS'dan tekshirib tasdiqlaydi — tasdiqlashi bilan sotuv o'zi yakunlanadi.</div>
+      </div>
       <div class="qr-tugmalar">
         <button type="button" class="btn btn-outline" id="qrBoshqaBtn" onclick="qrBoshqa()"><i class="fas fa-arrow-left"></i> Boshqa tizim</button>
         <button type="button" class="btn btn-outline" id="qrHavola" onclick="qrNusxa()" aria-label="Havolani nusxalash"><i class="fas fa-link"></i></button>
@@ -548,7 +601,45 @@ function tolTur(tur) {
   ['naqd', 'karta', 'qarz', 'onlayn'].forEach(t => document.getElementById(t + '-fields')?.classList.add('hidden'));
   document.getElementById(tur + '-fields').classList.remove('hidden');
   if (tur === 'onlayn' && typeof qrIsit === 'function') qrIsit();
+  if (tur === 'karta') ktUsul();
 }
+
+/* ── Telefon terminal (SoftPOS) — bankning ilovasi, NFC. Pul bank orqali do'kon hisobiga; biz faqat sotuvni yozamiz.
+   Bank ochish havolasini bergan bo'lsa ({summa}, {summa_tiyin}, {chek}) — ilova summa bilan ochiladi,
+   aks holda summa nusxalanadi. Yangi bank = faqat sozlamadagi havola, bu kod o'zgarmaydi. ── */
+const KT_HAVOLA = JSON.parse(document.getElementById('ktHavolaJson')?.textContent || '""');
+function ktUsul() {
+  const r = document.querySelector('input[name=karta_usul]:checked') || document.querySelector('input[name=karta_usul]');
+  const tel = !!r && r.value === 'softpos';
+  const p = document.getElementById('ktPos'), s = document.getElementById('ktSoftpos');
+  if (p) p.hidden = tel;
+  if (s) s.hidden = !tel;
+  ktSumma();
+}
+function ktSumma() {
+  const el = document.getElementById('ktSumma');
+  if (el && typeof CART_TOTAL !== 'undefined') el.textContent = pul(CART_TOTAL);
+}
+async function ktNusxa(jim) {
+  const s = String(Math.round(CART_TOTAL || 0));
+  try {
+    await navigator.clipboard.writeText(s);
+    if (!jim) showToast(`Summa nusxalandi: ${pul(s)} — ilovaga qo'ying`, 'success');
+  } catch (e) {
+    if (!jim) showToast(`Summa: ${pul(s)} so'm`, 'info');
+  }
+}
+function ktOch() {
+  const summa = Math.round(CART_TOTAL || 0);
+  if (!summa) { showToast("Savat bo'sh", 'error'); return; }
+  ktNusxa(!!KT_HAVOLA);
+  if (!KT_HAVOLA) return;
+  const chek = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).replace(/-/g, '').slice(0, 12);
+  location.href = KT_HAVOLA.split('{summa_tiyin}').join(String(summa * 100))
+                           .split('{summa}').join(String(summa))
+                           .split('{chek}').join(chek);
+}
+new MutationObserver(ktSumma).observe(document.getElementById('cartJami'), {childList: true, characterData: true, subtree: true});
 
 // Mahsulot qidirish
 // "Qo'lda" — barcha dona tovarlar ro'yxati (skaner yo'q yoki barkodsiz tovar uchun). Qayta bosilsa yopiladi.
@@ -857,6 +948,7 @@ document.addEventListener('submit', function(e){
   const navbat = oflNavbat();
   navbat.push({uuid, vaqt: new Date().toISOString(), tolash_turi: tur, berilgan,
     mijoz_ism: f.get('mijoz_ism') || '', mijoz_telefon: f.get('mijoz_telefon') || '', qaytarish_sana: f.get('qaytarish_sana') || '',
+    karta_usul: f.get('karta_usul') || '', terminal_ref: f.get('terminal_ref') || '',
     jami: c.total, mahsulotlar: c.items.map(it => ({id: it.id, soni: it.qty}))});
   if(!_oy(OFL_NAVBAT, navbat)){ showToast("Qurilma xotirasi to'lgan — sotuv saqlanmadi!", 'error'); return; }
   _oy(OFL_SAVAT, {});
@@ -1166,24 +1258,59 @@ function kameraYop(){
 }
 
 {% if qr_plitkalar %}
-/* ─── QR (onlayn) to'lov: TezCheck hisobi ochiladi, QR ko'rsatiladi, to'lov kelgach sotuv o'zi yakunlanadi ─── */
+/* ─── QR (onlayn) to'lov: do'konning Payme kassasiga chek, QR ko'rsatiladi, to'lov kelgach sotuv o'zi yakunlanadi ─── */
 const QR = {id: null, taymer: null, yuborildi: false, band: false, kanal: '', urinish: 0, isitildi: 0};
 function qrOyna(){ return document.getElementById('qrFon'); }
 function qrHolat(matn, tur){
   const el = document.getElementById('qrHolat');
   el.className = 'qr-holat' + (tur ? ' ' + tur : '');
-  el.innerHTML = (tur ? (tur === 'ok' ? '<i class="fas fa-circle-check"></i>' : '<i class="fas fa-circle-xmark"></i>')
-                      : '<span class="qr-ayl" aria-hidden="true"></span>') + '<span>' + escHtml(matn) + '</span>';
+  const ikon = {ok: '<i class="fas fa-circle-check"></i>', xato: '<i class="fas fa-circle-xmark"></i>',
+                ogoh: '<i class="fas fa-message"></i>'}[tur] || '<span class="qr-ayl" aria-hidden="true"></span>';
+  el.innerHTML = ikon + '<span>' + escHtml(matn) + '</span>';
+}
+// Karta (P2P) bloki: karta oxiri + "Pul tushdi"/"Tushmadi" (faqat tasdiqlashga ruxsati borga)
+function qrKartaKorsat(d){
+  const karta = !!(d && d.kanal === 'karta');
+  document.getElementById('qrKarta').hidden = !karta;
+  if (!karta) return;
+  document.getElementById('qrKartaInfo').textContent = d.karta ? `Karta: ${d.karta}` : '';
+  document.getElementById('qrKartaTugma').hidden = !d.tasdiqlay_oladi;
+  document.getElementById('qrKartaIzoh').hidden = !!d.tasdiqlay_oladi;
+}
+async function qrKartaTasdiq(natija){
+  const id = QR.id;
+  if (!id || QR.yuborildi) return;
+  const ok = await svTasdiq(natija === 'tushdi'
+      ? `SMS'da ${document.getElementById('qrSumma').textContent} tushganini ko'rdingizmi? Tasdiqlansa sotuv yakunlanadi.`
+      : "Pul kartaga tushmadimi? To'lov bekor qilinadi.",
+    {sarlavha: natija === 'tushdi' ? 'Pul tushdi' : 'Pul tushmadi', ha: natija === 'tushdi' ? 'Ha, tushdi' : 'Bekor qilish',
+     yoq: 'Ortga', xavfli: natija !== 'tushdi', ikon: natija === 'tushdi' ? 'fa-circle-check' : 'fa-ban'});
+  if (!ok || id !== QR.id) return;
+  const r = await apiPost(`/checkout/kassa/onlayn/qr/${id}/tasdiq/`, {natija});
+  if (!r || !r.ok){ showToast((r && (r.error || r.message)) || "Saqlanmadi", 'error'); return; }
+  qrNatija(id, r);
+}
+function qrNatija(id, r){
+  if (r.holat === 'tolandi') qrTolandi(id, r.usul);
+  else if (r.holat === 'bekor'){
+    clearInterval(QR.taymer);
+    document.getElementById('qrKartaTugma').hidden = true;
+    qrHolat(r.kanal === 'karta' ? "Pul tushmadi — to'lov bekor qilindi" : "To'lov bekor qilindi yoki muddati o'tdi", 'xato');
+  } else if (r.holat === 'tekshirilmoqda'){
+    qrHolat(r.tasdiqlay_oladi ? "Mijoz «To'ladim» dedi — SMS'da pul tushganini tekshiring"
+                              : "Mijoz «To'ladim» dedi — do'kon egasi SMS'ni tekshiryapti", 'ogoh');
+  }
 }
 function qrTozala(){
   clearInterval(QR.taymer); QR.taymer = null; QR.id = null; QR.band = false;
+  document.getElementById('qrKarta').hidden = true;
   qrOyna().classList.remove('ochiq');
 }
 function qrBosqich(b){
   document.getElementById('qrTanlash').hidden = b !== 'tanlash';
   document.getElementById('qrKodBosqich').hidden = b !== 'qr';
 }
-// Server -> TezCheck ulanishini oldindan ochib qo'yish: kassir tizim tanlaguncha tayyor bo'ladi (1 daqiqada 1 marta)
+// QR oynasi ochilganini serverga bildirish (eski oqim; hozir ish talab qilmaydi)
 function qrIsit(){
   if (QR.isitildi && Date.now() - QR.isitildi < 60000) return;
   QR.isitildi = Date.now();
@@ -1212,6 +1339,7 @@ async function qrTanla(kanal, el){
   document.getElementById('qrIzoh').textContent = "QR kod tayyorlanmoqda…";
   document.getElementById('qrHavola').disabled = true;
   document.getElementById('qrBoshqaBtn').hidden = document.querySelectorAll('.qr-tizim').length < 2;
+  document.getElementById('qrKarta').hidden = true;
   qrHolat("Tayyorlanmoqda…");
   qrBosqich('qr');
   const d = await apiPost("{% url 'kassa_qr_yarat' %}", {kanal});
@@ -1221,15 +1349,17 @@ async function qrTanla(kanal, el){
     showToast((d && (d.error || d.message)) || "QR yaratib bo'lmadi", 'error');
     qrBosqich('tanlash'); return;
   }
-  QR.id = d.id; QR.kanal = kanal;
+  QR.id = d.id; QR.kanal = kanal; QR.oxirgiHolat = d.holat;
   document.getElementById('qrSumma').innerHTML = pul(d.summa) + ' <span>so\'m</span>';
   document.getElementById('qrRasm').innerHTML = d.qr
     ? `<img src="${d.qr}" alt="${escHtml(d.usul)} to'lov QR kodi" width="212" height="212">`
     : `<a href="${escHtml(d.url)}" target="_blank" rel="noopener">To'lov havolasini ochish</a>`;
-  document.getElementById('qrIzoh').textContent =
-    `Mijoz telefoni kamerasi bilan skanerlaydi — ${d.usul} to'lov sahifasi o'zi ochiladi`;
+  document.getElementById('qrIzoh').textContent = d.kanal === 'karta'
+    ? "Mijoz skanerlaydi — telefonida do'kon kartasi va summa chiqadi, Payme/Click'da o'tkazib «To'ladim» ni bosadi"
+    : `Mijoz telefoni kamerasi bilan skanerlaydi — ${d.usul} to'lov sahifasi o'zi ochiladi`;
   document.getElementById('qrHavola').dataset.url = d.url || '';
   document.getElementById('qrHavola').disabled = false;
+  qrKartaKorsat(d);
   qrHolat("Mijoz to'lovini kutyapmiz…");
   document.getElementById('qrBekor').focus();
   clearInterval(QR.taymer);
@@ -1270,11 +1400,8 @@ async function qrTekshir(){
   const r = await fetch(`/checkout/kassa/onlayn/qr/${id}/`, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
     .then(x => x.json()).catch(() => null);
   if (!r || !r.ok || id !== QR.id) return;                    // tarmoq uzilishi yoki boshqa tizimga o'tildi
-  if (r.holat === 'tolandi') qrTolandi(id, r.usul);
-  else if (r.holat === 'bekor'){
-    clearInterval(QR.taymer);
-    qrHolat("To'lov bekor qilindi yoki muddati o'tdi", 'xato');
-  }
+  if (r.holat !== QR.oxirgiHolat){ QR.oxirgiHolat = r.holat; if (r.holat === 'tekshirilmoqda') bip && bip(); }
+  qrNatija(id, r);
 }
 function qrYop(){
   if (QR.yuborildi) return;

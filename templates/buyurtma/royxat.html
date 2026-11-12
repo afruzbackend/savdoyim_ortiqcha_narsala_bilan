@@ -5,7 +5,7 @@
 {% block page_sub %}Barcha buyurtmalar{% endblock %}
 {% block topbar_actions %}
 {% if user.rol == 'dokon_egasi' %}
-<a href="/order/buyurtma/berish/" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Yangi Buyurtma</a>
+<a href="{% url 'buyurtma_berish' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Yangi Buyurtma</a>
 {% endif %}
 {% endblock %}
 {% block content %}
@@ -51,7 +51,7 @@
             {% elif b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' or b.holat == 'yolda' %}
               {% with j=b.faol_jonatma %}
               {% if j %}
-              <a href="/distribyutor/jonatmalar/" class="btn btn-outline btn-sm"><i class="fas fa-truck-fast"></i> Jo'natma #{{ j.id }} · {{ j.get_holat_display }}</a>
+              <a href="{% url 'yetkazuvchi_jonatmalar' %}" class="btn btn-outline btn-sm"><i class="fas fa-truck-fast"></i> Jo'natma #{{ j.id }} · {{ j.get_holat_display }}</a>
               {% if j.holat == 'qabul_qilindi' or j.holat == 'yolda' %}<a href="{% url 'kuzatuv' %}?j={{ j.id }}" class="btn btn-outline btn-sm"><i class="fas fa-location-dot"></i> Xaritada</a>{% endif %}
               {% else %}
               <a href="/distribyutor/jonatish/?buyurtma={{ b.id }}" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Jo'natma yaratish</a>

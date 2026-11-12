@@ -1,0 +1,107 @@
+{% comment %}
+Karta bog'lash (Payme Subscribe). Karta raqami server orqali faqat Payme'ga uzatiladi (Payme API brauzerdan
+to'g'ridan-to'g'ri so'rovga ruxsat bermaydi) — bazaga ham, log'ga ham yozilmaydi; bizda faqat token qoladi.
+Payme talabi: maydonlarda name yo'q, forma action'siz, Payme belgisi ko'rsatiladi.
+Kontekst: keyingi (muvaffaqiyatdan keyingi URL).
+{% endcomment %}
+<div id="kartaQuti">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+    <div style="font-weight:800;">Bank kartasi (Uzcard / Humo)</div>
+    <span class="payme-belgi" title="Karta ma'lumotlari Payme orqali himoyalanadi">Payme</span>
+  </div>
+
+  <div id="kBosqich1">
+    <div class="form-group">
+      <label class="form-label" for="kRaqam">Karta raqami</label>
+      <input id="kRaqam" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="8600 0000 0000 0000" maxlength="19" style="letter-spacing:1.5px;font-weight:600;">
+    </div>
+    <div class="form-group" style="max-width:160px;">
+      <label class="form-label" for="kMuddat">Amal qilish muddati</label>
+      <input id="kMuddat" class="form-control" inputmode="numeric" autocomplete="cc-exp" placeholder="OO/YY" maxlength="5" style="letter-spacing:1.5px;font-weight:600;">
+    </div>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text2);line-height:1.55;cursor:pointer;margin:6px 0 14px;">
+      <input type="checkbox" id="kRozilik" style="margin-top:3px;width:17px;height:17px;accent-color:var(--accent);flex-shrink:0;">
+      <span>Sinov muddati tugagach va keyin <b>har oy</b> tanlangan tarif narxi shu kartadan <b>avtomatik yechilishiga</b> roziman.
+        Avtomatik to'lovni istalgan vaqtda «Obuna» bo'limida o'chirishim mumkin.
+        <a href="{% url 'shartlar' %}" target="_blank" rel="noopener">Foydalanish shartlari</a>.</span>
+    </label>
+    <button type="button" class="btn btn-primary" id="kYubor" style="width:100%;justify-content:center;"><i class="fas fa-lock"></i> SMS kod olish</button>
+  </div>
+
+  <div id="kBosqich2" hidden>
+    <div style="font-size:13.5px;color:var(--text2);margin-bottom:12px;" id="kTelefon"></div>
+    <div class="form-group" style="max-width:220px;">
+      <label class="form-label" for="kKod">SMS kod</label>
+      <input id="kKod" class="form-control" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" style="letter-spacing:5px;font-weight:700;font-size:18px;">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" id="kTasdiq" style="flex:1;justify-content:center;"><i class="fas fa-check"></i> Tasdiqlash</button>
+      <button type="button" class="btn btn-outline" id="kOrqaga"><i class="fas fa-arrow-left"></i> Kartani o'zgartirish</button>
+    </div>
+  </div>
+
+  <div id="kXato" role="alert" style="display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:rgba(239,68,68,.10);color:#b91c1c;"></div>
+  <div style="font-size:11.5px;color:var(--text3);margin-top:14px;line-height:1.5;">
+    <i class="fas fa-shield-halved"></i> Karta raqami Savdoyim'da saqlanmaydi — u Payme'ga uzatiladi, bizda faqat himoyalangan token qoladi. Ro'yxatdan o'tishda pul yechilmaydi.
+  </div>
+</div>
+
+<script>
+(function () {
+  const YUBOR = "{% url 'obuna_karta_yubor' %}", TASDIQ = "{% url 'obuna_karta_tasdiq' %}";
+  const KEYINGI = "{{ keyingi|default:''|escapejs }}";
+  const $ = id => document.getElementById(id);
+
+  function xato(m) { const e = $('kXato'); e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; }
+  function band(b, ha, matn) { b.disabled = ha; if (ha) { b.dataset.asl = b.innerHTML; b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + matn; } else if (b.dataset.asl) b.innerHTML = b.dataset.asl; }
+
+  async function post(url, data) {
+    let j = {};
+    try {
+      const r = await fetch(url, { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': "{{ csrf_token }}" }, body: JSON.stringify(data) });
+      j = await r.json();
+    } catch (e) { throw new Error("Internet aloqasini tekshiring."); }
+    if (!j.ok) throw new Error(j.xato || "Xatolik yuz berdi");
+    return j;
+  }
+
+  $('kRaqam').addEventListener('input', e => {
+    const r = e.target.value.replace(/\D/g, '').slice(0, 16);
+    e.target.value = r.replace(/(\d{4})(?=\d)/g, '$1 ');
+  });
+  $('kMuddat').addEventListener('input', e => {
+    let r = e.target.value.replace(/\D/g, '').slice(0, 4);
+    e.target.value = r.length > 2 ? r.slice(0, 2) + '/' + r.slice(2) : r;
+  });
+  $('kKod').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+
+  $('kYubor').addEventListener('click', async () => {
+    xato('');
+    const raqam = $('kRaqam').value.replace(/\D/g, ''), muddat = $('kMuddat').value.replace(/\D/g, '');
+    if (raqam.length !== 16) return xato("Karta raqami 16 ta raqamdan iborat bo'lsin.");
+    if (muddat.length !== 4 || +muddat.slice(0, 2) < 1 || +muddat.slice(0, 2) > 12) return xato("Amal qilish muddatini OO/YY ko'rinishida yozing.");
+    if (!$('kRozilik').checked) return xato("Avtomatik yechishga rozilikni belgilang.");
+    const b = $('kYubor'); band(b, true, 'Yuborilmoqda...');
+    try {
+      const v = await post(YUBOR, { raqam, muddat, rozilik: true });
+      $('kTelefon').innerHTML = "SMS kod <b>" + (v.telefon || 'telefoningizga').replace(/[<>&]/g, '') + "</b> raqamiga yuborildi.";
+      $('kBosqich1').hidden = true; $('kBosqich2').hidden = false; $('kKod').focus();
+    } catch (e) { xato(e.message); }
+    band(b, false);
+  });
+
+  $('kOrqaga').addEventListener('click', () => { $('kBosqich2').hidden = true; $('kBosqich1').hidden = false; xato(''); });
+
+  $('kTasdiq').addEventListener('click', async () => {
+    xato('');
+    const kod = $('kKod').value;
+    if (kod.length !== 6) return xato("SMS koddagi 6 ta raqamni kiriting.");
+    const b = $('kTasdiq'); band(b, true, 'Tekshirilmoqda...');
+    try {
+      await post(TASDIQ, { kod });
+      location.href = KEYINGI || location.href;
+    } catch (e) { xato(e.message); band(b, false); }
+  });
+})();
+</script>

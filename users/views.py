@@ -14,6 +14,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.core.cache import cache
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Avg
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -22,8 +23,9 @@ logger = logging.getLogger(__name__)
 
 from .models import (
     CustomUser, DokonEgasiProfil, SotuvchiProfil,
-    DistribyutorProfil, ZavodProfil, YetkazibBeruvchiProfil, MijozProfil, Reyting, Bildirishnoma
+    DistribyutorProfil, ZavodProfil, YetkazibBeruvchiProfil, MijozProfil, Reyting, Bildirishnoma, TelegramLink
 )
+from users.sana import kun_boshi, kun_oxiri
 
 # ── Email tasdiqlash sozlamalari (#ro'yxatdan o'tish) ──
 EMAIL_KOD_TTL = 60        # emailga borgan har qanday kod 60 soniya amal qiladi
@@ -33,6 +35,24 @@ REG_BLOCK_TTL = 3600      # 4 martadan keyin 1 soat blok
 
 def _reg_keys(email):
     return (f'reg_code:{email}', f'reg_attempts:{email}', f'reg_block:{email}')
+
+
+def _sorov_lugati(request):
+    """JSON tanasi (faqat obyekt bo'lsa) yoki forma maydonlari. Buzuq JSON / ro'yxat / null -> forma (bo'sh)."""
+    if request.content_type and 'json' in request.content_type:
+        try:
+            d = json.loads(request.body or b'{}')
+        except (ValueError, TypeError):
+            d = None
+        if isinstance(d, dict):
+            return d
+    return request.POST
+
+
+def _sorov_matni(request, kalit, uzunlik=300):
+    """So'rovdagi matn maydoni. Matn bo'lmasa (son, ro'yxat, obyekt, null) — bo'sh satr (500 emas)."""
+    v = _sorov_lugati(request).get(kalit, '')
+    return v.strip()[:uzunlik] if isinstance(v, str) else ''
 
 
 _PAROL_XATO = {
@@ -92,14 +112,7 @@ def _send_email_code(email, code, maqsad="Tasdiqlash"):
 @require_POST
 def send_register_code(request):
     """Ro'yxatdan o'tishda email tasdiqlash kodi (60s amal, 4 marta limit, 1 soat blok)."""
-    if request.content_type and 'application/json' in request.content_type:
-        try:
-            email = json.loads(request.body).get('email', '')
-        except Exception:
-            email = ''
-    else:
-        email = request.POST.get('email', '')
-    email = (email or '').strip().lower()
+    email = _sorov_matni(request, 'email', 254).lower()
 
     if not email or '@' not in email or len(email) > 254:
         return JsonResponse({'ok': False, 'error': "To'g'ri email manzil kiriting."}, status=400)
@@ -197,11 +210,7 @@ def ism_xatosi(ism):
 @require_POST
 def check_dokon(request):
     """Sotuvchi ro'yxatida egasi username'ini live tekshiradi -> do'kon nomini qaytaradi."""
-    try:
-        uname = json.loads(request.body).get('username', '')
-    except Exception:
-        uname = request.POST.get('username', '')
-    uname = (uname or '').strip().lower()
+    uname = _sorov_matni(request, 'username', 150).lower()
     if not uname:
         return JsonResponse({'ok': False, 'reason': "Username kiriting"})
     from .services import ip_cheklov
@@ -219,11 +228,7 @@ def check_dokon(request):
 @require_POST
 def check_username(request):
     """Live username tekshiruvi (Instagram-dek): format + bandligi. JSON qaytaradi."""
-    try:
-        username = json.loads(request.body).get('username', '')
-    except Exception:
-        username = request.POST.get('username', '')
-    username = (username or '').strip().lower()
+    username = _sorov_matni(request, 'username', 150).lower()
     xato = username_xatosi(username)
     if xato:
         return JsonResponse({'ok': False, 'available': False, 'reason': xato})
@@ -239,19 +244,16 @@ def check_username(request):
 def check_password(request):
     """Ro'yxatdan o'tishning 1-qadamida parolni server qoidalari (AUTH_PASSWORD_VALIDATORS) bilan
     tekshiradi — oddiy/faqat raqam/username'ga o'xshash parol 2-qadamdan keyin emas, darhol aytiladi."""
-    try:
-        d = json.loads(request.body)
-    except Exception:
-        d = request.POST
     from .services import ip_cheklov
     if ip_cheklov(request, 'check_password', 60, 60):
         return JsonResponse({'ok': False, 'reason': "Juda ko'p so'rov — biroz kuting"}, status=429)
-    parol = str(d.get('password') or '')[:128]
+    parol = _sorov_lugati(request).get('password')
+    parol = parol[:128] if isinstance(parol, str) else ''
     if len(parol) < 8:
         return JsonResponse({'ok': False, 'reason': "Parol kamida 8 ta belgidan iborat bo'lishi kerak."})
     try:
-        validate_password(parol, CustomUser(username=str(d.get('username') or '')[:30],
-                                            first_name=str(d.get('ism') or '')[:60]))
+        validate_password(parol, CustomUser(username=_sorov_matni(request, 'username', 30),
+                                            first_name=_sorov_matni(request, 'ism', 60)))
     except ValidationError as e:
         return JsonResponse({'ok': False, 'reason': _parol_xatolari(e)})
     return JsonResponse({'ok': True})
@@ -269,6 +271,31 @@ def _redirect_by_role(user):
     if user.rol not in urls and user.is_staff:
         return redirect('barkod_bazasi')     # rolsiz admin: login <-> login aylanib qolmasin
     return redirect(urls.get(user.rol, 'login'))
+
+
+_ROL_PROFILI = {
+    'dokon_egasi': 'dokon_profil', 'sotuvchi': 'sotuvchi_profil', 'distribyutor': 'distribyutor_profil',
+    'zavod': 'zavod_profil', 'yetkazib_beruvchi': 'yetkazuvchi_profil', 'mijoz': 'mijoz_profil',
+}
+
+
+def _profilsiz_chiqar(request):
+    """Rolining profili yo'q foydalanuvchi (eski xato yoki o'chirilgan profil): dashboard -> login -> dashboard
+    cheksiz aylanmasligi uchun tizimdan chiqariladi. -> True bo'lsa chiqarildi."""
+    from django.core.exceptions import ObjectDoesNotExist
+    user = request.user
+    nom = _ROL_PROFILI.get(getattr(user, 'rol', None))
+    if not nom:
+        return False
+    try:
+        getattr(user, nom)
+        return False
+    except ObjectDoesNotExist:
+        logger.warning("Profilsiz foydalanuvchi tizimdan chiqarildi: id=%s rol=%s", user.id, user.rol)
+        logout(request)
+        messages.error(request, "Hisobingiz profili topilmadi. Qo'llab-quvvatlash xizmatiga murojaat qiling "
+                                "yoki boshqa hisob bilan kiring.")
+        return True
 
 
 # ── Login brute-force himoyasi (parolni cheksiz tanlashni to'sadi) ──
@@ -306,15 +333,18 @@ def login_nomini_aniqla(kiritilgan):
 
 
 def login_view(request):
-    if request.user.is_authenticated:
+    if request.user.is_authenticated and not _profilsiz_chiqar(request):
         return _redirect_by_role(request.user)
     if request.method == 'POST':
         username = login_nomini_aniqla(request.POST.get('username', ''))
         password = request.POST.get('password', '')
-        kalit = _login_kalit(request, username)
-        # Juda ko'p xato urinishdan keyin vaqtincha bloklaymiz
-        hisob_kalit = _login_hisob_kaliti(username)
-        if cache.get(kalit, 0) >= LOGIN_MAX_URINISH or cache.get(hisob_kalit, 0) >= LOGIN_MAX_URINISH * 4:
+        # Juda ko'p xato urinishdan keyin vaqtincha bloklaymiz. YAGONA qoida (API, bot, admin bilan bir xil):
+        # shu IP 7 marta xato qilgan bo'lsa yoki hisobga jami 28+ xato bo'lib, shu IP ham xato qilgan bo'lsa.
+        # Ilgari bu yerda "hisobga 28 xato = hamma uchun blok" edi — begona odam egasini o'z do'konidan
+        # 15 daqiqaga (takrorlab — doimiy) "qulflab" qo'ya olardi.
+        from .services import login_bloklangan, login_tozala
+        ip = client_ip(request)
+        if login_bloklangan(ip, username):
             messages.error(request, f"Juda ko'p urinish. {LOGIN_BLOK_DAQIQA} daqiqadan keyin qayta urining.")
             return render(request, 'login.html')
         user = authenticate(request, username=username, password=password)
@@ -322,8 +352,7 @@ def login_view(request):
             if not user.tasdiqlangan and user.rol in ['sotuvchi']:
                 messages.error(request, "Hisobingiz hali tasdiqlanmagan!")
                 return render(request, 'login.html')
-            cache.delete(kalit)   # muvaffaqiyatli kirish -> hisoblagichni tozalaymiz
-            cache.delete(hisob_kalit)
+            login_tozala(ip, username)   # muvaffaqiyatli kirish -> hisoblagichni tozalaymiz
             login(request, user)
             return _redirect_by_role(user)
         # Xato urinishni qayd qilamiz (va xavfsizlik jurnaliga yozamiz)
@@ -334,7 +363,7 @@ def login_view(request):
 
 
 def register_view(request):
-    if request.user.is_authenticated:
+    if request.user.is_authenticated and not _profilsiz_chiqar(request):
         return _redirect_by_role(request.user)
 
     if request.method == 'POST':
@@ -413,7 +442,17 @@ def register_view(request):
         if rol in ('distribyutor', 'zavod') and not data.get('kompaniya_nomi', '').strip():
             messages.error(request, "Distribyutor (kompaniya) nomini kiriting!")
             return render(request, 'register.html')
-        # Do'kon joylashuvi ixtiyoriy (keyin profil/sozlamalardan qo'shsa bo'ladi)
+        # Do'kon joylashuvi ixtiyoriy (keyin profil/sozlamalardan qo'shsa bo'ladi), lekin berilsa — to'g'ri son.
+        # Tekshiruv foydalanuvchi yaratilishidan OLDIN (aks holda profilsiz foydalanuvchi qolib ketardi).
+        from .validators import koordinata
+        try:
+            lat = koordinata(data.get('latitude'), 90)
+            lng = koordinata(data.get('longitude'), 180)
+        except ValueError:
+            messages.error(request, "Joylashuv noto'g'ri. Xaritadan qayta tanlang yoki bo'sh qoldiring.")
+            return render(request, 'register.html')
+        if lat is None or lng is None:
+            lat = lng = None
 
         # Email tasdiqlash (faqat email kiritilgan bo'lsa): faqat oxirgi kod ishlaydi
         tasdiq_kodi = data.get('tasdiq_kodi', '').strip()
@@ -440,117 +479,116 @@ def register_view(request):
         cache.delete(attempts_key)
         cache.delete(block_key)
 
-        user = CustomUser.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=ism,
-            telefon=telefon,
-            rol=rol,
-            tasdiqlangan=False,
-            rozilik_vaqti=timezone.now(),
-        )
-
-        if rol == 'dokon_egasi':
-            user.tasdiqlangan = True
-            user.save()
-
-            lat = data.get('latitude', '') or None
-            lng = data.get('longitude', '') or None
-
-            DokonEgasiProfil.objects.create(
-                foydalanuvchi=user,
-                dokon_nomi=data.get('dokon_nomi', ''),
-                soliq_raqami=data.get('soliq_raqami', ''),
-                manzil=data.get('manzil', ''),
-                latitude=float(lat) if lat else None,
-                longitude=float(lng) if lng else None,
-            )
-            messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
-            login(request, user)
-            return _redirect_by_role(user)
-
-        elif rol == 'sotuvchi':
-            # So'rov FAQAT do'kon egasining username'i orqali yuboriladi (#22)
-            dokon_username = data.get('dokon_username', '').strip()
-            dokon = None
-            if dokon_username:
-                owner = CustomUser.objects.filter(
-                    username__iexact=dokon_username, rol='dokon_egasi'
-                ).first()
-                if owner:
-                    dokon = DokonEgasiProfil.objects.filter(foydalanuvchi=owner).first()
-            if not dokon:
-                user.delete()
-                messages.error(request, "Bunday username bilan do'kon egasi topilmadi! Do'kon egasining username'ini to'g'ri kiriting.")
-                return render(request, 'register.html')
-            SotuvchiProfil.objects.create(
-                foydalanuvchi=user,
-                dokon=dokon,
-                sorov_holati='kutilmoqda',
-            )
-            messages.success(request, "So'rov yuborildi! Dokon egasi tasdiqlashini kuting.")
-
-        elif rol == 'zavod':
-            user.tasdiqlangan = True
-            user.save()
-            ZavodProfil.objects.create(
-                foydalanuvchi=user,
-                kompaniya_nomi=data.get('kompaniya_nomi', '').strip(),
-                soliq_raqami=soliq_raqami,
-                mahsulot_turi=data.get('mahsulot_turi', ''),
-                manzil=data.get('manzil', ''),
+        # Foydalanuvchi va profil birga yaratiladi: biror xato bo'lsa — hech narsa qolmaydi
+        with transaction.atomic():
+            user = CustomUser.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=ism,
                 telefon=telefon,
+                rol=rol,
+                tasdiqlangan=False,
+                rozilik_vaqti=timezone.now(),
             )
 
-        elif rol == 'distribyutor':
-            user.tasdiqlangan = True
-            user.save()
-            zp = DistribyutorProfil.objects.create(
-                foydalanuvchi=user,
-                kompaniya_nomi=data.get('kompaniya_nomi', ''),
-                soliq_raqami=data.get('soliq_raqami', ''),
-                mchj_nomi=data.get('mchj_nomi', ''),
-                mahsulot_turi=data.get('mahsulot_turi', ''),
-            )
-            if 'hujjat' in request.FILES:
-                from .validators import hujjat_kengaytma, hujjat_hajmi
-                fayl = request.FILES['hujjat']
-                try:
-                    hujjat_kengaytma(fayl)
-                    hujjat_hajmi(fayl)
-                    zp.hujjatlar = fayl
-                    zp.save()
-                except ValidationError as e:
-                    messages.warning(request, "Hujjat qabul qilinmadi: " + " ".join(e.messages))
-            messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
-            login(request, user)
-            return _redirect_by_role(user)
+            if rol == 'dokon_egasi':
+                user.tasdiqlangan = True
+                user.save()
 
-        elif rol == 'yetkazib_beruvchi':
-            mashina_raqami = data.get('mashina_raqami', '').strip()
-            if not mashina_raqami:
-                user.delete()
-                messages.error(request, "Davlat raqamini kiriting!")
-                return render(request, 'register.html')
-            user.tasdiqlangan = True
-            user.save()
-            YetkazibBeruvchiProfil.objects.create(
-                foydalanuvchi=user,
-                mashina_raqami=mashina_raqami,
-                mashina_turi=data.get('mashina_turi', ''),
-            )
-            messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
-            login(request, user)
-            return _redirect_by_role(user)
+                DokonEgasiProfil.objects.create(
+                    foydalanuvchi=user,
+                    dokon_nomi=data.get('dokon_nomi', ''),
+                    soliq_raqami=data.get('soliq_raqami', ''),
+                    manzil=data.get('manzil', ''),
+                    latitude=lat,
+                    longitude=lng,
+                )
+                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                login(request, user)
+                return _redirect_by_role(user)
 
-        elif rol == 'mijoz':
-            user.tasdiqlangan = True
-            user.save()
-            MijozProfil.objects.create(foydalanuvchi=user)
-            messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
-            login(request, user)
-            return _redirect_by_role(user)
+            elif rol == 'sotuvchi':
+                # So'rov FAQAT do'kon egasining username'i orqali yuboriladi (#22)
+                dokon_username = data.get('dokon_username', '').strip()
+                dokon = None
+                if dokon_username:
+                    owner = CustomUser.objects.filter(
+                        username__iexact=dokon_username, rol='dokon_egasi'
+                    ).first()
+                    if owner:
+                        dokon = DokonEgasiProfil.objects.filter(foydalanuvchi=owner).first()
+                if not dokon:
+                    user.delete()
+                    messages.error(request, "Bunday username bilan do'kon egasi topilmadi! Do'kon egasining username'ini to'g'ri kiriting.")
+                    return render(request, 'register.html')
+                SotuvchiProfil.objects.create(
+                    foydalanuvchi=user,
+                    dokon=dokon,
+                    sorov_holati='kutilmoqda',
+                )
+                messages.success(request, "So'rov yuborildi! Dokon egasi tasdiqlashini kuting.")
+
+            elif rol == 'zavod':
+                user.tasdiqlangan = True
+                user.save()
+                ZavodProfil.objects.create(
+                    foydalanuvchi=user,
+                    kompaniya_nomi=data.get('kompaniya_nomi', '').strip(),
+                    soliq_raqami=soliq_raqami,
+                    mahsulot_turi=data.get('mahsulot_turi', ''),
+                    manzil=data.get('manzil', ''),
+                    telefon=telefon,
+                )
+
+            elif rol == 'distribyutor':
+                user.tasdiqlangan = True
+                user.save()
+                zp = DistribyutorProfil.objects.create(
+                    foydalanuvchi=user,
+                    kompaniya_nomi=data.get('kompaniya_nomi', ''),
+                    soliq_raqami=data.get('soliq_raqami', ''),
+                    mchj_nomi=data.get('mchj_nomi', ''),
+                    mahsulot_turi=data.get('mahsulot_turi', ''),
+                )
+                if 'hujjat' in request.FILES:
+                    from .validators import hujjat_kengaytma, hujjat_hajmi
+                    fayl = request.FILES['hujjat']
+                    try:
+                        hujjat_kengaytma(fayl)
+                        hujjat_hajmi(fayl)
+                        zp.hujjatlar = fayl
+                        zp.save()
+                    except ValidationError as e:
+                        messages.warning(request, "Hujjat qabul qilinmadi: " + " ".join(e.messages))
+                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                login(request, user)
+                return _redirect_by_role(user)
+
+            elif rol == 'yetkazib_beruvchi':
+                mashina_raqami = data.get('mashina_raqami', '').strip()
+                if not mashina_raqami:
+                    user.delete()
+                    messages.error(request, "Davlat raqamini kiriting!")
+                    return render(request, 'register.html')
+                user.tasdiqlangan = True
+                user.save()
+                YetkazibBeruvchiProfil.objects.create(
+                    foydalanuvchi=user,
+                    mashina_raqami=mashina_raqami,
+                    mashina_turi=data.get('mashina_turi', ''),
+                )
+                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                login(request, user)
+                return _redirect_by_role(user)
+
+            elif rol == 'mijoz':
+                user.tasdiqlangan = True
+                user.save()
+                MijozProfil.objects.create(foydalanuvchi=user)
+                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                login(request, user)
+                return _redirect_by_role(user)
 
     return render(request, 'register.html')
 
@@ -574,67 +612,102 @@ def _kod_hash(code):
     return hashlib.sha256(f"{settings.SECRET_KEY}:{code}".encode()).hexdigest()
 
 
-def forgot_password_view(request):
-    """Parolni EMAIL orqali tiklash: kod yuborish -> kod + yangi parol.
+def _telegram_kod_yubor(chat_id, matn):
+    """Kodni foydalanuvchining Telegram botdagi chatiga yuboradi. Muvaffaqiyatli bo'lsa True."""
+    token = (getattr(settings, 'TELEGRAM_BOT_TOKEN', '') or '').strip()
+    if not token or not chat_id:
+        return False
+    try:
+        import requests
+        r = requests.post(f'https://api.telegram.org/bot{token}/sendMessage',
+                          data={'chat_id': chat_id, 'text': matn}, timeout=8)
+        return r.ok and r.json().get('ok') is True
+    except Exception:
+        logger.warning("Parol tiklash kodi Telegramga yuborilmadi (chat=%s)", chat_id, exc_info=True)
+        return False
 
+
+def forgot_password_view(request):
+    """Parolni tiklash: email YOKI login -> kod (email va/yoki Telegram bot) -> kod + yangi parol.
+
+    Bozordagi sotuvchida ko'pincha email yo'q — Telegram botga ulangan bo'lsa kod botga boradi.
     Xavfsizlik: kod serverda (keshda) foydalanuvchi bo'yicha HASH ko'rinishida saqlanadi,
     60 soniya amal qiladi va 5 ta xato urinishdan keyin bekor bo'ladi; yuborish soni
-    cheklangan; email bor-yo'qligi oshkor qilinmaydi; kod faqat lokal (DEBUG) rejimda
+    cheklangan; hisob bor-yo'qligi oshkor qilinmaydi; kod faqat lokal (DEBUG) rejimda
     ekranda ko'rsatiladi."""
-    umumiy_xabar = ("Agar bu email ro'yxatdan o'tgan bo'lsa, unga tasdiqlash kodi yuborildi. "
-                    "Pochtangizni (va Spam papkasini) tekshiring.")
+    umumiy_xabar = ("Agar bunday hisob bo'lsa, tasdiqlash kodi unga ulangan email va/yoki Telegram botga "
+                    "yuborildi. Email ham, bot ham ulanmagan bo'lsa — do'kon egasi yoki administratorga murojaat qiling.")
+
+    # Kirgan foydalanuvchi parolni Sozlamalar sahifasida o'zgartiradi (bu sahifa faqat mehmon uchun)
+    if request.user.is_authenticated and not _profilsiz_chiqar(request):
+        return _redirect_by_role(request.user)
 
     if request.method == 'POST':
         action = request.POST.get('action', 'send_code')
 
         if action == 'send_code':
-            email = request.POST.get('email', '').strip().lower()
+            kirish = request.POST.get('email', '').strip()[:254]
             ip_kalit = f"pw_ip:{client_ip(request)}"
             if cache.get(ip_kalit, 0) >= PW_IP_MAX:
                 messages.error(request, "Juda ko'p urinish. Birozdan so'ng qayta urining.")
                 return render(request, 'forgot_password.html', {'step': 'email'})
             cache.set(ip_kalit, cache.get(ip_kalit, 0) + 1, 3600)
-            request.session['pw_reset_email'] = email
 
-            user = CustomUser.objects.filter(email__iexact=email).first() if email else None
+            user = None
+            if kirish:
+                qs = CustomUser.objects.filter(is_active=True)
+                user = (qs.filter(email__iexact=kirish).first() if '@' in kirish
+                        else qs.filter(username__iexact=kirish).first())
+            request.session['pw_reset_uid'] = user.id if user else None
             if user:
+                tg = TelegramLink.objects.filter(foydalanuvchi=user).first()
                 yub_kalit = f"pw_send:{user.id}"
-                if cache.get(yub_kalit, 0) < PW_MAX_YUBORISH:
+                if (user.email or tg) and cache.get(yub_kalit, 0) < PW_MAX_YUBORISH:
                     cache.set(yub_kalit, cache.get(yub_kalit, 0) + 1, 3600)
                     code = _kod_yarat()
                     cache.set(f"pw_code:{user.id}", {'h': _kod_hash(code), 'xato': 0,
                                                       'tugash': time.time() + PW_KOD_TTL}, PW_KOD_TTL)
-                    try:
-                        if _email_sozlanmagan_prod():
-                            raise RuntimeError("Email sozlanmagan")
-                        send_mail(
-                            subject="Savdoyim — Parolni tiklash kodi",
-                            message=(
-                                f"Assalomu alaykum!\n\n"
-                                f"Sizning login (username): {user.username}\n"
-                                f"Parolni tiklash kodi: {code} ({PW_KOD_TTL} soniya amal qiladi)\n\n"
-                                f"Agar bu so'rovni siz yubormagan bo'lsangiz, ushbu xabarni e'tiborsiz qoldiring.\n\n"
-                                f"Savdoyim jamoasi"
-                            ),
-                            from_email=settings.DEFAULT_FROM_EMAIL,
-                            recipient_list=[user.email],
-                            fail_silently=False,
-                        )
-                        if test_rejimi():
-                            messages.info(request, f"LOKAL TEST REJIMI (email sozlanmagan). Kod: {code}")
-                    except Exception:
-                        logger.exception("Parol tiklash kodi emailga yuborilmadi (user=%s)", user.id)
+                    yuborildi = False
+                    if user.email:
+                        try:
+                            if _email_sozlanmagan_prod():
+                                raise RuntimeError("Email sozlanmagan")
+                            send_mail(
+                                subject="Savdoyim — Parolni tiklash kodi",
+                                message=(
+                                    f"Assalomu alaykum!\n\n"
+                                    f"Sizning login (username): {user.username}\n"
+                                    f"Parolni tiklash kodi: {code} ({PW_KOD_TTL} soniya amal qiladi)\n\n"
+                                    f"Agar bu so'rovni siz yubormagan bo'lsangiz, ushbu xabarni e'tiborsiz qoldiring.\n\n"
+                                    f"Savdoyim jamoasi"
+                                ),
+                                from_email=settings.DEFAULT_FROM_EMAIL,
+                                recipient_list=[user.email],
+                                fail_silently=False,
+                            )
+                            yuborildi = True
+                            if test_rejimi():
+                                messages.info(request, f"LOKAL TEST REJIMI (email sozlanmagan). Kod: {code}")
+                        except Exception:
+                            logger.exception("Parol tiklash kodi emailga yuborilmadi (user=%s)", user.id)
+                    if tg and _telegram_kod_yubor(tg.chat_id, (
+                            f"🔑 Savdoyim — parolni tiklash\n\n"
+                            f"Login: {user.username}\n"
+                            f"Kod: {code} ({PW_KOD_TTL} soniya amal qiladi)\n\n"
+                            f"Bu so'rovni siz yubormagan bo'lsangiz, xabarni e'tiborsiz qoldiring.")):
+                        yuborildi = True
+                    if not yuborildi:
                         cache.delete(f"pw_code:{user.id}")
-                        messages.error(request, "Email hozircha yuborilmadi. Iltimos, birozdan so'ng qayta urinib ko'ring.")
+                        messages.error(request, "Kod hozircha yuborilmadi. Iltimos, birozdan so'ng qayta urinib ko'ring.")
                         return render(request, 'forgot_password.html', {'step': 'email'})
             messages.success(request, umumiy_xabar)
-            return render(request, 'forgot_password.html', {'step': 'code', 'email': email, 'ttl': PW_KOD_TTL})
+            return render(request, 'forgot_password.html', {'step': 'code', 'ttl': PW_KOD_TTL})
 
         elif action == 'reset':
             code = request.POST.get('code', '').strip()
             new_password = request.POST.get('new_password', '')
-            email = request.session.get('pw_reset_email', '')
-            user = CustomUser.objects.filter(email__iexact=email).first() if email else None
+            uid = request.session.get('pw_reset_uid')
+            user = CustomUser.objects.filter(id=uid, is_active=True).first() if uid else None
             yozuv = cache.get(f"pw_code:{user.id}") if user else None
             if not yozuv:
                 messages.error(request, "Kod noto'g'ri yoki muddati tugagan. Qaytadan kod oling.")
@@ -648,19 +721,19 @@ def forgot_password_view(request):
                 cache.set(f"pw_code:{user.id}", yozuv, _qolgan_ttl(yozuv))
                 messages.error(request, "Kod noto'g'ri!")
                 return render(request, 'forgot_password.html',
-                              {'step': 'code', 'email': email, 'ttl': _qolgan_ttl(yozuv)})
+                              {'step': 'code', 'ttl': _qolgan_ttl(yozuv)})
             try:
                 validate_password(new_password, user)
             except ValidationError as e:
                 messages.error(request, "Yangi parol: " + _parol_xatolari(e))
                 return render(request, 'forgot_password.html',
-                              {'step': 'code', 'email': email, 'ttl': _qolgan_ttl(yozuv)})
+                              {'step': 'code', 'ttl': _qolgan_ttl(yozuv)})
             cache.delete(f"pw_code:{user.id}")
             user.set_password(new_password)
             user.save()
             # Parol tiklandi -> eski sessiyalar, API token va Telegram bog'lanishi bekor
             foydalanuvchi_kirishlarini_bekor_qil(user)
-            request.session.pop('pw_reset_email', None)
+            request.session.pop('pw_reset_uid', None)
             messages.success(request, "Parol muvaffaqiyatli o'zgartirildi! Endi kirishingiz mumkin.")
             return redirect('login')
 
@@ -720,8 +793,8 @@ def dokon_egasi_dashboard(request):
         else:
             summa = float(SavdoChek.objects.filter(
                 dokon=profil,
-                yaratilgan__date__gte=bosh,
-                yaratilgan__date__lte=min(oxir_d, bugun),
+                yaratilgan__gte=kun_boshi(bosh),
+                yaratilgan__lt=kun_oxiri(min(oxir_d, bugun)),
             ).aggregate(s=Sum('jami'))['s'] or 0)
         foiz = min(round(summa / 30_000_000 * 100, 1), 100) if summa else 0
         yillik_data.append({'nom': _OY[oy - 1], 'summa': summa, 'foiz': foiz})
@@ -893,7 +966,7 @@ def yetkazuvchi_dashboard(request):
     # Kunlik hisobot (yetkazilgan vaqt bo'yicha; eski yozuvlarda — oxirgi o'zgarish) + reyting
     bugun = timezone.localdate()
     kun_stat = Jonatma.objects.filter(
-        Q(yetkazilgan_vaqt__date=bugun) | Q(yetkazilgan_vaqt__isnull=True, yangilangan__date=bugun),
+        Q(yetkazilgan_vaqt__gte=kun_boshi(bugun), yetkazilgan_vaqt__lt=kun_oxiri(bugun)) | Q(yetkazilgan_vaqt__isnull=True, yangilangan__gte=kun_boshi(bugun), yangilangan__lt=kun_oxiri(bugun)),
         yetkazuvchi=profil, holat='yetkazildi').aggregate(n=Count('id'), summa=Sum('jami_summa'))
     faol_soni = sum(1 for j in jonatmalar if j.holat in ('qabul_qilindi', 'yolda'))
     reyting_agg = Reyting.objects.filter(baholanuvchi=request.user).aggregate(o=Avg('yulduz'), n=Count('id'))
@@ -980,7 +1053,8 @@ def _masofa_qoy(mahsulotlar, joy):
         d = m.dokon
         m.masofa_km = (round(_masofa_km(joy[0], joy[1], d.latitude, d.longitude), 1)
                        if d and d.latitude and d.longitude else None)
-    royxat.sort(key=lambda m: (m.masofa_km is None, m.masofa_km or 0))
+    # Pro tarif do'konlari (ustun) — birinchi; ichida eng yaqini birinchi
+    royxat.sort(key=lambda m: (-getattr(m, 'ustun', 0), m.masofa_km is None, m.masofa_km or 0))
     return royxat
 
 
@@ -995,31 +1069,34 @@ def _mahsulot_browse_context(request):
 
     # Faqat DO'KON mahsulotlari marketplace'da ko'rinadi. Distribyutor o'z katalogiga
     # qo'shgan mahsulot (dokon=None) mijoz/mehmonga chiqmaydi.
+    from obuna.services import faol_dokon_q, vitrina_ustun_ann
+    # Pro tarifdagi do'konlar mahsulotlari mijozlarga birinchi ko'rsatiladi (ustun=1)
     baza = Mahsulot.objects.filter(
-        soni__gt=0, faol=True, dokon__isnull=False
-    ).select_related('dokon')
+        faol_dokon_q(), soni__gt=0, faol=True, dokon__isnull=False
+    ).select_related('dokon').annotate(ustun=vitrina_ustun_ann())
     # Yagona kategoriya qatori: faqat mahsuloti bor turlar (ko'pi birinchi) + soni; tanlangani doim ko'rinadi
     kategoriyalar = [k for k in Kategoriya.objects.annotate(soni=Count('mahsulot', filter=Q(
-        mahsulot__soni__gt=0, mahsulot__faol=True, mahsulot__dokon__isnull=False))).order_by('-soni', 'id')
+        faol_dokon_q('mahsulot__dokon'), mahsulot__soni__gt=0, mahsulot__faol=True,
+        mahsulot__dokon__isnull=False))).order_by('-soni', 'id')
         if k.soni or k.nomi == kategoriya_nomi]
     tavsiya = False
 
     joy = _foydalanuvchi_joyi(request)
     if qidiruv:
         # Nom bo'yicha qidiruv (GPS yoqilgan bo'lsa — eng yaqin do'kon birinchi)
-        mahsulotlar = _masofa_qoy(baza.filter(nomi__icontains=qidiruv)[:200], joy)
+        mahsulotlar = _masofa_qoy(baza.filter(nomi__icontains=qidiruv).order_by('-ustun', '-yaratilgan')[:200], joy)
     elif kategoriya_nomi:
         # Faqat tanlangan kategoriya mahsulotlari (#17)
-        mahsulotlar = _masofa_qoy(baza.filter(kategoriya__nomi=kategoriya_nomi).order_by('-yaratilgan')[:200], joy)
+        mahsulotlar = _masofa_qoy(baza.filter(kategoriya__nomi=kategoriya_nomi).order_by('-ustun', '-yaratilgan')[:200], joy)
     else:
         # Kirganda — kategoriyalar bo'yicha bo'limlar (har birida yangi mahsulotlar, rasmi bilan)
-        mahsulotlar = baza.order_by('-yaratilgan')[:24]
+        mahsulotlar = baza.order_by('-ustun', '-yaratilgan')[:24]
         tavsiya = True
 
     bolimlar = []
     if tavsiya:
         guruhlar = {}
-        for m in _masofa_qoy(baza.select_related('kategoriya').order_by('-yaratilgan')[:400], joy):
+        for m in _masofa_qoy(baza.select_related('kategoriya').order_by('-ustun', '-yaratilgan')[:400], joy):
             guruhlar.setdefault(m.kategoriya_id, []).append(m)
         kat_map = {k.id: k for k in kategoriyalar}
         for kid, royxat in sorted(guruhlar.items(), key=lambda x: (x[0] is None, -len(x[1]))):
@@ -1038,7 +1115,7 @@ def _mahsulot_browse_context(request):
 
 def home_redirect(request):
     """Bosh sahifa: kirgan foydalanuvchi -> o'z paneliga, mehmon -> ochiq marketplace."""
-    if request.user.is_authenticated:
+    if request.user.is_authenticated and not _profilsiz_chiqar(request):
         return _redirect_by_role(request.user)
     return redirect('mehmon_dashboard')
 
@@ -1046,7 +1123,7 @@ def home_redirect(request):
 def mehmon_dashboard(request):
     """Guest (mehmon) marketplace — tizimga kirmasdan mahsulotlarni ko'rish/qidirish.
     Kirgan foydalanuvchi bo'lsa o'z paneliga yo'naltiriladi (mijoz -> dashboard)."""
-    if request.user.is_authenticated:
+    if request.user.is_authenticated and not _profilsiz_chiqar(request):
         return _redirect_by_role(request.user)
 
     ctx = _mahsulot_browse_context(request)
@@ -1086,7 +1163,10 @@ def sotuvchi_ruxsat(request):
         harakat = request.POST.get('harakat')
         try:
             s = SotuvchiProfil.objects.get(id=sotuvchi_id if str(sotuvchi_id or '').isdigit() else 0, dokon=dokon)
-            if harakat == 'tasdiqlash':
+            from obuna.services import sotuvchi_qoshsa_boladimi, limit as _tarif_limit, tarif_matni
+            if harakat == 'tasdiqlash' and s.sorov_holati != 'tasdiqlangan' and not sotuvchi_qoshsa_boladimi(dokon):
+                messages.error(request, tarif_matni(_tarif_limit(dokon, 'max_sotuvchi'), 'sotuvchi'))
+            elif harakat == 'tasdiqlash':
                 s.sorov_holati = 'tasdiqlangan'
                 s.foydalanuvchi.tasdiqlangan = True
                 s.foydalanuvchi.save()
@@ -1537,7 +1617,7 @@ def ochirish_sorovi(request):
         CustomUser.objects.filter(id=user.id).update(ochirish_sorovi=timezone.now())
         for admin in CustomUser.objects.filter(is_staff=True, is_active=True):
             Bildirishnoma.yubor(admin, f"Hisobni o'chirish so'rovi: {user.username} ({user.get_rol_display() or 'rolsiz'})",
-                                havola='/admin/')
+                                havola=reverse('admin:users_customuser_change', args=[user.id]))
     messages.success(request, "So'rovingiz qabul qilindi — administrator ko'rib chiqadi va siz bilan bog'lanadi.")
     return redirect('settings')
 
@@ -1566,7 +1646,7 @@ _PWA_SW = """
 // internet uzilsa kassir sotishda davom etadi, sotuvlar qurilmada navbatga yoziladi.
 // Boshqa shaxsiy sahifalar (hisobot, qarzlar) KESHLANMAYDI. Tizimdan chiqilganda yoki login
 // sahifasida kassa keshi o'chiriladi (boshqa odam shu qurilmada ko'rmasin).
-const CACHE='savdoyim-v8';  // v8: logolar siqildi, PWA ikonkalari kvadrat — eski kesh yangilansin
+const CACHE='savdoyim-v12';  // v12: kassada to'g'ridan-to'g'ri Payme
 const KASSA_CACHE='savdoyim-kassa';
 const CORE=['/static/i18n.js','/static/logod.png','/static/logol.png','/static/favicon.png','/static/logo_keng.png'];
 const CDN=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com','unpkg.com','cdn.jsdelivr.net'];

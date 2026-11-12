@@ -108,3 +108,67 @@ class JonatmaQabulTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(Mahsulot.objects.get(dokon=self.dokon, barkod='111').soni, 10)
         self.assertEqual(Mahsulot.objects.get(dokon=self.dokon, barkod='222').soni, 30)
+
+
+class MahsulotRoyxatSahifalashTest(TestCase):
+    """Ro'yxat 50 tadan sahifalanadi; qidiruv va qoldiq filtri serverda ishlaydi."""
+
+    def setUp(self):
+        self.egasi = CustomUser.objects.create_user(username='egasi2', password='parol12345', rol='dokon_egasi')
+        self.dokon = DokonEgasiProfil.objects.create(foydalanuvchi=self.egasi, dokon_nomi='Katta do\'kon')
+        Mahsulot.objects.bulk_create([
+            Mahsulot(dokon=self.dokon, nomi=f'Tovar {i:03d}', narx=1000, soni=100, minimum_son=5)
+            for i in range(120)
+        ])
+        Mahsulot.objects.create(dokon=self.dokon, nomi='Coca-Cola 1.5L', narx=12000, soni=2, minimum_son=5,
+                                barkod='4870001112223')
+        self.client.force_login(self.egasi)
+
+    def test_bir_sahifada_50_ta(self):
+        r = self.client.get(reverse('mahsulot_royxat'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(r.context['mahsulotlar']), 50)
+        self.assertEqual(r.context['page_obj'].paginator.count, 121)
+        r3 = self.client.get(reverse('mahsulot_royxat'), {'page': 3})
+        self.assertEqual(len(r3.context['mahsulotlar']), 21)
+
+    def test_qidiruv_nomi_va_barkod_boyicha(self):
+        r = self.client.get(reverse('mahsulot_royxat'), {'q': 'coca'})
+        self.assertEqual([m.nomi for m in r.context['mahsulotlar']], ['Coca-Cola 1.5L'])
+        r = self.client.get(reverse('mahsulot_royxat'), {'q': '4870001112223'})
+        self.assertEqual(r.context['page_obj'].paginator.count, 1)
+
+    def test_kam_qolganlar_filtri(self):
+        r = self.client.get(reverse('mahsulot_royxat'), {'holat': 'kam'})
+        self.assertEqual([m.nomi for m in r.context['mahsulotlar']], ['Coca-Cola 1.5L'])
+        r = self.client.get(reverse('mahsulot_royxat'), {'holat': 'yetarli'})
+        self.assertEqual(r.context['page_obj'].paginator.count, 120)
+
+    def test_sahifa_havolasi_qidiruvni_saqlaydi(self):
+        r = self.client.get(reverse('mahsulot_royxat'), {'q': 'Tovar', 'holat': 'yetarli'})
+        self.assertContains(r, '?page=2&q=Tovar&holat=yetarli')
+
+
+class KattaInventarizatsiyaTest(TestCase):
+    """1600 mahsulotli do'kon: sanoqni saqlash POST maydonlari cheklovidan o'tadi (oldin 400 qaytardi)."""
+
+    def setUp(self):
+        self.egasi = CustomUser.objects.create_user(username='inv_egasi', password='parol12345', rol='dokon_egasi')
+        self.dokon = DokonEgasiProfil.objects.create(foydalanuvchi=self.egasi, dokon_nomi='Ulgurji ombor')
+        Mahsulot.objects.bulk_create([
+            Mahsulot(dokon=self.dokon, nomi=f'Tovar {i:04d}', narx=1000, soni=10) for i in range(1600)])
+        self.client.force_login(self.egasi)
+
+    def test_hamma_qator_toldirilgan_saqlanadi(self):
+        from .models import Inventarizatsiya
+        self.client.post(reverse('inventarizatsiya_boshlash'))
+        inv = Inventarizatsiya.objects.get(dokon=self.dokon)
+        itemlar = list(inv.itemlar.values_list('id', flat=True))
+        self.assertEqual(len(itemlar), 1600)
+        data = {'action': 'saqla'}
+        for i in itemlar:
+            data[f'real_{i}'] = '9'
+            data[f'izoh_{i}'] = 'sanaldi'
+        r = self.client.post(reverse('inventarizatsiya_saqlash', args=[inv.id]), data)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(inv.itemlar.filter(real_soni=9).count(), 1600)

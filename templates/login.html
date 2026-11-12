@@ -255,10 +255,7 @@ function syncAuthIcon() {
   if (el) el.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙';
 }
 function authToggleTheme() {
-  const html = document.documentElement;
-  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('dt-theme', next);
+  svTema.almashtir();     // avtomatik rejimda — keyingi quyosh chiqishi/botishigacha
   syncAuthIcon();
 }
 syncAuthIcon();

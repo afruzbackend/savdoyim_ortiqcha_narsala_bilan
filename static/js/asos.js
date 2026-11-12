@@ -39,16 +39,12 @@ function navGroupToggle(btn) {
 
 /* ── Theme (rejim + rang kombinatsiyasi) ── */
 (function() {
-  const html = document.documentElement;
-  html.setAttribute('data-theme', localStorage.getItem('dt-theme') || 'light');
+  // Kunduzgi/tungi rejim — templates/_tema_bosh.html (avtomatik, vaqtga qarab)
   svRangQol(localStorage.getItem('sv-rang'));   // meta theme-color ham yangilanadi
 })();
 
 function toggleTheme() {
-  const html  = document.documentElement;
-  const next  = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('dt-theme', next);
+  svTema.almashtir();   // avtomatik rejimda — faqat keyingi quyosh chiqishi/botishigacha
 }
 
 /* Asosiy rangni o'rnatish (Sozlamalar → rang g'ildiragi). Bo'sh — standart sabzi rang. */
@@ -60,9 +56,9 @@ function setAccent(hex) {
   } catch (e) {}
   return h;
 }
+/* Sozlamalar: 'auto' (vaqtga qarab) | 'light' | 'dark' */
 function setMode(mode) {
-  document.documentElement.setAttribute('data-theme', mode);
-  localStorage.setItem('dt-theme', mode);
+  svTema.ornat(mode);
 }
 
 /* ── Mavzuli dialoglar (brauzerning confirm/prompt/alert oynalari o'rniga) ──
@@ -135,6 +131,15 @@ document.addEventListener('submit', async e => {
   delete f.dataset.sorayapti;
   if (ok) { f.dataset.tasdiqlandi = '1'; f.submit(); }
 }, true);
+
+/* ── data-tasdiq="matn" li yuborish tugmasi: avval o'z oynamizda tasdiq so'raladi ── */
+document.addEventListener('submit', async e => {
+  const f = e.target, b = e.submitter;
+  if (!b || !b.dataset.tasdiq || f.dataset.tasdiqlandi) return;
+  e.preventDefault();
+  const ok = await svTasdiq(b.dataset.tasdiq, {sarlavha: b.dataset.tasdiqSarlavha || 'Tasdiqlaysizmi?', ha: 'Ha', yoq: "Yo'q"});
+  if (ok) { f.dataset.tasdiqlandi = '1'; f.requestSubmit(b); delete f.dataset.tasdiqlandi; }
+});
 
 /* ── Barkod bazasi: skaner qilinganda nom/hajm/rasm (bir sahifada qayta so'ramaymiz) ── */
 const _bkKesh = {};
@@ -343,3 +348,61 @@ async function apiGet(url) {
     return await _apiJavob(r);
   } catch (e) { return _tarmoqXato(); }
 }
+
+/* ── Rasmni YUKLASHDAN OLDIN brauzerning o'zida kichraytirish ──
+   Telefon surati 3-8 MB bo'ladi; uni serverga yuborish internetni, serverni (Pillow CPU/RAM)
+   qiynaydi. Har qanday <input type="file"> da rasm tanlansa, u 1600px / JPEG 82% ga
+   (odatda 150-400 KB) siqiladi va inputdagi fayl almashtiriladi. Sahifaning o'z
+   onchange/change ishlovchilari keyin — siqilgan fayl bilan ishlaydi.
+   Server baribir yakuniy siqishni (WebP) o'zi qiladi — bu faqat yukni kamaytiradi. */
+(function rasmSiqish() {
+  const MAX_TOMON = 1600, SIFAT = 0.82, KICHIK = 250 * 1024;   // 250 KB dan kichigi tegilmaydi
+  if (!window.DataTransfer || !HTMLCanvasElement.prototype.toBlob) return;
+
+  function siq(fayl) {
+    return new Promise(resolve => {
+      if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(fayl.type) || fayl.size < KICHIK) return resolve(fayl);
+      const url = URL.createObjectURL(fayl);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.min(1, MAX_TOMON / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);   // shaffof PNG qora bo'lib qolmasin
+          ctx.drawImage(img, 0, 0, w, h);
+          c.toBlob(b => {
+            URL.revokeObjectURL(url);
+            if (!b || b.size >= fayl.size) return resolve(fayl);   // siqish foyda bermadi
+            const nom = (fayl.name || 'rasm').replace(/\.[^.]+$/, '') + '.jpg';
+            resolve(new File([b], nom, { type: 'image/jpeg', lastModified: Date.now() }));
+          }, 'image/jpeg', SIFAT);
+        } catch (e) { URL.revokeObjectURL(url); resolve(fayl); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(fayl); };   // brauzer ocholmadi (HEIC) — asl fayl
+      img.src = url;
+    });
+  }
+
+  // capture bosqichida ushlaymiz: sahifa ishlovchilari (onchange="prev(this)") hali ishlamagan bo'ladi
+  window.addEventListener('change', async e => {
+    const inp = e.target;
+    if (!(inp instanceof HTMLInputElement) || inp.type !== 'file' || !inp.files || !inp.files.length) return;
+    if (inp._siqildi) { inp._siqildi = false; return; }        // o'zimiz qayta yuborgan hodisa
+    if (inp.dataset.siqma !== undefined) return;               // data-siqma — siqish kerak emas
+    const fayllar = [...inp.files];
+    if (!fayllar.some(f => /^image\//i.test(f.type) && f.size >= KICHIK)) return;
+    e.stopImmediatePropagation();
+    let yangi = fayllar;
+    try { yangi = await Promise.all(fayllar.map(siq)); } catch (err) { /* asl fayllar qoladi */ }
+    try {
+      const dt = new DataTransfer();
+      yangi.forEach(f => dt.items.add(f));
+      inp.files = dt.files;
+    } catch (err) { /* eski brauzer — asl fayl yuboriladi, server o'zi siqadi */ }
+    inp._siqildi = true;
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }, true);
+})();

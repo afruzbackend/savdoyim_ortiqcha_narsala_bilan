@@ -28,14 +28,15 @@ def update_location(request):
     except Exception:
         return JsonResponse({'error': 'JSON xato'}, status=400)
 
-    lat = data.get('latitude')
-    lng = data.get('longitude')
+    if not isinstance(data, dict):
+        return JsonResponse({'error': 'JSON obyekt kerak'}, status=400)
+    from .validators import koordinata
+    try:
+        lat = koordinata(data.get('latitude'), 90)
+        lng = koordinata(data.get('longitude'), 180)
+    except ValueError:
+        return JsonResponse({'error': "latitude (-90..90) va longitude (-180..180) son bo'lishi kerak"}, status=400)
     if lat is not None and lng is not None:
-        try:
-            lat = float(lat)
-            lng = float(lng)
-        except (TypeError, ValueError):
-            return JsonResponse({'error': 'latitude va longitude son bo\'lishi kerak'}, status=400)
         request.user.latitude = lat
         request.user.longitude = lng
         request.user.save(update_fields=['latitude', 'longitude'])

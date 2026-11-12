@@ -108,6 +108,9 @@ body {
 /* Emoji uchun maxsus klass — iOS/Apple emojilarini afzal ko'radi.
    Apple qurilmalarda haqiqiy iOS emoji chiqadi; Windows/Android'da
    tizimning eng yaxshi rangli emoji shrifti ishlatiladi. */
+/* iOS uslubidagi emoji rasmi (static/js/emoji.js — Windows/Android'da; Apple'da haqiqiy emoji qoladi) */
+img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0.24em; margin: 0 .04em;
+  object-fit: contain; pointer-events: none; user-select: none; }
 .emoji, .nav-item i.emoji {
   font-family: 'Apple Color Emoji', 'Noto Color Emoji', 'Segoe UI Emoji', sans-serif;
   font-style: normal;

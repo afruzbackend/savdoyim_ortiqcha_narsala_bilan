@@ -106,6 +106,18 @@ class DokonIzolyatsiyaTest(ApiBazasi):
         nomlar = [m['nomi'] for m in resp.json()]
         self.assertEqual(nomlar, ['Guruch'])
 
+    def test_royxat_sahifalanadi(self):
+        Mahsulot.objects.bulk_create([Mahsulot(nomi=f'Tovar {i:03d}', dokon=self.d1, narx=Decimal('1000'), soni=1)
+                                      for i in range(150)])
+        resp = self.client.get(reverse('api-mahsulot-list'), **self._auth(self.u1))
+        self.assertIsInstance(resp.json(), list)               # javob shakli o'zgarmadi
+        self.assertEqual(len(resp.json()), 100)
+        self.assertEqual(resp['X-Total-Count'], '151')
+        self.assertIn('rel="next"', resp['Link'])
+        resp = self.client.get(reverse('api-mahsulot-list') + '?limit=9999&offset=100', **self._auth(self.u1))
+        self.assertEqual(len(resp.json()), 51)
+        self.assertFalse(resp.has_header('Link'))
+
     def test_kassa_balansi(self):
         Kassa.objects.create(dokon=self.d1, balans=Decimal('45000'))
         resp = self.client.get(reverse('api-kassa'), **self._auth(self.u1))

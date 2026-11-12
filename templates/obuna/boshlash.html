@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Obunani boshlash{% endblock %}
+{% block page_title %}Savdoyim'ga xush kelibsiz{% endblock %}
+{% block page_sub %}Ishni boshlash uchun tarifni tanlang{% endblock %}
+{% block content %}
+{% include 'obuna/_uslub.html' %}
+
+<div class="ob-qadamlar" aria-label="Qadamlar">
+  <span class="ob-qadam {% if qadam == 1 %}joriy{% else %}otdi{% endif %}"><b>{% if qadam > 1 %}✓{% else %}1{% endif %}</b> Tarif</span>
+  {% if payme_ulangan %}<span class="ob-qadam {% if qadam == 2 %}joriy{% elif qadam > 2 %}otdi{% endif %}"><b>{% if qadam > 2 %}✓{% else %}2{% endif %}</b> Karta</span>{% endif %}
+  <span class="ob-qadam {% if qadam == 3 %}joriy{% endif %}"><b>{% if payme_ulangan %}3{% else %}2{% endif %}</b> Boshlash</span>
+</div>
+
+{% if qadam == 1 %}
+{# ── 1. Tarif ── #}
+<div class="card">
+  <div style="font-weight:800;font-size:16px;">Qaysi tarif sizga mos?</div>
+  <div style="font-size:13.5px;color:var(--text2);margin-top:4px;">Birinchi {{ sinov_kun }} kun — bepul. Imkoniyatlar tanlagan tarifingizga qarab ochiladi, keyin istalgan vaqtda o'zgartirsa bo'ladi.</div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="amal" value="tarif">
+    <div class="ob-tariflar">
+      {% for t in tariflar %}
+      <div class="ob-tarif{% if t.mashhur %} mashhur{% endif %}">
+        {% if t.mashhur %}<span class="ob-yorliq">Tavsiya</span>{% endif %}
+        <div class="ob-nom">{{ t.nomi }}</div>
+        <div class="ob-narx">{{ t.narx|pul }} <small>so'm / oy</small></div>
+        {% include 'obuna/_imkoniyatlar.html' %}
+        <button type="submit" name="tarif" value="{{ t.id }}" class="btn {% if t.mashhur %}btn-primary{% else %}btn-outline{% endif %}" style="justify-content:center;width:100%;">
+          {{ t.nomi }} tarifini tanlash <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+  </form>
+</div>
+
+{% else %}
+{# Tanlangan tarif #}
+<div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+  <div style="width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.12);color:var(--accent);font-size:19px;"><i class="fas fa-crown"></i></div>
+  <div style="flex:1;min-width:180px;">
+    <div style="font-weight:800;font-size:16px;">{{ tarif.nomi }} tarifi</div>
+    <div style="font-size:13px;color:var(--text2);">{{ tarif.narx|pul }} so'm / oy · birinchi {{ sinov_kun }} kun bepul</div>
+  </div>
+  <form method="post">{% csrf_token %}<button class="btn btn-outline btn-sm" name="amal" value="tarif_ozgartir"><i class="fas fa-arrow-left"></i> Tarifni o'zgartirish</button></form>
+</div>
+
+{% if qadam == 2 %}
+{# ── 2. Karta ── #}
+<div class="card" style="max-width:520px;">
+  <div style="font-size:13.5px;color:var(--text2);margin-bottom:16px;line-height:1.55;">
+    Kartani bog'lang — hozir <b>hech qanday pul yechilmaydi</b>. {{ sinov_kun }} kunlik sinov tugagach, {{ tarif.narx|pul }} so'm har oy avtomatik to'lanadi (xohlasangiz o'chirib qo'yasiz).
+  </div>
+  {% url 'obuna_boshlash' as keyingi %}
+  {% include 'obuna/_karta_forma.html' with keyingi=keyingi %}
+</div>
+
+{% else %}
+{# ── 3. Sinov yoki to'lov ── #}
+<div class="card">
+  {% if obuna.karta_bor %}
+  <div style="font-size:13px;color:#16a34a;font-weight:700;margin-bottom:14px;"><i class="fas fa-circle-check"></i> Karta bog'landi: {{ obuna.karta_raqam }}</div>
+  {% endif %}
+  <div style="font-weight:800;font-size:16px;margin-bottom:12px;">Qanday boshlaysiz?</div>
+  <form method="post" style="display:flex;flex-direction:column;gap:10px;">
+    {% csrf_token %}
+    {% if not payme_ulangan %}
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text2);line-height:1.55;cursor:pointer;">
+      <input type="checkbox" name="rozilik" value="1" style="margin-top:3px;width:17px;height:17px;accent-color:var(--accent);flex-shrink:0;">
+      <span>{{ sinov_kun }} kunlik sinovdan keyin xizmatdan foydalanish uchun oylik to'lov qilishimni bilaman. <a href="{% url 'shartlar' %}" target="_blank" rel="noopener">Foydalanish shartlari</a>.</span>
+    </label>
+    {% endif %}
+    <button type="submit" name="amal" value="sinov" class="ob-variant">
+      <span class="ic" style="background:rgba(34,197,94,.12);color:#16a34a;"><i class="fas fa-gift"></i></span>
+      <span><span class="t">{{ sinov_kun }} kun bepul sinab ko'rish</span>
+        <span class="d" style="display:block;">Hozir hech narsa to'lanmaydi. {% if obuna.karta_bor %}Sinov tugagach {{ tarif.narx|pul }} so'm kartadan avtomatik yechiladi.{% else %}Sinov tugagach to'lov so'raladi.{% endif %}</span></span>
+    </button>
+    {% if obuna.karta_bor %}
+    <button type="submit" name="amal" value="karta_tola" class="ob-variant" data-tasdiq="{{ obuna.karta_raqam }} kartasidan {{ tarif.narx|pul }} so'm yechiladi." data-tasdiq-sarlavha="To'lovni tasdiqlaysizmi?">
+      <span class="ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent);"><i class="fas fa-credit-card"></i></span>
+      <span><span class="t">Hozir kartadan to'lash — {{ tarif.narx|pul }} so'm</span>
+        <span class="d" style="display:block;">{{ obuna.karta_raqam }} kartasidan darhol yechiladi, obuna 1 oyga faollashadi.</span></span>
+    </button>
+    {% endif %}
+    {% if tolov_ulangan and not payme_ulangan %}
+    <button type="submit" name="amal" value="payme" class="ob-variant">
+      <span class="ic" style="background:rgba(0,181,173,.12);color:#00b5ad;"><i class="fas fa-wallet"></i></span>
+      <span><span class="t">Payme orqali to'lash — {{ tarif.narx|pul }} so'm</span>
+        <span class="d" style="display:block;">QR kodsiz, to'g'ridan-to'g'ri Payme sahifasiga o'tasiz.</span></span>
+    </button>
+    <button type="submit" name="amal" value="boshqa" class="ob-variant">
+      <span class="ic" style="background:var(--bg3);color:var(--text2);"><i class="fas fa-ellipsis"></i></span>
+      <span><span class="t">Boshqa usul (Click, Uzum, karta)</span></span>
+    </button>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+{% endif %}
+
+<div style="text-align:center;margin-top:10px;">
+  <form method="post" action="{% url 'logout' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit"><i class="fas fa-right-from-bracket"></i> Chiqish</button></form>
+</div>
+{% endblock %}

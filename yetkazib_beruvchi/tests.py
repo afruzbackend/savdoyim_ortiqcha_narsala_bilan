@@ -335,8 +335,8 @@ class QabulVaHaydovchiTest(DistribyutorOqimTest):
         from django.test import override_settings
         from .models import OnlaynTolovSozlama
         j = self._blok_jonatma(2)
-        OnlaynTolovSozlama.objects.create(distribyutor=self.dist, tezcheck_api_kalit='aps_x', tezcheck_kassa_kodi='cdk_x',
-                                          tezcheck_webhook_sir='wbs_x')
+        OnlaynTolovSozlama.objects.create(distribyutor=self.dist, payme_merchant_id='5e730e8e0b852a417aa49ceb',
+                                          payme_kalit='payme_x')
         with override_settings(ONLAYN_TOLOV=True):
             r = self._qabul(self.egasi, j.barkod)
         self.assertEqual(r.status_code, 200, r.content)

@@ -3,7 +3,14 @@
 import multiprocessing
 import os
 
-bind = os.environ.get('GUNICORN_BIND', 'unix:/run/savdoyim/gunicorn.sock')
+bind = [os.environ.get('GUNICORN_BIND', 'unix:/run/savdoyim/gunicorn.sock')]
+# Django admin uchun ICHKI port — faqat 127.0.0.1 (internetdan ko'rinmaydi, AWS'da SG ham yopiq).
+# Admin SSH tunnel orqali kiradi: ssh -L 8001:127.0.0.1:8001 savdoyim -> http://localhost:8001/<ADMIN_URL>
+# Bu portga nginx ulanmaydi, shuning uchun bu yerdan kelgan so'rovda X-Forwarded-For bo'lmaydi —
+# users.middleware.AdminFaqatIchkidan aynan shunga qarab admin'ni ochadi. O'chirish: ADMIN_TUNNEL_PORT=
+_admin_port = os.environ.get('ADMIN_TUNNEL_PORT', '8001').strip()
+if _admin_port:
+    bind.append(f'127.0.0.1:{_admin_port}')
 workers = int(os.environ.get('GUNICORN_WORKERS', min(multiprocessing.cpu_count() * 2 + 1, 5)))
 threads = int(os.environ.get('GUNICORN_THREADS', 2))
 worker_class = 'gthread'

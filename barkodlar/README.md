@@ -22,7 +22,7 @@ python manage.py barkodlar --yukla --ustidan  # fayldagi qiymatlar bazadagini al
 python manage.py barkodlar --saqla            # baza -> fayl (rasmlar ham shu papkaga ko'chiriladi)
 ```
 
-Faylda faqat O'zbekiston kodlari (478...) turadi — boshqalari `--yukla`/`--tozala` da o'tkazib yuboriladi.
+Faylda O'zbekistonda sotiladigan tovarlarning global kodlari turadi: mahalliy (478...) va import (460..., 487..., 869... va h.k.). Nazorat raqami xato, do'kon ichki/tarozi (2...) va qora ro'yxatdagi kodlar `--yukla`/`--tozala` da o'tkazib yuboriladi.
 
 Saytda (faqat admin): **Barkod bazasi** sahifasi — skanerlab qo'shish/tahrirlash, rasm yuklash (telefonda suratga olish),
 Excel/CSV import va yuklab olish. Deployda `barkodlar --yukla` avtomatik ishlaydi.

@@ -6,6 +6,7 @@ Dashboardда ko'rsatiladi va Telegram botга yuboriladi.
 from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Sum
+from users.sana import kun_boshi, kun_oxiri
 
 
 def _minus_matn(minus):
@@ -25,7 +26,7 @@ def minus_ombor_xabari(dokon):
     egasi = dokon.foydalanuvchi
     bugun = timezone.localdate()
     if Bildirishnoma.objects.filter(foydalanuvchi=egasi, matn__contains='omborda minusda',
-                                    yaratilgan__date=bugun).exists():
+                                    yaratilgan__gte=kun_boshi(bugun), yaratilgan__lt=kun_oxiri(bugun)).exists():
         return None
     return Bildirishnoma.yubor(egasi, ('Oflayn savdo: ' + _minus_matn(minus))[:255], havola='/product/inventarizatsiya/')
 

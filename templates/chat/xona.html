@@ -47,6 +47,8 @@
 
 <script>
 const XID = {{ xona.id }};
+const YUBOR_URL = "{% url 'xabar_yuborish' xona.id %}";
+const YANGI_URL = "{% url 'xabarlar_olish' xona.id %}";
 let oxId = {{ xabarlar.last.id|default:0 }};
 
 function scroll() {
@@ -62,10 +64,11 @@ async function yubor() {
   const matn = inp.value.trim();
   if (!matn) return;
   inp.value = '';
-  const res = await apiPost(` /chat/chat/${XID}/yuborish/`, {matn});
+  const res = await apiPost(YUBOR_URL, {matn});
   if (res.id) {
     addMsg({matn: res.matn, vaqt: res.vaqt, men: true});
-    oxId = res.id;
+    oxId = Math.max(oxId, res.id);
+    tezlat();   // suhbat jonli — javobni tez ko'rsatamiz
   }
 }
 
@@ -81,16 +84,35 @@ function addMsg(x) {
   scroll();
 }
 
+// Yangi xabarlarni so'rash: suhbat jonli bo'lsa 3 s, jim bo'lsa asta-sekin 20 s gacha siyraklashadi;
+// sahifa yashirin (boshqa tab, ekran o'chgan) bo'lsa umuman so'ramaydi — server bekor yuklanmaydi.
+const TEZ = 3000, SEKIN = 20000;
+let kutish = TEZ, taymer = null, sorayapti = false;
+
 async function yangilar() {
+  if (sorayapti) return;
+  sorayapti = true;
+  let keldi = false;
   try {
-    const res = await fetch(` /chat/chat/${XID}/xabarlar/?oxirgi_id=${oxId}`).then(r => r.json());
-    if (res.xabarlar && res.xabarlar.length) {
-      res.xabarlar.forEach(x => {
-        if (!x.men) { addMsg(x); oxId = x.id; }
-      });
-    }
+    const res = await fetch(`${YANGI_URL}?oxirgi_id=${oxId}`).then(r => r.json());
+    (res.xabarlar || []).forEach(x => {
+      oxId = Math.max(oxId, x.id);
+      if (!x.men) { addMsg(x); keldi = true; }
+    });
   } catch {}
+  sorayapti = false;
+  kutish = keldi ? TEZ : Math.min(Math.round(kutish * 1.5), SEKIN);
+  rejala();
 }
-setInterval(yangilar, 3000);
+function rejala() {
+  clearTimeout(taymer);
+  if (!document.hidden) taymer = setTimeout(yangilar, kutish);
+}
+function tezlat() { kutish = TEZ; rejala(); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearTimeout(taymer);
+  else { kutish = TEZ; yangilar(); }
+});
+rejala();
 </script>
 {% endblock %}
