@@ -17,7 +17,9 @@ class OflaynSinxTest(TestCase):
     def setUp(self):
         self.u = CustomUser.objects.create_user('egasi', password='x', rol='dokon_egasi')
         self.d = DokonEgasiProfil.objects.create(foydalanuvchi=self.u, dokon_nomi='D')
-        Smena.objects.create(dokon=self.d, sotuvchi=self.u, holat='ochiq', boshlangich_naqd=Decimal('0'))
+        self.smena = Smena.objects.create(dokon=self.d, sotuvchi=self.u, holat='ochiq', boshlangich_naqd=Decimal('0'))
+        # Smena 5 soat oldin ochilgan (ochilgan — auto_now_add, shuning uchun update bilan)
+        Smena.objects.filter(id=self.smena.id).update(ochilgan=timezone.now() - timedelta(hours=5))
         self.non = Mahsulot.objects.create(dokon=self.d, nomi='Non', narx=Decimal('3000'), soni=Decimal('2'))
         self.client.force_login(self.u)
 
@@ -63,6 +65,23 @@ class OflaynSinxTest(TestCase):
     def test_kelajakdagi_vaqt_server_vaqtiga_almashadi(self):
         self._sinx([self._sotuv('kelajak-uuid-1', vaqt=(timezone.now() + timedelta(days=3)).isoformat())])
         self.assertLess(SavdoChek.objects.get().yaratilgan, timezone.now() + timedelta(minutes=1))
+
+    def test_smena_yopiq_bolsa_yozilmaydi(self):
+        Smena.objects.filter(id=self.smena.id).update(holat='yopiq', yopilgan=timezone.now())
+        r = self._sinx([self._sotuv('yopiq-uuid-001')])
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(r.json()['smena_yopiq'])
+        self.assertFalse(SavdoChek.objects.filter(dokon=self.d).exists())
+        self.non.refresh_from_db()
+        self.assertEqual(self.non.soni, Decimal('2'))                 # ombor o'zgarmadi
+
+    def test_smenadan_oldingi_vaqt_server_vaqtiga_almashadi(self):
+        """Sotuvni eski sanaga yozib, joriy smena verkasidan chetda qoldirib bo'lmaydi."""
+        self._sinx([self._sotuv('eski-uuid-0001', soni=1, vaqt=(timezone.now() - timedelta(days=29)).isoformat())])
+        chek = SavdoChek.objects.get()
+        self.assertGreater(chek.yaratilgan, timezone.now() - timedelta(minutes=1))
+        self.smena.refresh_from_db()
+        self.assertGreaterEqual(chek.yaratilgan, self.smena.ochilgan)
 
     def test_kassa_sahifasida_oflayn_katalog(self):
         r = self.client.get('/checkout/kassa/')

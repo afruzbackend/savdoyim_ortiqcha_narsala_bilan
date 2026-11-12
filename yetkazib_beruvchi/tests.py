@@ -398,6 +398,26 @@ class QabulVaHaydovchiTest(DistribyutorOqimTest):
         t.refresh_from_db()
         self.assertTrue(t.topshirildi)
 
+    def test_haydovchi_otkazmasi_distribyutor_tasdiqlaguncha_ochiq(self):
+        """Haydovchi naqd olib "o'tkazma" deb yozsa ham — to'lov distribyutor tasdiqlaguncha uning zimmasida."""
+        from users.models import YetkazibBeruvchiProfil
+        from .models import YetkazuvchiSorov
+        hu = CustomUser.objects.create_user('haydovchi2', password='parol12345', rol='yetkazib_beruvchi')
+        h = YetkazibBeruvchiProfil.objects.create(foydalanuvchi=hu)
+        YetkazuvchiSorov.objects.create(yetkazuvchi=h, distribyutor=self.dist, holat='qabul_qilindi')
+        j = self._blok_jonatma(2)
+        Jonatma.objects.filter(id=j.id).update(yetkazuvchi=h, holat='yetkazildi')
+        self.client.force_login(hu)
+        r = _post(self.client, f'/delivery_person/tolov/{j.id}/', {'summa': '100000', 'tolov_turi': 'otkazma'})
+        self.assertEqual(r.status_code, 200, r.content)
+        t = DistribyutorTolov.objects.get()
+        self.assertEqual(t.tolov_turi, 'otkazma')
+        self.assertFalse(t.topshirildi)
+        self.client.force_login(self.d_user)
+        sahifa = self.client.get('/distribyutor/haydovchi-kassa/')
+        self.assertContains(sahifa, '100 000')
+        self.assertContains(sahifa, "Bank o&#x27;tkazmasi")
+
 
 class NasiyaShartTest(TestCase):
     """Nasiya limiti, to'lov muddati (FIFO) va jo'natishda ogohlantirish."""

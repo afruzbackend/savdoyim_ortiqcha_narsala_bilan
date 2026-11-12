@@ -839,7 +839,9 @@ def dokon_distribyutor_hisob(request):
 @require_POST
 def haydovchi_tolov(request, jonatma_id):
     """Yetkazuvchi do'kondan olgan pulni yozadi (o'z jo'natmasi uchun).
-    Pul distribyutor kassasiga topshirilguncha 'topshirildi=False' turadi."""
+    Haydovchi yozgan HAR QANDAY to'lov (naqd ham, o'tkazma/karta ham) distribyutor tasdiqlaguncha
+    'topshirildi=False' turadi: naqd — kassaga topshirilguncha, o'tkazma — bank hisobida ko'rilguncha.
+    Aks holda haydovchi naqd olib, "o'tkazma" deb yozsa — pul hech kimning zimmasida qolmasdi."""
     profil = _get_yetkazuvchi(request.user)
     if not profil:
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
@@ -860,7 +862,7 @@ def haydovchi_tolov(request, jonatma_id):
         return JsonResponse({'error': "Bu jo'natma to'lovi allaqachon yozilgan"}, status=409)
     try:
         t = hisob.tolov_qayd(j.distribyutor, j.manzil_dokon, data.get('summa'), tur, data.get('izoh') or '',
-                             kiritdi=request.user, jonatma=j, topshirildi=(tur != 'naqd'))
+                             kiritdi=request.user, jonatma=j, topshirildi=False)
     except ServiceError as e:
         return JsonResponse({'error': e.message}, status=e.code)
     if not j.tolov_usuli:                     # haydovchi pulni oldi — jo'natma to'lovi ham belgilanadi
@@ -891,7 +893,8 @@ def haydovchi_kassa(request):
 @login_required
 @require_POST
 def haydovchi_topshirdi(request, foydalanuvchi_id):
-    """Distribyutor haydovchidan naqd pulni qabul qildi — uning barcha ochiq to'lovlari yopiladi."""
+    """Distribyutor haydovchi yozgan to'lovlarni tasdiqladi (naqdni oldi, o'tkazmani bankda ko'rdi) —
+    uning barcha ochiq to'lovlari yopiladi."""
     profil = _get_distribyutor(request.user)
     if not profil:
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)

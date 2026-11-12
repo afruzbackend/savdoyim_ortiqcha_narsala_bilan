@@ -195,8 +195,16 @@ cd /srv/savdoyim/app && sudo -u savdoyim bash -c 'set -a; . ./.env; PGPASSWORD="
 sudo systemctl start savdoyim savdoyim-bot
 ```
 
-Zaxira **shu kompyuterda** turadi — disk buzilsa, u ham yo'qoladi. Haftada bir marta
-`backups/` papkasini fleshkaga ko'chiring yoki `.env` da `ZAXIRA_NUSXA_PAPKA` ga tashqi diskni bering.
+Zaxira **shu kompyuterda** turadi — disk buzilsa, u ham yo'qoladi. `.env` da tashqi nusxani yoqing:
+`ZAXIRA_S3=s3://bucket/savdoyim` (AWS — `deploy/aws/AWS.md` → «Tashqi zaxira») yoki
+`ZAXIRA_NUSXA_PAPKA` (tashqi disk/fleshka).
+
+**Zaxira tiklanishini tekshirish** — oyiga bir marta va har katta yangilanishdan keyin. Eng yangi zaxirani
+vaqtinchalik bazaga tiklab, qatorlar sonini solishtiradi; ishlab turgan bazaga tegmaydi:
+
+```bash
+sudo bash /srv/savdoyim/app/deploy/zaxira_tekshir.sh
+```
 
 ## 8. Lokal (Windows) ma'lumotlarni serverga ko'chirish (ixtiyoriy)
 

@@ -28,8 +28,9 @@ from .models import (
 from users.sana import kun_boshi, kun_oxiri
 
 # ── Email tasdiqlash sozlamalari (#ro'yxatdan o'tish) ──
-EMAIL_KOD_TTL = 60        # emailga borgan har qanday kod 60 soniya amal qiladi
+EMAIL_KOD_TTL = 300       # kod 5 daqiqa amal qiladi (email 60 soniyada yetib kelmasligi mumkin)
 REG_CODE_TTL = EMAIL_KOD_TTL
+KOD_MUDDAT_MATN = f"{EMAIL_KOD_TTL // 60} daqiqa"   # xabar matnlari uchun
 REG_MAX_SEND = 4          # bir email uchun maksimal 4 marta yuborish
 REG_BLOCK_TTL = 3600      # 4 martadan keyin 1 soat blok
 
@@ -98,7 +99,7 @@ def _send_email_code(email, code, maqsad="Tasdiqlash"):
         message=(
             f"Assalomu alaykum!\n\n"
             f"Savdoyim uchun {maqsad.lower()} kodingiz: {code}\n"
-            f"Kod {EMAIL_KOD_TTL} soniya amal qiladi.\n\n"
+            f"Kod {KOD_MUDDAT_MATN} amal qiladi.\n\n"
             f"Agar bu so'rovni siz yubormagan bo'lsangiz, ushbu xabarni e'tiborsiz qoldiring.\n\n"
             f"Savdoyim jamoasi"
         ),
@@ -540,6 +541,9 @@ def register_view(request):
                     manzil=data.get('manzil', ''),
                     telefon=telefon,
                 )
+                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                login(request, user)
+                return _redirect_by_role(user)
 
             elif rol == 'distribyutor':
                 user.tasdiqlangan = True
@@ -602,7 +606,7 @@ def logout_view(request):
     return redirect('login')
 
 
-PW_KOD_TTL = EMAIL_KOD_TTL  # tiklash kodi 60 soniya amal qiladi
+PW_KOD_TTL = EMAIL_KOD_TTL  # tiklash kodi ham 5 daqiqa amal qiladi
 PW_MAX_XATO = 5           # 5 ta noto'g'ri urinishdan keyin kod bekor qilinadi
 PW_MAX_YUBORISH = 3       # bir hisobga soatiga 3 ta kod
 PW_IP_MAX = 10            # bir IP'dan soatiga 10 ta so'rov
@@ -632,7 +636,7 @@ def forgot_password_view(request):
 
     Bozordagi sotuvchida ko'pincha email yo'q — Telegram botga ulangan bo'lsa kod botga boradi.
     Xavfsizlik: kod serverda (keshda) foydalanuvchi bo'yicha HASH ko'rinishida saqlanadi,
-    60 soniya amal qiladi va 5 ta xato urinishdan keyin bekor bo'ladi; yuborish soni
+    5 daqiqa amal qiladi va 5 ta xato urinishdan keyin bekor bo'ladi; yuborish soni
     cheklangan; hisob bor-yo'qligi oshkor qilinmaydi; kod faqat lokal (DEBUG) rejimda
     ekranda ko'rsatiladi."""
     umumiy_xabar = ("Agar bunday hisob bo'lsa, tasdiqlash kodi unga ulangan email va/yoki Telegram botga "
@@ -677,7 +681,7 @@ def forgot_password_view(request):
                                 message=(
                                     f"Assalomu alaykum!\n\n"
                                     f"Sizning login (username): {user.username}\n"
-                                    f"Parolni tiklash kodi: {code} ({PW_KOD_TTL} soniya amal qiladi)\n\n"
+                                    f"Parolni tiklash kodi: {code} ({KOD_MUDDAT_MATN} amal qiladi)\n\n"
                                     f"Agar bu so'rovni siz yubormagan bo'lsangiz, ushbu xabarni e'tiborsiz qoldiring.\n\n"
                                     f"Savdoyim jamoasi"
                                 ),
@@ -693,7 +697,7 @@ def forgot_password_view(request):
                     if tg and _telegram_kod_yubor(tg.chat_id, (
                             f"🔑 Savdoyim — parolni tiklash\n\n"
                             f"Login: {user.username}\n"
-                            f"Kod: {code} ({PW_KOD_TTL} soniya amal qiladi)\n\n"
+                            f"Kod: {code} ({KOD_MUDDAT_MATN} amal qiladi)\n\n"
                             f"Bu so'rovni siz yubormagan bo'lsangiz, xabarni e'tiborsiz qoldiring.")):
                         yuborildi = True
                     if not yuborildi:
@@ -1387,14 +1391,14 @@ def settings_action(request):
                                                'tugash': time.time() + EMAIL_KOD_TTL}, EMAIL_KOD_TTL)
         try:
             send_mail('Savdoyim — email tasdiqlash',
-                      f'Yangi email tasdiqlash kodi: {kod}\nKod {EMAIL_KOD_TTL} soniya amal qiladi.',
+                      f'Yangi email tasdiqlash kodi: {kod}\nKod {KOD_MUDDAT_MATN} amal qiladi.',
                       settings.DEFAULT_FROM_EMAIL, [yangi], fail_silently=False)
         except Exception:
             logger.exception("Email tasdiqlash kodi yuborilmadi (user=%s)", user.id)
             cache.delete(f'email_change:{user.id}')
             return JsonResponse({'ok': False, 'message': 'Kod yuborilmadi. Keyinroq urinib ko\'ring.'}, status=500)
         return JsonResponse({'ok': True, 'ttl': EMAIL_KOD_TTL,
-                             'message': f'Tasdiqlash kodi {yangi} ga yuborildi ({EMAIL_KOD_TTL} soniya amal qiladi).'})
+                             'message': f'Tasdiqlash kodi {yangi} ga yuborildi ({KOD_MUDDAT_MATN} amal qiladi).'})
 
     # ── Email o'zgartirish: 2) kodni tasdiqlash ──
     if action == 'email_verify':

@@ -969,8 +969,13 @@ async function oflSinx(){
       headers:{'Content-Type':'application/json', 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest'},
       body: JSON.stringify({sotuvlar: navbat.slice(0, 100)})});
     if(r.redirected && r.url.includes('/user/login')){ oflBanner("Sessiya tugagan — qaytadan kiring, sotuvlar saqlanib turibdi."); return; }
+    if(r.status === 409){
+      const j = await r.json().catch(() => ({}));
+      if(j.smena_yopiq){ OFL.smena_yopiq = true; OFL.rejim = false; return; }   // navbat saqlanib turadi
+    }
     if(!r.ok) throw new Error('server');
     const d = await r.json();
+    OFL.smena_yopiq = false;
     const nat = d.natijalar || {};
     let yuborildi = 0;
     const qolgan = oflNavbat().filter(s => {
@@ -1011,6 +1016,7 @@ function oflBanner(matn){
   const navbat = oflNavbat(), kutmoqda = navbat.filter(s => !s.xato).length, xato = navbat.filter(s => s.xato).length;
   let html = '';
   if(OFL.rejim) html = `<i class="fas fa-wifi"></i> <b>Oflayn rejim</b> — internet yo'q, sotuvlar qurilmada saqlanmoqda`;
+  else if(OFL.smena_yopiq && kutmoqda) html = `<i class="fas fa-lock"></i> <b>Smena yopiq</b> — smenani oching, saqlangan sotuvlar shundan keyin serverga yoziladi`;
   else if(Object.keys(oflSavat()).length) html = `<i class="fas fa-cloud-arrow-up"></i> Aloqa tiklandi — joriy xaridni yakunlang, keyin serverga o'tadi`;
   if(kutmoqda) html += `${html ? ' · ' : ''}<b>${kutmoqda}</b> ta sotuv yuborilishini kutmoqda`;
   if(xato) html += ` · <span style="color:var(--danger);">${xato} ta sotuvda xato: ${escHtml(navbat.find(s => s.xato).xato)}</span>`;

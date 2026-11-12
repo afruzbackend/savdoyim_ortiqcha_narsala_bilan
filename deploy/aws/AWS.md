@@ -130,3 +130,40 @@ staff hisobi bilan kirsangiz chap menyuda **Admin → Barkod bazasi** chiqadi.
 - Disk `DeleteOnTermination=false` va server o'chirishdan himoyalangan — tasodifan ma'lumot yo'qolmaydi.
 - Kunlik zaxira (`savdoyim-zaxira.timer`) serverda ishlaydi; qo'shimcha ravishda AWS konsolida
   *EC2 → Lifecycle Manager* bilan diskning kunlik snapshot'ini yoqing.
+
+## Tashqi zaxira (S3) — bir marta sozlanadi
+
+Zaxira serverning o'z diskida turadi: disk yoki server yo'qolsa, u ham yo'qoladi. Nusxasi S3'da tursin.
+
+1. **Bucket:** *S3 → Create bucket* (server bilan bir region). *Block all public access* — yoqiq,
+   *Bucket Versioning* — Enable. *Management → Lifecycle rule*: 90 kundan eski fayllar o'chirilsin.
+2. **IAM rol:** *IAM → Roles → Create role → AWS service → EC2*. Quyidagi siyosatni (inline policy) qo'shing —
+   server faqat shu bucket'ga YOZA oladi, o'chira olmaydi (server buzib kirilsa ham zaxira butun qoladi):
+
+   ```json
+   {"Version": "2012-10-17", "Statement": [
+     {"Effect": "Allow", "Action": ["s3:PutObject"], "Resource": "arn:aws:s3:::BUCKET-NOMI/savdoyim/*"},
+     {"Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": "arn:aws:s3:::BUCKET-NOMI"}
+   ]}
+   ```
+
+   So'ng *EC2 → Instances → Actions → Security → Modify IAM role* orqali rolni serverga biriktiring
+   (kalit diskda saqlanmaydi).
+3. **Serverda:**
+
+   ```bash
+   sudo apt install -y awscli
+   ```
+
+   `.env` ga `ZAXIRA_S3=s3://BUCKET-NOMI/savdoyim` qo'shing va sinab ko'ring:
+
+   ```bash
+   sudo systemctl start savdoyim-zaxira && sudo journalctl -u savdoyim-zaxira -n 20 --no-pager
+   ```
+
+   Jurnalda `[OK] S3 nusxa` chiqishi kerak. Xato bo'lsa xizmat "failed" bo'ladi: `systemctl --failed`.
+4. **Tiklanishini tekshirish** (oyiga bir marta; ishlab turgan bazaga tegmaydi):
+
+   ```bash
+   sudo bash /srv/savdoyim/app/deploy/zaxira_tekshir.sh
+   ```

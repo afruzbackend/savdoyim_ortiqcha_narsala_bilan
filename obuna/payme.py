@@ -16,7 +16,16 @@ from users.services import ServiceError
 
 logger = logging.getLogger(__name__)
 
-TOLANGAN = 4          # receipt.state: 4 — to'langan
+# receipt.state: 0 — yaratilgan (to'lanmagan), 1-3 — to'lov jarayonida, 4 — to'langan,
+# 21 — bekor qilish navbatida, 50 — bekor qilingan
+YARATILGAN = 0
+TOLANGAN = 4
+BEKOR = 50
+
+
+class NatijaNomalum(ServiceError):
+    """Payme'dan javob kelmadi yoki chek hali jarayonda: pul yechilgan-yechilmagani NOMA'LUM.
+    Bunday to'lov 'bekor' qilinmaydi — keyin chek_holati() bilan aniqlanadi."""
 
 
 def kassa_id():
@@ -91,8 +100,43 @@ def karta_tekshir(token):
     return karta
 
 
-def yech(token, summa, tolov_id, tavsif):
-    """Kartadan summa yechadi -> receipt ID. Muvaffaqiyatsiz bo'lsa ServiceError."""
+def chek_holati(chek_id):
+    """Chek holati Payme'dan (receipts.check) -> state. Aloqa bo'lmasa ServiceError."""
+    return _rpc('receipts.check', {'id': chek_id}, timeout=10).get('state')
+
+
+def chek_bekor(chek_id):
+    """To'lanmagan chekni bekor qiladi -> True (bekor bo'ldi) | False (aloqa yo'q / rad etildi)."""
+    try:
+        _rpc('receipts.cancel', {'id': chek_id}, timeout=10)
+        return True
+    except ServiceError:
+        return False
+
+
+def _aniqlashtir(chek_id, asl_xato):
+    """receipts.pay javobi yo'qoldi yoki noaniq keldi: chek holatini so'rab, natijani aniqlaydi.
+    -> chek_id (to'langan); to'lanmagan bo'lsa chekni bekor qilib `asl_xato`ni ko'taradi;
+    aniqlab bo'lmasa NatijaNomalum."""
+    noaniq = NatijaNomalum("Payme javob bermadi — to'lov natijasi aniqlanmoqda.", 502)
+    try:
+        holat = chek_holati(chek_id)
+    except ServiceError:
+        raise noaniq
+    if holat == TOLANGAN:
+        return chek_id
+    if holat == BEKOR:
+        raise asl_xato
+    if holat == YARATILGAN and chek_bekor(chek_id):
+        raise asl_xato
+    raise noaniq        # jarayonda (1-3, 21 ...) yoki bekor qilib bo'lmadi — pul yechilishi mumkin
+
+
+def yech(token, summa, tolov_id, tavsif, chek_saqla=None):
+    """Kartadan summa yechadi -> receipt ID. Muvaffaqiyatsiz bo'lsa ServiceError.
+    chek_saqla(chek_id) — chek ochilgach, pul yechishdan OLDIN chaqiriladi: javob yo'qolsa yoki jarayon
+    uzilsa ham chek raqami saqlanib qoladi va holati keyin Payme'dan so'raladi.
+    Natija aniqlanmasa — NatijaNomalum (to'lovni 'bekor' qilmang)."""
     tiyin = int(round(float(summa) * 100))
     hisob_kaliti = getattr(settings, 'PAYME_SUBSCRIBE_ACCOUNT', 'order_id') or 'order_id'
     chek = (_rpc('receipts.create', {'amount': tiyin, 'account': {hisob_kaliti: str(tolov_id)},
@@ -100,16 +144,18 @@ def yech(token, summa, tolov_id, tavsif):
     chek_id = chek.get('_id')
     if not chek_id:
         raise ServiceError("Payme chek yaratmadi.", 502)
+    if chek_saqla:
+        chek_saqla(chek_id)
     try:
         natija = (_rpc('receipts.pay', {'id': chek_id, 'token': token}).get('receipt') or {})
-    except ServiceError:
-        try:
-            _rpc('receipts.cancel', {'id': chek_id}, timeout=10)
-        except ServiceError:
-            pass
+    except ServiceError as e:
+        if e.code == 502:
+            # Aloqa uzildi: so'rov Payme'ga yetib, pul yechilgan bo'lishi mumkin — "bekor" deb bo'lmaydi
+            return _aniqlashtir(chek_id, e)
+        chek_bekor(chek_id)             # Payme aniq rad etdi (mablag' yetmaydi, karta bloklangan ...)
         raise
     if natija.get('state') != TOLANGAN:
-        raise ServiceError("To'lov amalga oshmadi (kartada mablag' yetarlimi?).", 400)
+        return _aniqlashtir(chek_id, ServiceError("To'lov amalga oshmadi (kartada mablag' yetarlimi?).", 400))
     return chek_id
 
 

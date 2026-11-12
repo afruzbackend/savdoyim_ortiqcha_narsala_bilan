@@ -211,6 +211,15 @@ class OsonKirishTest(TestCase):
         self.assertTrue(u, r.content[:300])
         self.assertIsNotNone(u.rozilik_vaqti)
 
+    def test_zavod_royxatdan_otib_tizimga_kiradi(self):
+        from users.models import ZavodProfil
+        r = self.client.post('/user/register/', {
+            'rol': 'zavod', 'ism': 'Zavodchi', 'username': 'zavod.test', 'password': 'Bozor-2026-xyz',
+            'telefon': '+998901112244', 'kompaniya_nomi': 'Test Zavod', 'rozilik': 'on'})
+        self.assertEqual(r.status_code, 302, r.content[:300])      # ilgari bo'sh forma qayta ochilardi
+        self.assertTrue(ZavodProfil.objects.filter(foydalanuvchi__username='zavod.test').exists())
+        self.assertIn('_auth_user_id', self.client.session)
+
     def test_notogri_koordinata_profilsiz_foydalanuvchi_qoldirmaydi(self):
         for lat in ('abc', 'NaN', '500', 'Infinity'):
             r = self.client.post('/user/register/', {

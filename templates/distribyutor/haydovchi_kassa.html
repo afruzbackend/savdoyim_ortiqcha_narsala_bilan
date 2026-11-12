@@ -2,7 +2,7 @@
 {% load savdo_extras %}
 {% block title %}Haydovchilar kassasi{% endblock %}
 {% block page_title %}Haydovchilar kassasi{% endblock %}
-{% block page_sub %}Do'konlardan yig'ilgan, hali ofisga topshirilmagan naqd pul{% endblock %}
+{% block page_sub %}Haydovchilar yozgan, hali siz tasdiqlamagan to'lovlar (naqd va o'tkazma){% endblock %}
 {% block content %}
 <div class="card" style="margin-bottom:16px;">
   <div class="card-title"><i class="fas fa-wallet"></i> Kimda qancha pul</div>
@@ -14,26 +14,27 @@
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <span style="font-weight:800;font-size:16px;color:var(--warn);">{{ q.summa|pul }} so'm</span>
-      <button class="btn btn-success btn-sm" onclick="topshirdi({{ q.kiritdi }}, '{{ q.summa|pul }}', this)"><i class="fas fa-hand-holding-dollar"></i> Pulni oldim</button>
+      <button class="btn btn-success btn-sm" onclick="topshirdi({{ q.kiritdi }}, '{{ q.summa|pul }}', this)"><i class="fas fa-hand-holding-dollar"></i> Tasdiqlash</button>
     </div>
   </div>
   {% empty %}
-  <div style="text-align:center;padding:40px;color:var(--text3);"><i class="fas fa-circle-check" style="color:var(--accent3);"></i> Hamma pul topshirilgan</div>
+  <div style="text-align:center;padding:40px;color:var(--text3);"><i class="fas fa-circle-check" style="color:var(--accent3);"></i> Hamma to'lov tasdiqlangan</div>
   {% endfor %}
 </div>
 
 {% if oxirgi %}
 <div class="card">
-  <div class="card-title"><i class="fas fa-list"></i> Topshirilmagan to'lovlar</div>
+  <div class="card-title"><i class="fas fa-list"></i> Tasdiqlanmagan to'lovlar</div>
   <div class="table-wrap">
     <table>
-      <tr><th>Sana</th><th>Haydovchi</th><th>Do'kon</th><th>Jo'natma</th><th>Summa</th></tr>
+      <tr><th>Sana</th><th>Haydovchi</th><th>Do'kon</th><th>Jo'natma</th><th>Turi</th><th>Summa</th></tr>
       {% for t in oxirgi %}
       <tr>
         <td style="white-space:nowrap;font-size:12px;color:var(--text3);">{{ t.yaratilgan|date:"d.m H:i" }}</td>
         <td>{{ t.kiritdi.first_name|default:t.kiritdi.username }}</td>
         <td>{{ t.dokon.dokon_nomi }}</td>
         <td>{% if t.jonatma_id %}#{{ t.jonatma_id }}{% else %}—{% endif %}</td>
+        <td{% if t.tolov_turi != 'naqd' %} style="color:var(--warn);font-weight:700;"{% endif %}>{{ t.get_tolov_turi_display }}</td>
         <td style="font-weight:700;">{{ t.summa|pul }}</td>
       </tr>
       {% endfor %}
@@ -43,10 +44,10 @@
 {% endif %}
 <script>
 async function topshirdi(uid, summa, btn) {
-  if (!(await svTasdiq(`Haydovchidan ${summa} so'm naqd pul olinganini tasdiqlaysizmi?`, {sarlavha: 'Naqd pul topshirildi', ha: 'Ha, oldim', ikon: 'fa-money-bill-wave'}))) return;
+  if (!(await svTasdiq(`Haydovchi yozgan ${summa} so'm to'lovni tasdiqlaysizmi? Naqdni qo'lingizga oldingiz, o'tkazmani bank hisobida ko'rdingizmi?`, {sarlavha: "To'lovlarni tasdiqlash", ha: 'Ha, tasdiqlayman', ikon: 'fa-money-bill-wave'}))) return;
   btn.disabled = true;
   const res = await apiPost(`/distribyutor/haydovchi-kassa/${uid}/topshirdi/`, {});
-  if (res.status === 'ok') { showToast('Kassaga qabul qilindi', 'success'); setTimeout(() => location.reload(), 600); }
+  if (res.status === 'ok') { showToast('Tasdiqlandi', 'success'); setTimeout(() => location.reload(), 600); }
   else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
 }
 </script>

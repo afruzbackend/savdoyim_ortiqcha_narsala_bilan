@@ -1389,7 +1389,10 @@ def kassa_oflayn_sinx(request):
 
     Har sotuv `uuid` bilan keladi — takror yuborilsa ikki marta yozilmaydi (idempotent).
     Javob: {natijalar: {uuid: 'ok' | 'takror' | xato_matni}}. 'ok'/'takror' bo'lganlarini
-    qurilma navbatdan o'chiradi; xatolilar egasiga ko'rsatiladi."""
+    qurilma navbatdan o'chiradi; xatolilar egasiga ko'rsatiladi.
+
+    Smena ochiq bo'lishi shart (yopiq bo'lsa 409 — qurilma navbatni saqlab turadi) va sotuv vaqti shu smena
+    ichida bo'ladi: aks holda sotuvni eski sanaga yozib, smena naqd verkasidan chetda qoldirish mumkin edi."""
     from datetime import timedelta
     from django.db import IntegrityError
     from django.utils.dateparse import parse_datetime
@@ -1406,6 +1409,11 @@ def kassa_oflayn_sinx(request):
     except (ValueError, TypeError):
         return JsonResponse({'error': 'JSON xato'}, status=400)
 
+    smena = _ochiq_smena(dokon)
+    if not smena:
+        return JsonResponse({'error': "Smena yopiq. Oflayn sotuvlar yozilishi uchun avval smenani oching.",
+                             'smena_yopiq': True}, status=409)
+
     hozir = timezone.now()
     natijalar = {}
     for s in sotuvlar[:200]:
@@ -1414,9 +1422,11 @@ def kassa_oflayn_sinx(request):
         uid = str(s.get('uuid') or '')[:40]
         if len(uid) < 8:
             continue
-        # Qurilma vaqti: kelajakda yoki 30 kundan eski bo'lsa — server vaqti
+        # Qurilma vaqti faqat joriy smena ichida bo'lsa olinadi; kelajakda yoki smena ochilishidan oldin
+        # bo'lsa — server vaqti (sotuv baribir shu smenaga tushadi va naqd verkasida hisoblanadi)
         vaqt = parse_datetime(str(s.get('vaqt') or ''))
-        if vaqt is None or timezone.is_naive(vaqt) or vaqt > hozir + timedelta(minutes=5)                 or vaqt < hozir - timedelta(days=30):
+        if (vaqt is None or timezone.is_naive(vaqt) or vaqt > hozir + timedelta(minutes=5)
+                or vaqt < smena.ochilgan):
             vaqt = hozir
         tur = s.get('tolash_turi') if s.get('tolash_turi') in ('naqd', 'karta', 'qarz') else 'naqd'
         try:

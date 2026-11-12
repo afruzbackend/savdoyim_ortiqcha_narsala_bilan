@@ -367,15 +367,58 @@ def karta_uzish(dokon):
     return obuna
 
 
+class TolovNoaniq(ServiceError):
+    """Kartadan yechish natijasi noma'lum (Payme javob bermadi). To'lov 'kutilmoqda' qoladi va
+    karta_kutilayotganlarni_tekshir() uni yakunlaydi. Shu paytgacha kartadan qayta yechilmaydi."""
+
+
+KARTA_TEKSHIRUV_KUTISH = timedelta(minutes=5)      # yechilayotgan to'lovga shu vaqt ichida tegilmaydi
+
+
+def karta_kutilayotganlarni_tekshir(dokon=None, cheklov=50):
+    """Natijasi noma'lum qolgan karta to'lovlarini Payme'dan (receipts.check) so'rab yakunlaydi:
+    to'langan — obuna uzayadi, to'lanmagan — chek bekor qilinadi. Soatlik cron va har yangi karta
+    to'lovidan oldin chaqiriladi. -> shu chaqiruvda 'to'landi' bo'lganlar soni."""
+    from . import payme
+    chegara = timezone.now() - KARTA_TEKSHIRUV_KUTISH
+    qs = ObunaTolov.objects.filter(usul='karta', holat='kutilmoqda', yaratilgan__lt=chegara)
+    if dokon is not None:
+        qs = qs.filter(dokon=dokon)
+    # Chek ochilmasdan uzilgan yozuvlar: Payme'da chek yo'q — pul yechilmagan
+    qs.filter(tashqi_id='', yaratilgan__lt=timezone.now() - timedelta(hours=1)).update(
+        holat='bekor', xato="Yakunlanmagan (chek ochilmagan)")
+    if not payme.ulanganmi():
+        return 0
+    tolandi = 0
+    for tolov in qs.exclude(tashqi_id='').order_by('yaratilgan')[:cheklov]:
+        try:
+            holat = payme.chek_holati(tolov.tashqi_id)
+        except ServiceError:
+            continue                    # Payme hozir javob bermayapti — keyingi safar
+        if holat == payme.TOLANGAN:
+            _faollashtir(tolov.id)
+            tolandi += 1
+            logger.warning("Obuna: javobi yo'qolgan karta to'lovi tasdiqlandi OB-%s", tolov.id)
+        elif holat == payme.BEKOR or (holat == payme.YARATILGAN and payme.chek_bekor(tolov.tashqi_id)):
+            ObunaTolov.objects.filter(id=tolov.id, holat='kutilmoqda').update(
+                holat='bekor', xato="Payme'da to'lanmagan")
+        else:
+            logger.error("Obuna: karta to'lovi OB-%s holati hali noaniq (Payme state=%s)", tolov.id, holat)
+    return tolandi
+
+
 def kartadan_tola(dokon, tarif, oylar=1, user=None, avto=False):
     """Bog'langan kartadan darhol yechadi va obunani uzaytiradi -> ObunaTolov.
-    Muvaffaqiyatsiz bo'lsa ServiceError (to'lov 'bekor', sababi `xato` da)."""
+    Muvaffaqiyatsiz bo'lsa ServiceError (to'lov 'bekor', sababi `xato` da).
+    Payme javob bermasa — TolovNoaniq: to'lov 'kutilmoqda' qoladi, natija keyin aniqlanadi."""
     from . import payme
     obuna = obuna_ol(dokon)
     if not obuna.karta_bor:
         raise ServiceError("Karta bog'lanmagan.", 400)
     if not tarif.faol or oylar not in OYLAR:
         raise ServiceError("Tarif yoki muddat noto'g'ri.", 400)
+    # Oldingi urinish natijasi noma'lum qolgan bo'lsa — avval uni aniqlaymiz (ikki marta yechilmasin)
+    karta_kutilayotganlarni_tekshir(dokon, cheklov=5)
     # Ikki marta bosish / parallel so'rov -> ikki marta yechilmasin. Obuna qatori qulflanadi, shu do'konda
     # yechilayotgan yoki hozirgina yechilgan karta to'lovi bo'lsa — rad etiladi. Payme so'rovi tranzaksiyadan
     # TASHQARIDA (pul yechilgach yozuv orqaga qaytib ketmasligi uchun).
@@ -388,11 +431,24 @@ def kartadan_tola(dokon, tarif, oylar=1, user=None, avto=False):
         if band:
             raise ServiceError("Kartadan to'lov hozirgina bajarildi yoki bajarilmoqda. "
                                "Natijani Obuna sahifasida ko'ring.", 409)
+        # Cheki ochilgan, lekin natijasi hali aniqlanmagan to'lov bor — pul yechilgan bo'lishi mumkin
+        if ObunaTolov.objects.filter(dokon=dokon, usul='karta', holat='kutilmoqda').exclude(tashqi_id='').exists():
+            raise TolovNoaniq("Oldingi karta to'lovining natijasi hali aniqlanmoqda. Pul yechilgan bo'lsa — "
+                              "obuna o'zi uzayadi. Birozdan so'ng Obuna sahifasini tekshiring.", 409)
         tolov = ObunaTolov.objects.create(dokon=dokon, tarif=tarif, oylar=oylar, summa=tarif.narx * oylar,
                                           usul='karta', kanal='payme', avto=avto, yaratdi=user)
+
+    def _chek_saqla(chek_id):
+        ObunaTolov.objects.filter(id=tolov.id).update(tashqi_id=str(chek_id)[:64])
+
     try:
         chek_id = payme.yech(obuna.karta_token, tolov.summa, tolov.id,
-                             f"Savdoyim {tarif.nomi} tarifi, {oylar} oy — {dokon.dokon_nomi}")
+                             f"Savdoyim {tarif.nomi} tarifi, {oylar} oy — {dokon.dokon_nomi}",
+                             chek_saqla=_chek_saqla)
+    except payme.NatijaNomalum:
+        logger.error("Obuna: karta to'lovi OB-%s natijasi noma'lum (Payme javob bermadi)", tolov.id)
+        raise TolovNoaniq("Payme javob bermadi — to'lov natijasi aniqlanmoqda. Pul yechilgan bo'lsa — obuna "
+                          "o'zi uzayadi. Qayta to'lamang, birozdan so'ng Obuna sahifasini tekshiring.", 502)
     except ServiceError as e:
         tolov.holat, tolov.xato = 'bekor', str(e)[:255]
         tolov.save(update_fields=['holat', 'xato'])
@@ -421,6 +477,9 @@ def avto_yechish_bajar(hozir=None):
         try:
             kartadan_tola(obuna.dokon, obuna.tarif, 1, avto=True)
             yechildi += 1
+        except TolovNoaniq as e:
+            # Rad etilgani yo'q — natija keyingi ishga tushishda aniqlanadi; urinish sanalmaydi
+            logger.warning("Obuna avto-yechish: natija noaniq (dokon=%s): %s", obuna.dokon_id, e)
         except ServiceError as e:
             xato += 1
             Obuna.objects.filter(id=obuna.id).update(urinish=obuna.urinish + 1)

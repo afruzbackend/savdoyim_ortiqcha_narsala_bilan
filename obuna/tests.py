@@ -452,6 +452,66 @@ class AvtoYechishTest(Asos):
                 services.kartadan_tola(DokonEgasiProfil.objects.get(id=self.dokon.id), self.start, 1)
         rpc.assert_not_called()
 
+    def _uzilgan_payme(self, chek_holati):
+        """receipts.pay javobi yo'qoladi (aloqa uzildi); receipts.check `chek_holati`ni qaytaradi
+        (None — u ham javob bermaydi). Chaqirilgan metodlar self.chaqiruvlar da."""
+        self.chaqiruvlar = []
+        asl = _payme_soxta()
+
+        def rpc(metod, params, timeout=20, faqat_id=False):
+            self.chaqiruvlar.append(metod)
+            if metod == 'receipts.pay':
+                raise ServiceError("Payme bilan aloqa yo'q.", 502)
+            if metod == 'receipts.check':
+                if chek_holati is None:
+                    raise ServiceError("Payme bilan aloqa yo'q.", 502)
+                return {'state': chek_holati}
+            return asl(metod, params, timeout, faqat_id)
+        return mock.patch('obuna.payme._rpc', side_effect=rpc)
+
+    def test_javob_yoqolsa_ham_tolangan_chek_obunani_uzaytiradi(self):
+        """Pul yechildi, javob yo'lda yo'qoldi: chek holati so'raladi va obuna uzayadi (pul yo'qolmaydi)."""
+        with self._uzilgan_payme(4):
+            services.kartadan_tola(DokonEgasiProfil.objects.get(id=self.dokon.id), self.start, 1)
+        t = ObunaTolov.objects.get()
+        self.assertEqual((t.holat, t.tashqi_id), ('tolandi', 'rcp_1'))
+        self.assertGreater(Obuna.objects.get(dokon=self.dokon).tugash, timezone.now() + timedelta(days=28))
+        self.assertNotIn('receipts.cancel', self.chaqiruvlar)
+
+    def test_javob_yoqolib_tolanmagan_chek_bekor_qilinadi(self):
+        with self._uzilgan_payme(0):
+            with self.assertRaises(ServiceError):
+                services.kartadan_tola(DokonEgasiProfil.objects.get(id=self.dokon.id), self.start, 1)
+        self.assertEqual(ObunaTolov.objects.get().holat, 'bekor')
+        self.assertIn('receipts.cancel', self.chaqiruvlar)
+
+    def test_natija_nomalum_tolov_keyin_aniqlanadi_va_ikki_marta_yechilmaydi(self):
+        dokon = DokonEgasiProfil.objects.get(id=self.dokon.id)
+        with self._uzilgan_payme(None):
+            with self.assertRaises(services.TolovNoaniq):
+                services.kartadan_tola(dokon, self.start, 1)
+        t = ObunaTolov.objects.get()
+        self.assertEqual((t.holat, t.tashqi_id), ('kutilmoqda', 'rcp_1'))     # 'bekor' emas — pul yechilgan bo'lishi mumkin
+        # 10 daqiqadan keyin ham, natija aniqlanmaguncha kartadan qayta yechilmaydi
+        ObunaTolov.objects.filter(id=t.id).update(yaratilgan=timezone.now() - timedelta(minutes=30))
+        with self._uzilgan_payme(None):
+            with self.assertRaises(services.TolovNoaniq):
+                services.kartadan_tola(DokonEgasiProfil.objects.get(id=dokon.id), self.start, 1)
+        self.assertNotIn('receipts.pay', self.chaqiruvlar)
+        self.assertEqual(ObunaTolov.objects.count(), 1)
+        # Payme qayta javob bera boshladi: chek to'langan ekan — soatlik tekshiruv obunani uzaytiradi
+        with self._uzilgan_payme(4):
+            self.assertEqual(services.karta_kutilayotganlarni_tekshir(), 1)
+        t.refresh_from_db()
+        self.assertEqual(t.holat, 'tolandi')
+        self.assertGreater(Obuna.objects.get(dokon=self.dokon).tugash, timezone.now() + timedelta(days=28))
+
+    def test_avto_yechishda_noaniq_natija_urinish_sanalmaydi(self):
+        with self._uzilgan_payme(None):
+            self.assertEqual(services.avto_yechish_bajar(), (0, 0))
+        self.assertEqual(Obuna.objects.get(dokon=self.dokon).urinish, 0)
+        self.assertFalse(self.egasi.bildirishnomalar.filter(matn__contains='yechilmadi').exists())
+
     def test_avto_ochiq_bolsa_yechilmaydi(self):
         Obuna.objects.filter(dokon=self.dokon).update(avto_yechish=False)
         with mock.patch('obuna.payme._rpc', side_effect=_payme_soxta()) as rpc:
