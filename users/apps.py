@@ -24,7 +24,7 @@ class UsersConfig(AppConfig):
 
 # Loyiha app'lari (django.contrib va kutubxonalar emas)
 _LOYIHA_APPLARI = {'users', 'dokon', 'mahsulot', 'buyurtma', 'kassa', 'soliq', 'chat',
-                   'yetkazib_beruvchi', 'api', 'taminot'}
+                   'yetkazib_beruvchi', 'api', 'taminot', 'obuna'}
 
 
 def _matnni_qisqartir(sender, instance, **kwargs):

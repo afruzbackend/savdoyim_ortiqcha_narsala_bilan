@@ -10,7 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from users.models import DokonEgasiProfil
-from users.services import ServiceError
+from users.services import ServiceError, _oshir
 from . import payme, services
 from .models import ObunaTolov, Tarif
 
@@ -146,7 +146,7 @@ def karta_yubor(request):
     kalit = f'ob_sms:{request.user.id}'
     if cache.get(kalit, 0) >= KARTA_MAX_SMS:
         return JsonResponse({'ok': False, 'xato': "Juda ko'p urinish. Bir soatdan keyin qayta urining."}, status=429)
-    cache.set(kalit, cache.get(kalit, 0) + 1, 3600)
+    _oshir(kalit, 3600)           # atomik +1: parallel so'rovlar chegarani aylanib o'tolmaydi
     try:
         token, telefon, kutish = payme.karta_yarat(raqam, muddat)
     except ServiceError as e:

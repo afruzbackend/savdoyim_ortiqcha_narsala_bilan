@@ -39,3 +39,10 @@ def koordinata(qiymat, chegara):
     if not math.isfinite(son) or abs(son) > chegara:
         raise ValueError("koordinata chegaradan tashqarida")
     return son
+
+
+def telefon_kaliti(telefon):
+    """Telefonni solishtirish kaliti: oxirgi 9 raqam ('+998 90 123-45-67' == '901234567').
+    To'liq raqam bo'lmasa (9 tadan kam raqam) — bo'sh satr."""
+    raqam = ''.join(ch for ch in str(telefon or '') if ch.isdigit())
+    return raqam[-9:] if len(raqam) >= 9 else ''

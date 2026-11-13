@@ -852,11 +852,15 @@ def _off_rasmni_yukla(url):
     from urllib.parse import urlparse
     try:
         u = urlparse(url or '')
-        if u.scheme != 'https' or not (u.hostname or '').endswith('openfoodfacts.org'):
+        xost = (u.hostname or '').lower()
+        # Aniq domen yoki uning subdomeni ("evilopenfoodfacts.org" o'tmaydi)
+        if u.scheme != 'https' or not (xost == 'openfoodfacts.org' or xost.endswith('.openfoodfacts.org')):
             return None
         import requests
         from django.core.files.base import ContentFile
-        r = requests.get(url, timeout=6, headers={'User-Agent': 'Savdoyim/1.0 (savdo tizimi)'}, stream=True)
+        # Yo'naltirishga ergashilmaydi: aks holda ruxsat etilgan xost so'rovni ichki manzilga burib yuborishi mumkin
+        r = requests.get(url, timeout=6, headers={'User-Agent': 'Savdoyim/1.0 (savdo tizimi)'}, stream=True,
+                         allow_redirects=False)
         if r.status_code != 200 or not r.headers.get('Content-Type', '').startswith('image/'):
             return None
         data = r.raw.read(2 * 1024 * 1024 + 1, decode_content=True)

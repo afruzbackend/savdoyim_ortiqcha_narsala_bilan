@@ -211,6 +211,20 @@ class OsonKirishTest(TestCase):
         self.assertTrue(u, r.content[:300])
         self.assertIsNotNone(u.rozilik_vaqti)
 
+    def test_telefonsiz_va_takror_telefon_bilan_royxat_yoq(self):
+        asos = {'rol': 'mijoz', 'ism': 'Karim', 'password': 'Bozor-2026-xyz', 'rozilik': 'on'}
+        self.client.post('/user/register/', dict(asos, username='tel.yoq'))
+        self.assertFalse(CustomUser.objects.filter(username='tel.yoq').exists())            # telefon majburiy
+        self.client.post('/user/register/', dict(asos, username='tel.bir', telefon='+998 90 555 44 33'))
+        self.assertEqual(CustomUser.objects.get(username='tel.bir').telefon_kalit, '905554433')
+        self.client.logout()
+        self.client.post('/user/register/', dict(asos, username='tel.ikki', telefon='90-555-44-33'))
+        self.assertFalse(CustomUser.objects.filter(username='tel.ikki').exists())           # shu rolda takror
+        # boshqa rolda shu telefon bilan ochish mumkin (do'kon egasi o'zi mijoz ham bo'la oladi)
+        self.client.post('/user/register/', dict(asos, rol='dokon_egasi', username='tel.dokon',
+                                                 dokon_nomi='Sinov', telefon='905554433'))
+        self.assertTrue(CustomUser.objects.filter(username='tel.dokon').exists())
+
     def test_zavod_royxatdan_otib_tizimga_kiradi(self):
         from users.models import ZavodProfil
         r = self.client.post('/user/register/', {
@@ -224,12 +238,14 @@ class OsonKirishTest(TestCase):
         for lat in ('abc', 'NaN', '500', 'Infinity'):
             r = self.client.post('/user/register/', {
                 'rol': 'dokon_egasi', 'ism': 'Karim', 'username': 'karim.dokon', 'password': 'Bozor-2026-xyz',
-                'dokon_nomi': "Karim do'koni", 'latitude': lat, 'longitude': '69.2', 'rozilik': 'on'})
+                'dokon_nomi': "Karim do'koni", 'latitude': lat, 'longitude': '69.2', 'rozilik': 'on',
+                'telefon': '+998901112255'})
             self.assertEqual(r.status_code, 200, lat)
             self.assertFalse(CustomUser.objects.filter(username='karim.dokon').exists(), lat)
         self.client.post('/user/register/', {
             'rol': 'dokon_egasi', 'ism': 'Karim', 'username': 'karim.dokon', 'password': 'Bozor-2026-xyz',
-            'dokon_nomi': "Karim do'koni", 'latitude': '41,31', 'longitude': '69.24', 'rozilik': 'on'})
+            'dokon_nomi': "Karim do'koni", 'latitude': '41,31', 'longitude': '69.24', 'rozilik': 'on',
+            'telefon': '+998901112255'})
         self.assertEqual(DokonEgasiProfil.objects.get(foydalanuvchi__username='karim.dokon').latitude, 41.31)
 
     def test_profilsiz_egasi_cheksiz_aylanmaydi(self):

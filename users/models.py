@@ -2,7 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
 from .soft_delete import SoftDeleteModel
-from .validators import (rasm_kengaytma, hujjat_kengaytma, fayl_hajmi, hujjat_hajmi)
+from .validators import (rasm_kengaytma, hujjat_kengaytma, fayl_hajmi, hujjat_hajmi, telefon_kaliti)
 
 
 class TelegramLink(models.Model):
@@ -35,6 +35,9 @@ class CustomUser(AbstractUser):
     ]
     rol = models.CharField(max_length=30, choices=ROL_CHOICES, blank=True, null=True)
     telefon = models.CharField(max_length=20, blank=True, null=True)
+    # Telefonning oxirgi 9 raqami (indeksli): telefon bilan kirish va takror ro'yxatni tekshirish —
+    # barcha foydalanuvchilarni xotiraga yuklamasdan, bitta so'rov bilan. save() o'zi to'ldiradi.
+    telefon_kalit = models.CharField(max_length=9, blank=True, default='', db_index=True, editable=False)
     jshshr = models.CharField(max_length=14, blank=True, null=True)
     passport = models.CharField(max_length=20, blank=True, null=True)
     tasdiqlangan = models.BooleanField(default=False)
@@ -52,6 +55,10 @@ class CustomUser(AbstractUser):
     def save(self, *args, **kwargs):
         from .image_utils import rasm_optimallash
         rasm_optimallash(self.rasm)
+        self.telefon_kalit = telefon_kaliti(self.telefon)
+        maydonlar = kwargs.get('update_fields')
+        if maydonlar is not None and 'telefon' in maydonlar and 'telefon_kalit' not in maydonlar:
+            kwargs['update_fields'] = list(maydonlar) + ['telefon_kalit']
         super().save(*args, **kwargs)
 
     def __str__(self):

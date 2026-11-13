@@ -126,7 +126,9 @@ def chat_boshla(request, foydalanuvchi_id):
                                is_staff=False, is_superuser=False)
     if boshqa == request.user:
         return redirect('chat_royxat')
-    umumiy = request.user.chat_xonalar.filter(ishtirokchilar=boshqa)
+    # Ikki alohida filter(): bog'liq menejer ustidagi bitta filter() o'sha JOIN'ni qayta ishlatadi
+    # ("bir ishtirokchi ham men, ham u") va hech narsa topmaydi — har bosishda yangi xona ochilardi.
+    umumiy = ChatXona.objects.filter(ishtirokchilar=request.user).filter(ishtirokchilar=boshqa).order_by('id')
     if umumiy.exists():
         xona = umumiy.first()
     else:
@@ -151,7 +153,9 @@ def yangi_chat(request):
     if not boshqa or boshqa == request.user:
         return JsonResponse({'error': 'Foydalanuvchi topilmadi'}, status=404)
 
-    umumiy = request.user.chat_xonalar.filter(ishtirokchilar=boshqa)
+    # Ikki alohida filter(): bog'liq menejer ustidagi bitta filter() o'sha JOIN'ni qayta ishlatadi
+    # ("bir ishtirokchi ham men, ham u") va hech narsa topmaydi — har bosishda yangi xona ochilardi.
+    umumiy = ChatXona.objects.filter(ishtirokchilar=request.user).filter(ishtirokchilar=boshqa).order_by('id')
     if umumiy.exists():
         xona = umumiy.first()
     else:

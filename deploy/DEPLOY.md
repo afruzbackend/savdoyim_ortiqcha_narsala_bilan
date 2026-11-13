@@ -143,7 +143,7 @@ sudo cloudflared service install && sudo systemctl enable --now cloudflared
 6. Agar 3-qadamda IP bergan bo'lsangiz — `.env` da domenga moslang:
    `DJANGO_ALLOWED_HOSTS=savdoyim.uz`, `CSRF_TRUSTED_ORIGINS=https://savdoyim.uz`,
    `SECURE_SSL_REDIRECT=True`, `SECURE_COOKIES=True`, keyin `sudo systemctl restart savdoyim`.
-7. 1–2 hafta muammosiz ishlagach: `ENABLE_HSTS=True`.
+7. HSTS standart yoqiq (`ENABLE_HSTS=True`). Barcha subdomenlar ham HTTPS'da bo'lsa: `HSTS_SUBDOMENLAR=True`.
 
 **Muqobil (oq IP bo'lsa):** routerda 80 va 443 portni serverga yo'naltiring, keyin
 `sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d savdoyim.uz`.

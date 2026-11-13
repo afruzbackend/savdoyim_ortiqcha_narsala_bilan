@@ -235,7 +235,7 @@ LOGIN_URL = 'login'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'api.auth.MuddatliToken',       # TokenAuthentication + muddat (API_TOKEN_KUN)
         'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
@@ -255,6 +255,10 @@ REST_FRAMEWORK = {
     # Xato javoblari yagona formatda: {"success": false, "error": "...", ...}
     'EXCEPTION_HANDLER': 'users.xatolar.drf_xato',
 }
+
+# API tokeni shuncha kundan keyin eskiradi (yo'qolgan/sotilgan telefonda token abadiy ishlab qolmasin).
+# Muddat tugasa ilova qayta login so'raydi.
+API_TOKEN_KUN = int(os.environ.get('API_TOKEN_KUN', 30))
 
 # CSRF xatosida tushunarli sahifa (yoki AJAX uchun JSON), Django'ning inglizcha sahifasi emas
 CSRF_FAILURE_VIEW = 'users.xatolar.csrf_failure'
@@ -324,10 +328,13 @@ if not _DEV:
     # Lokal monitoring (curl http://127.0.0.1/healthz) HTTPS'ga yo'naltirilmasin
     SECURE_REDIRECT_EXEMPT = [r'^healthz$']
     # HSTS — brauzerga "doim HTTPS ishlat" deydi (faqat HTTPS ishlaganда yoqing)
-    if env_bool('ENABLE_HSTS', False):
+    # Standart YOQIQ: sarlavha faqat HTTPS javobida yuboriladi, HTTPS hali ulanmagan serverda ta'sir qilmaydi.
+    # O'chirish: ENABLE_HSTS=False
+    if env_bool('ENABLE_HSTS', True):
         SECURE_HSTS_SECONDS = 31536000
-        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-        SECURE_HSTS_PRELOAD = True
+        # Subdomenlarga ham qo'llash (va brauzerlarning preload ro'yxati) — alohida: HTTPS'siz bitta subdomen
+        # bo'lsa, u bir yilga ochilmay qoladi. Barcha subdomenlar HTTPS'da bo'lsa: HSTS_SUBDOMENLAR=True
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_PRELOAD = env_bool('HSTS_SUBDOMENLAR', False)
     # Productionda CORS'ni cheklash (kerak bo'lsa .env orqali kengaytiriladi)
     CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL', False)
     # Sessiya 7 kun (standart 2 hafta o'rniga)
@@ -405,7 +412,8 @@ EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', os.environ.get('SMTP_LOGIN', ''))
 EMAIL_HOST_PASSWORD = (os.environ.get('EMAIL_HOST_PASSWORD', '') or os.environ.get('SMTP_PAROL', '')).replace(' ', '')
-_email_from = os.environ.get('EMAIL_FROM', os.environ.get('SMTP_FROM', 'phytonbackend@gmail.com'))
+_email_from = (os.environ.get('EMAIL_FROM') or os.environ.get('SMTP_FROM') or EMAIL_HOST_USER
+               or 'noreply@savdoyim.local')
 
 # Parol bor -> haqiqiy SMTP; yo'q -> konsol (faqat lokal test rejimi).
 # Productionda konsol rejimi kodlarni hech qachon ekranga chiqarmaydi (users/views.py: test_rejimi()).

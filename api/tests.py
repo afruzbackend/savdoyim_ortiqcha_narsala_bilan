@@ -51,6 +51,31 @@ class ApiBazasi(TestCase):
         return {'HTTP_AUTHORIZATION': f'Token {token.key}'}
 
 
+class TokenMuddatiTest(ApiBazasi):
+    """API tokeni API_TOKEN_KUN (30) kundan keyin ishlamaydi; qayta login yangi token beradi."""
+
+    def test_eskirgan_token_rad_etiladi_va_login_yangisini_beradi(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        auth = self._auth(self.u1)
+        self.assertEqual(self.client.get(reverse('api-me'), **auth).status_code, 200)
+        Token.objects.filter(user=self.u1).update(created=timezone.now() - timedelta(days=31))
+        eski = Token.objects.get(user=self.u1).key
+        self.assertEqual(self.client.get(reverse('api-me'), **auth).status_code, 401)
+        self.assertFalse(Token.objects.filter(key=eski).exists())            # eskirgan token o'chirildi
+        r = self.client.post(reverse('api-login'), data={'username': 'egasi1', 'password': 'parol12345'})
+        self.assertEqual(r.status_code, 200)
+        self.assertNotEqual(r.json()['token'], eski)
+
+    def test_login_eskirgan_tokenni_almashtiradi(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        eski = Token.objects.create(user=self.u1).key
+        Token.objects.filter(user=self.u1).update(created=timezone.now() - timedelta(days=45))
+        r = self.client.post(reverse('api-login'), data={'username': 'egasi1', 'password': 'parol12345'})
+        self.assertNotEqual(r.json()['token'], eski)
+
+
 class LoginTest(ApiBazasi):
 
     def test_togri_login_token_beradi(self):

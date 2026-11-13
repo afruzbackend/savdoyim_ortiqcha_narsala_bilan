@@ -187,7 +187,8 @@ def _cart_items(dokon, cart):
         qty = min(qty, product.soni)
         if qty <= 0:
             continue
-        subtotal = product.narx * qty
+        from decimal import ROUND_HALF_UP
+        subtotal = (product.narx * qty).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)   # savdo_yarat bilan bir xil
         total += subtotal
         items.append({'product': product, 'qty': qty, 'subtotal': subtotal})
     return items, total
@@ -1320,11 +1321,10 @@ AI_KUNLIK_LIMIT = 30   # bir do'kon uchun kuniga AI so'rovlari (pullik API xaraj
 def _ai_limit_ok(dokon):
     from django.core.cache import cache
     kalit = f"ai_limit:{dokon.pk}:{timezone.localdate().isoformat()}"
-    soni = cache.get(kalit, 0)
-    if soni >= AI_KUNLIK_LIMIT:
+    if cache.get(kalit, 0) >= AI_KUNLIK_LIMIT:
         return False
-    cache.set(kalit, soni + 1, 24 * 3600)
-    return True
+    from users.services import _oshir
+    return _oshir(kalit, 24 * 3600) <= AI_KUNLIK_LIMIT      # atomik +1
 
 
 def _davr_tozala(qiymat):

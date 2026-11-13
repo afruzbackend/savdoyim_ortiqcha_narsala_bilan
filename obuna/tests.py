@@ -214,6 +214,39 @@ class TolovTest(Asos):
         self.assertFalse(ObunaTolov.objects.exists())
 
 
+class QaytarilganTolovTest(Asos):
+    """TezCheck 'payment.refunded' yuborsa — shu to'lov bergan muddat obunadan olib tashlanadi."""
+
+    def _hodisa(self, tolov, turi):
+        body = json.dumps({'type': turi, 'data': {'external_reference': f'OB-{tolov.id}',
+                                                   'environment': 'live'}}).encode()
+        with mock.patch('obuna.tezcheck.tezcheck_imzo_togri', return_value=True):
+            return services.webhook({}, body)
+
+    def test_refund_muddatni_qaytaradi(self):
+        oldin = Obuna.objects.get(dokon=self.dokon).tugash
+        tolov = ObunaTolov.objects.create(dokon=self.dokon, tarif=self.start, oylar=3, summa=297000)
+        services._faollashtir(tolov.id)
+        self.assertGreater(Obuna.objects.get(dokon=self.dokon).tugash, oldin + timedelta(days=80))
+        self.assertEqual(self._hodisa(tolov, 'payment.refunded')[0], 200)
+        tolov.refresh_from_db()
+        self.assertEqual(tolov.holat, 'bekor')
+        tugash = Obuna.objects.get(dokon=self.dokon).tugash
+        self.assertLess(abs((tugash - oldin).total_seconds()), 5)       # sinov muddati oxiriga qaytdi
+        self.assertTrue(self.egasi.bildirishnomalar.filter(matn__contains='qaytarildi').exists())
+        # takror hodisa muddatni ikkinchi marta qisqartirmaydi
+        self._hodisa(tolov, 'payment.refunded')
+        self.assertEqual(Obuna.objects.get(dokon=self.dokon).tugash, tugash)
+
+    def test_refund_muddatni_otgan_kunga_tushirmaydi(self):
+        tolov = ObunaTolov.objects.create(dokon=self.dokon, tarif=self.start, oylar=1, summa=99000)
+        services._faollashtir(tolov.id)
+        Obuna.objects.filter(dokon=self.dokon).update(tugash=timezone.now() + timedelta(days=3))
+        self._hodisa(tolov, 'payment.charged_back')
+        tugash = Obuna.objects.get(dokon=self.dokon).tugash
+        self.assertLess(abs((tugash - timezone.now()).total_seconds()), 5)
+
+
 class MuddatHisobTest(Asos):
     def test_qimmat_tarifga_otganda_qolgan_kun_kamayadi(self):
         hozir = timezone.now()

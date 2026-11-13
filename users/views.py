@@ -322,14 +322,13 @@ def login_nomini_aniqla(kiritilgan):
     u = CustomUser.objects.filter(username__iexact=k).values_list('username', flat=True).first()
     if u:
         return u
-    raqam = ''.join(ch for ch in k if ch.isdigit())
-    if len(raqam) >= 9:
-        oxiri = raqam[-9:]   # +998 90 123 45 67 / 901234567 — oxirgi 9 raqam bo'yicha
-        mos = [x for x in CustomUser.objects.filter(telefon__isnull=False, is_active=True)
-               .exclude(telefon='').values_list('username', 'telefon')
-               if ''.join(ch for ch in x[1] if ch.isdigit())[-9:] == oxiri]
+    from .validators import telefon_kaliti
+    kalit = telefon_kaliti(k)   # +998 90 123 45 67 / 901234567 — oxirgi 9 raqam bo'yicha (indeksli maydon)
+    if kalit:
+        mos = list(CustomUser.objects.filter(telefon_kalit=kalit, is_active=True)
+                   .values_list('username', flat=True)[:2])
         if len(mos) == 1:
-            return mos[0][0]
+            return mos[0]
     return k
 
 
@@ -389,6 +388,14 @@ def register_view(request):
             messages.error(request, "Noto'g'ri rol tanlandi!")
             return render(request, 'register.html')
 
+        # Telefon majburiy (formada ham shunday): parolni tiklash, telefon bilan kirish va bitta odam
+        # qayta-qayta ro'yxatdan o'tib bepul sinovni cheksiz olmasligi uchun
+        from .validators import telefon_kaliti
+        tel_kalit = telefon_kaliti(telefon)
+        if not tel_kalit:
+            messages.error(request, "Telefon raqamini to'liq kiriting (masalan: +998 90 123 45 67).")
+            return render(request, 'register.html')
+
         # Ism — faqat harflar
         _ism_xato = ism_xatosi(ism)
         if _ism_xato:
@@ -423,6 +430,10 @@ def register_view(request):
             return render(request, 'register.html')
         if email and CustomUser.objects.filter(email__iexact=email).exists():
             messages.error(request, "Bu email allaqachon ro'yxatdan o'tilgan!")
+            return render(request, 'register.html')
+        if CustomUser.objects.filter(telefon_kalit=tel_kalit, rol=rol).exists():
+            messages.error(request, "Bu telefon raqami bilan shu turdagi hisob allaqachon ochilgan. "
+                                    "Parolni unutgan bo'lsangiz — «Parolni tiklash» dan foydalaning.")
             return render(request, 'register.html')
 
         # Takroriy ro'yxatdan o'tishni oldini olish (#9)
@@ -701,9 +712,9 @@ def forgot_password_view(request):
                             f"Bu so'rovni siz yubormagan bo'lsangiz, xabarni e'tiborsiz qoldiring.")):
                         yuborildi = True
                     if not yuborildi:
+                        # Javob baribir umumiy xabar: aks holda "yuborilmadi" xabari hisob borligini oshkor qiladi
                         cache.delete(f"pw_code:{user.id}")
-                        messages.error(request, "Kod hozircha yuborilmadi. Iltimos, birozdan so'ng qayta urinib ko'ring.")
-                        return render(request, 'forgot_password.html', {'step': 'email'})
+                        logger.error("Parol tiklash kodi hech bir kanal orqali yuborilmadi (user=%s)", user.id)
             messages.success(request, umumiy_xabar)
             return render(request, 'forgot_password.html', {'step': 'code', 'ttl': PW_KOD_TTL})
 

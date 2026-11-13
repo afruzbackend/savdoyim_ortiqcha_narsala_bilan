@@ -4,6 +4,7 @@ Barcha ma'lumot FAQAT so'rov yuborgan foydalanuvchining o'z do'koniga tegishli
 bo'ladi (boshqa do'kon ma'lumoti ko'rinmaydi).
 """
 from django.contrib.auth import authenticate
+from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
@@ -70,6 +71,8 @@ class LoginView(APIView):
         if user.rol == 'sotuvchi' and not user.tasdiqlangan:
             return Response({'error': "Hisobingiz hali tasdiqlanmagan!"}, status=status.HTTP_403_FORBIDDEN)
         login_tozala(ip, username)
+        from .auth import token_muddati
+        Token.objects.filter(user=user, created__lt=timezone.now() - token_muddati()).delete()   # eskirgani
         token, _ = Token.objects.get_or_create(user=user)
         return Response({'token': token.key, 'user': UserSerializer(user).data})
 

@@ -239,6 +239,29 @@ def _faollashtir(tolov_id, summa_tiyin=None, kanal=''):
     return tolov
 
 
+def _qaytarildi(tolov_id):
+    """To'langan obuna to'lovi mijozga qaytarildi (refund / chargeback): shu to'lov bergan muddat obunadan
+    olib tashlanadi (bugundan orqaga o'tmaydi). Takroriy chaqiruv xavfsiz."""
+    with transaction.atomic():
+        tolov = (ObunaTolov.objects.select_for_update(of=('self',)).select_related('tarif', 'dokon')
+                 .filter(id=tolov_id).first())
+        if not tolov or tolov.holat != 'tolandi':
+            return tolov
+        obuna = Obuna.objects.select_for_update(of=('self',)).get(id=obuna_ol(tolov.dokon).id)
+        hozir = timezone.now()
+        obuna.tugash = max(hozir, _oy_qosh(obuna.tugash, -tolov.oylar))
+        obuna.save(update_fields=['tugash', 'yangilangan'])
+        tolov.holat, tolov.xato = 'bekor', "To'lov qaytarildi (refund)"
+        tolov.save(update_fields=['holat', 'xato'])
+    from users.models import Bildirishnoma
+    Bildirishnoma.yubor(tolov.dokon.foydalanuvchi,
+                        f"↩️ Obuna to'lovi qaytarildi: {tolov.tarif.nomi}, {tolov.oylar} oy. Obuna muddati: "
+                        f"{timezone.localtime(obuna.tugash):%d.%m.%Y} gacha.", havola='/obuna/')
+    logger.error("Obuna to'lovi qaytarildi OB-%s (dokon=%s) — muddat %s oyga qisqartirildi",
+                 tolov.id, tolov.dokon_id, tolov.oylar)
+    return tolov
+
+
 def holat_yangila(tolov):
     """Webhook kelmasa ham: to'lov sahifasidan qaytganda hisob holatini TezCheck'dan so'raydi."""
     from django.core.cache import cache
@@ -316,8 +339,8 @@ def webhook(sarlavhalar, xom_body):
         _faollashtir(tolov.id, data.get('amount_minor'), kanal)
     elif turi in ('payment.failed', 'payment.canceled', 'payment.expired'):
         ObunaTolov.objects.filter(id=tolov.id, holat='kutilmoqda').update(holat='bekor')
-    elif turi in ('payment.refunded', 'payment.charged_back') and tolov.holat == 'tolandi':
-        logger.error("Obuna to'lovi qaytarildi OB-%s — obuna muddatini admin paneldan tekshiring", tolov.id)
+    elif turi in ('payment.refunded', 'payment.charged_back'):
+        _qaytarildi(tolov.id)
     return 200, {'ok': True}
 
 

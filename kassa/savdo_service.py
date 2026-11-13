@@ -403,13 +403,18 @@ def savdo_yarat(dokon, sotuvchi, mahsulotlar_data, tolash_turi='naqd',
             raise SavdoXato("Mahsulot ma'lumoti noto'g'ri", 400)
         if soni <= 0:
             raise SavdoXato("Mahsulot soni 0 dan katta bo'lishi kerak", 400)
+        if not oflayn and not mahsulot.faol:
+            raise SavdoXato(f"{mahsulot.nomi} sotuvdan olingan (faol emas)", 400)
         if not oflayn and mahsulot.muddati_otgan:
             raise SavdoXato(f"{mahsulot.nomi}: yaroqlilik muddati tugagan — sotib bo'lmaydi!", 400)
         if not oflayn and mahsulot.soni < soni:
             raise SavdoXato(f"{mahsulot.nomi} yetarli emas (qoldi: {_son(mahsulot.soni)})", 400)
         narx = mahsulot.narx
-        jami += narx * soni
-        chek_items.append((mahsulot, soni, narx))
+        # Har qator tiyingacha yaxlitlanadi (0.333 kg x 12 999.99): chek jami = qatorlar yig'indisi,
+        # xotiradagi qiymat bazadagi bilan bir xil (QR summasi bilan solishtirish adashmaydi)
+        satr = (narx * soni).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        jami += satr
+        chek_items.append((mahsulot, soni, narx, satr))
 
     # Chegirma 0..jami oralig'ida: manfiy chegirma qarzni sun'iy oshirmasin,
     # ortiqcha chegirma esa manfiy chek yaratmasin.
@@ -430,7 +435,7 @@ def savdo_yarat(dokon, sotuvchi, mahsulotlar_data, tolash_turi='naqd',
             if vaqt:
                 SavdoChek.objects.filter(id=chek.id).update(yaratilgan=vaqt)
                 chek.yaratilgan = vaqt
-            for mahsulot, soni, narx in chek_items:
+            for mahsulot, soni, narx, satr in chek_items:
                 if oflayn:
                     # Tovar allaqachon berilgan — ombor shartsiz kamayadi (minus bo'lishi mumkin)
                     Mahsulot.objects.filter(id=mahsulot.id).update(soni=F('soni') - soni)
@@ -442,7 +447,7 @@ def savdo_yarat(dokon, sotuvchi, mahsulotlar_data, tolash_turi='naqd',
                         raise _OmborYetarliEmas(mahsulot.nomi)
                 SavdoChekMahsulot.objects.create(
                     chek=chek, mahsulot=mahsulot, mahsulot_nomi=mahsulot.nomi,
-                    ikpu=mahsulot.ikpu or '', soni=soni, narx=narx, jami=soni * narx,
+                    ikpu=mahsulot.ikpu or '', soni=soni, narx=narx, jami=satr,
                 )
             if tolash_turi != 'qarz':
                 Kassa.objects.get_or_create(dokon=dokon)

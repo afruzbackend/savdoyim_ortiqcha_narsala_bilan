@@ -18,6 +18,7 @@ Authorization: Token abc123...
 
 Boshqa auth endpointlar:
 - `POST /api/auth/logout/` — token'ni bekor qiladi
+- Token 30 kun amal qiladi (`.env`: `API_TOKEN_KUN`). Muddati tugasa so'rovlar **401** qaytaradi — ilova qayta login qilishi kerak.
 - `GET  /api/me/` — joriy foydalanuvchi
 
 ## Ma'lumot endpointlari (o'qish)
