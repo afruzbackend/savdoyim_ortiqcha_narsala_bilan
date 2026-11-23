@@ -18,7 +18,7 @@
   border-radius:9px; overflow:hidden; background:var(--bg2); }
 .qr-stepper button{ width:32px; height:34px; border:0; background:transparent; color:var(--text2);
   font-size:15px; cursor:pointer; transition:background .15s, color .15s; }
-.qr-stepper button:hover{ background:var(--glow-blue); color:var(--accent); }
+.qr-stepper button:hover{ background:var(--glow-blue); color:var(--accent-matn, var(--accent)); }
 .qr-stepper input{ width:46px; height:34px; border:0; outline:0; text-align:center;
   background:transparent; color:var(--text); font-family: var(--font); font-weight:700; font-size:14px; }
 .qr-stepper input::-webkit-outer-spin-button,
@@ -190,7 +190,7 @@
       {% for qt in oxirgi %}
       <tr>
         <td style="color:var(--text3);font-size:13px;white-space:nowrap;">{{ qt.yaratilgan|date:"d.m.Y H:i" }}</td>
-        <td><a href="?q={{ qt.chek_id }}" style="color:var(--accent);font-weight:600;text-decoration:none;">#{{ qt.chek_id }}</a></td>
+        <td><a href="?q={{ qt.chek_id }}" style="color:var(--accent-matn, var(--accent));font-weight:600;text-decoration:none;">#{{ qt.chek_id }}</a></td>
         <td style="font-size:13px;">
           {% for it in qt.mahsulotlar.all %}{{ it.mahsulot_nomi }} ×{{ it.soni|son }}{% if not forloop.last %}, {% endif %}{% endfor %}
         </td>

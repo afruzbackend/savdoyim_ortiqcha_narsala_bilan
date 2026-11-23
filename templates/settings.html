@@ -24,7 +24,7 @@
 .acc-chip.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--ring);}
 .acc-dot{width:30px;height:30px;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,.25);}
 .acc-name{font-size:12px;font-weight:600;color:var(--text2);}
-.acc-chip.active .acc-name{color:var(--accent);}
+.acc-chip.active .acc-name{color:var(--accent-matn, var(--accent));}
 /* Rang g'ildiragi */
 .rang-wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:8px;}
 .rang-gildirak{position:relative;width:200px;height:200px;flex-shrink:0;border-radius:50%;cursor:crosshair;touch-action:none;box-shadow:var(--shadow);}
@@ -275,8 +275,8 @@
   </div>
   <div class="set-row">
     <div class="sub">Rozilik: {% if user.rozilik_vaqti %}{{ user.rozilik_vaqti|date:"d.m.Y H:i" }}{% else %}ro'yxatdan o'tish shu talab kiritilishidan oldin bo'lgan{% endif %} ·
-      <a href="{% url 'maxfiylik' %}" style="color:var(--accent);">Maxfiylik siyosati</a> ·
-      <a href="{% url 'shartlar' %}" style="color:var(--accent);">Foydalanish shartlari</a></div>
+      <a href="{% url 'maxfiylik' %}" style="color:var(--accent-matn, var(--accent));">Maxfiylik siyosati</a> ·
+      <a href="{% url 'shartlar' %}" style="color:var(--accent-matn, var(--accent));">Foydalanish shartlari</a></div>
   </div>
 </div>
 <script>

@@ -5,7 +5,7 @@
 
 {% block topbar_actions %}
 <span style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;">
-  <i class="fas fa-users" style="color:var(--accent);margin-right:6px;"></i>
+  <i class="fas fa-users" style="color:var(--accent-matn, var(--accent));margin-right:6px;"></i>
   Jami: {{ sotuvchilar|length }}
 </span>
 {% endblock %}
@@ -15,11 +15,11 @@
 <!-- Sotuvchi faqat O'ZI so'rov yuboradi: ro'yxatdan o'tishda "Sotuvchi" rolini va do'koningizni tanlaydi,
      siz shu yerda tasdiqlaysiz yoki rad etasiz. Egasi akkaunt yaratmaydi. -->
 <div class="card" style="margin-bottom:16px;display:flex;gap:14px;align-items:flex-start;">
-  <div style="width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.12);color:var(--accent);font-size:18px;"><i class="fas fa-user-plus"></i></div>
+  <div style="width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));font-size:18px;"><i class="fas fa-user-plus"></i></div>
   <div style="font-size:13.5px;color:var(--text2);line-height:1.6;">
     <b style="color:var(--text);font-size:15px;">Sotuvchi qanday qo'shiladi?</b><br>
     Sotuvchi saytda <b>ro'yxatdan o'tadi</b> → rolini <b>"Sotuvchi"</b> qilib, do'kon egasi username'iga
-    <b style="font-family:monospace;color:var(--accent);user-select:all;">{{ user.username }}</b> ni yozadi → so'rov shu yerga keladi.
+    <b style="font-family:monospace;color:var(--accent-matn, var(--accent));user-select:all;">{{ user.username }}</b> ni yozadi → so'rov shu yerga keladi.
     Siz <b>tasdiqlasangiz</b> — kassada ishlay boshlaydi. Rad etsangiz — kira olmaydi.
   </div>
 </div>

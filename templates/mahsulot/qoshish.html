@@ -85,7 +85,7 @@
   line-height: 1.3;
 }
 .kat-card.active .kat-label {
-  color: var(--accent);
+  color: var(--accent-matn, var(--accent));
   font-weight: 600;
 }
 .kat-card.active .kat-emoji {
@@ -97,7 +97,7 @@
   padding:16px 10px; border:1.5px dashed rgba(var(--accent-rgb),.45); border-radius:16px; background:rgba(var(--accent-rgb),.05);
   color:var(--text); font-family:var(--font); cursor:pointer; transition:border-color .2s, background .2s, transform .15s; }
 .rasm-tugma:hover{ border-color:var(--accent); background:rgba(var(--accent-rgb),.11); transform:translateY(-2px); }
-.rasm-tugma i{ font-size:30px; color:var(--accent); }
+.rasm-tugma i{ font-size:30px; color:var(--accent-matn, var(--accent)); }
 .rasm-tugma b{ font-size:15px; }
 .rasm-tugma span{ font-size:12px; color:var(--text3); }
 .rasm-prev{ position:relative; margin-bottom:12px; border-radius:16px; overflow:hidden; border:1px solid var(--border); background:var(--bg3); }
@@ -116,14 +116,14 @@
 .usul b{ font-size:17px; }
 .usul span{ font-size:13px; color:var(--text2); line-height:1.5; }
 .usul .u-teg{ align-self:flex-start; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px;
-  background:rgba(var(--accent-rgb),.12); color:var(--accent); }
+  background:rgba(var(--accent-rgb),.12); color:var(--accent-matn, var(--accent)); }
 .avto-skan{ display:flex; align-items:center; gap:12px; padding:14px 16px; border:2px dashed var(--accent); border-radius:16px;
   background:rgba(var(--accent-rgb),.05); }
-.avto-skan > i{ font-size:26px; color:var(--accent); }
+.avto-skan > i{ font-size:26px; color:var(--accent-matn, var(--accent)); }
 .avto-skan input{ flex:1; min-width:0; border:0; background:transparent; font-size:18px; letter-spacing:.5px; outline:none; color:var(--text); }
 .usul-ortga{ display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--text2);
   background:none; border:none; cursor:pointer; padding:0; margin-bottom:12px; font-family:var(--font); }
-.usul-ortga:hover{ color:var(--accent); }
+.usul-ortga:hover{ color:var(--accent-matn, var(--accent)); }
 .avto-xulosa{ grid-column:span 2; display:none; }
 #mForm.avto .avto-xulosa{ display:block; }
 #mForm.avto .avto-yashir{ display:none !important; }
@@ -139,7 +139,7 @@
 .mt-chip{ padding:8px 15px; border:1.5px solid var(--border); border-radius:999px;
   background:var(--bg2); color:var(--text2); font-family: var(--font); font-size:13px;
   font-weight:600; cursor:pointer; transition:border-color .15s, color .15s, transform .12s, background .15s, box-shadow .15s; }
-.mt-chip:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+.mt-chip:hover{ border-color:var(--accent); color:var(--accent-matn, var(--accent)); transform:translateY(-1px); }
 .mt-chip.on{ background:linear-gradient(135deg,var(--accent),var(--accent2)); border-color:transparent; color:#fff;
   box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
 .mt-clear{ color:var(--danger); padding:8px 12px; }
@@ -147,7 +147,7 @@
 /* datetime input — chiroyli */
 .muddat-inp-wrap{ position:relative; margin-top:11px; }
 .muddat-inp-wrap .mi-ic{ position:absolute; left:14px; top:50%; transform:translateY(-50%);
-  color:var(--accent); font-size:14px; pointer-events:none; }
+  color:var(--accent-matn, var(--accent)); font-size:14px; pointer-events:none; }
 #yaroqInp, .yaroq-alt{ padding-left:40px; cursor:pointer; }
 /* jonli badge */
 .muddat-badge{ display:inline-flex; align-items:center; gap:7px; margin-top:11px;
@@ -231,7 +231,7 @@
       </div>
       <!-- Qadoq: blok/quti/qop ichida nechta dona -->
       <div class="form-group" id="qadoqBox" style="display:none;">
-        <label class="form-label" for="qadoqInp"><i class="fas fa-box" style="color:var(--accent);"></i> 1 ta qadoqda nechta dona?</label>
+        <label class="form-label" for="qadoqInp"><i class="fas fa-box" style="color:var(--accent-matn, var(--accent));"></i> 1 ta qadoqda nechta dona?</label>
         <input type="number" name="qadoqdagi_soni" id="qadoqInp" class="form-control" min="1" max="10000" step="1" value="1" placeholder="Masalan: 6">
         <div style="font-size:11px;color:var(--text3);margin-top:4px;">Do'kon qabul qilganda blok avtomatik donaga aylanadi (10 blok × 6 = 60 dona).</div>
       </div>
@@ -417,7 +417,7 @@
         <input type="text" name="ikpu" class="form-control" maxlength="17" inputmode="numeric"
                pattern="\d{17}" placeholder="10202001001000000">
         <div style="font-size:11.5px;color:var(--text3);margin-top:5px;">
-          Kodni <a href="https://tasnif.soliq.uz" target="_blank" rel="noopener" style="color:var(--accent);">tasnif.soliq.uz</a> dan toping. Keyin ham kiritish mumkin.
+          Kodni <a href="https://tasnif.soliq.uz" target="_blank" rel="noopener" style="color:var(--accent-matn, var(--accent));">tasnif.soliq.uz</a> dan toping. Keyin ham kiritish mumkin.
         </div>
       </div>
 
@@ -702,7 +702,7 @@ document.getElementById('mForm').addEventListener('submit', async function(e) {
   width:100%;max-width:440px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
 .skan-head{display:flex;align-items:center;justify-content:space-between;
   padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;}
-.skan-head i{color:var(--accent);}
+.skan-head i{color:var(--accent-matn, var(--accent));}
 .skan-close{background:none;border:none;color:var(--text2);font-size:26px;cursor:pointer;line-height:1;}
 .skan-close:hover{color:var(--danger);}
 .skan-video-wrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;overflow:hidden;}

@@ -27,7 +27,7 @@
   .bs-qabul label{position:relative;cursor:pointer}
   .bs-qabul input{position:absolute;opacity:0;pointer-events:none}
   .bs-qabul span{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px 6px;border:1.5px solid var(--border);border-radius:12px;font-size:12.5px;font-weight:700;color:var(--text2);height:100%}
-  .bs-qabul span i{font-size:18px;color:var(--accent)}
+  .bs-qabul span i{font-size:18px;color:var(--accent-matn, var(--accent))}
   .bs-qabul input:checked+span{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.08)}
   .bs-qabul input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
   .bs-ajrat{border:0;border-top:1px solid var(--border);margin:18px 0 14px}
@@ -53,7 +53,7 @@
 <form method="post" class="card bs-card" autocomplete="on">
   {% csrf_token %}<input type="hidden" name="qadam" value="karta">
   <div class="bs-bosh">
-    <div class="bs-ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent);"><i class="fas fa-credit-card"></i></div>
+    <div class="bs-ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));"><i class="fas fa-credit-card"></i></div>
     <div>
       <h2>Kartadan to'lovni qanday olasiz?</h2>
       <p>Pul har doim <b>bank orqali to'g'ridan-to'g'ri sizga</b> tushadi — Savdoyim orqali o'tmaydi va karta ma'lumotini ko'rmaydi.</p>

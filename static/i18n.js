@@ -187,6 +187,10 @@
     { re: /^Qancha (\S+)\? \(masalan 0\.75\)$/, fn(m, lang, tr) {
         const b = tr(m[1]) || m[1];
         return lang === "ru" ? "Сколько " + b + "? (например 0.75)" : "How many " + b + "? (e.g. 0.75)"; } },
+    { re: /^(\d+) xil tovar$/, fn(m, lang) {
+        return lang === "ru" ? m[1] + " поз. товара" : m[1] + (m[1] === "1" ? " item" : " items"); } },
+    { re: /^(.+) qo'shildi va savatga solindi!$/, fn(m, lang) {
+        return lang === "ru" ? m[1] + " — добавлено в корзину" : m[1] + " — added to the cart"; } },
     { re: /^(\d+) xil · ([\d.,]+) dona ·$/, fn(m, lang) {
         return lang === "ru" ? m[1] + " поз. · " + m[2] + " шт. ·" : m[1] + " kinds · " + m[2] + " pcs ·"; } },
     { re: /^~(\d+) daqiqa yig'ish$/, fn(m, lang) { return lang === "ru" ? "~" + m[1] + " мин. на сборку" : "~" + m[1] + " min to pick"; } },

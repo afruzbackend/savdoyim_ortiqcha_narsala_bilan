@@ -15,10 +15,10 @@
 /* Tugma markazda tursin — hover/active transform vertikal joylashuvni buzmasin */
 .s-btn:hover{transform:translateY(-50%);}
 .s-btn:active{transform:translateY(-50%) scale(0.94);}
-.gps-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.3);color:var(--accent);padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;margin-top:14px;transition:all 0.2s;}
+.gps-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.3);color:var(--accent-matn, var(--accent));padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;margin-top:14px;transition:all 0.2s;}
 .gps-chip:hover{background:rgba(var(--accent-rgb),0.16);}
 .gps-chip.yoniq{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
-.m-yaqin{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--accent);
+.m-yaqin{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--accent-matn, var(--accent));
   background:rgba(var(--accent-rgb),.1);padding:2px 8px;border-radius:10px;margin-top:4px;}
 .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
 .m-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all 0.2s;}
@@ -41,8 +41,8 @@
   background:rgba(239,68,68,0.9);color:#fff;font-size:11px;line-height:16px;text-align:center;}
 .m-body{padding:14px;}
 .m-name{font-size:15px;font-weight:700;margin-bottom:4px;}
-.m-price{font-size:20px;font-weight:800;color:var(--accent);}
-.m-masofa{display:inline-flex;align-items:center;gap:4px;background:rgba(var(--accent-rgb),0.1);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-top:6px;}
+.m-price{font-size:20px;font-weight:800;color:var(--accent-matn, var(--accent));}
+.m-masofa{display:inline-flex;align-items:center;gap:4px;background:rgba(var(--accent-rgb),0.1);color:var(--accent-matn, var(--accent));padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-top:6px;}
 #mapModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;}
 #mapModal.open{display:flex;}
 #mapBox{background:var(--card);border-radius:14px;width:90%;max-width:580px;overflow:hidden;}
@@ -63,7 +63,7 @@
 .bolim{margin-bottom:26px;}
 .bolim-bosh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
 .bolim-bosh h3{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;}
-.bolim-bosh a{font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;white-space:nowrap;}
+.bolim-bosh a{font-size:13px;font-weight:700;color:var(--accent-matn, var(--accent));text-decoration:none;white-space:nowrap;}
 .bolim-qator{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,200px);gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory;}
 .bolim-qator .m-card{scroll-snap-align:start;}
 .bolim-qator .m-img{height:130px;}
@@ -138,7 +138,7 @@
   {% endfor %}
   {% elif mahsulotlar %}
   {% if tavsiya %}
-  <div style="margin-bottom:14px;font-size:16px;font-weight:700;"><i class="fas fa-star" style="color:var(--accent);"></i> Tavsiya etilgan mahsulotlar</div>
+  <div style="margin-bottom:14px;font-size:16px;font-weight:700;"><i class="fas fa-star" style="color:var(--accent-matn, var(--accent));"></i> Tavsiya etilgan mahsulotlar</div>
   {% elif tanlangan_kategoriya %}
   <div style="margin-bottom:14px;font-size:14px;color:var(--text2);"><i class="fas fa-box"></i> {{ mahsulotlar|length }} ta mahsulot</div>
   {% else %}
@@ -287,7 +287,7 @@ async function yolChiz(lat,lng){
       const mins=Math.round(eng.duration/60);
       const vaqt=mins>=60?`${Math.floor(mins/60)} soat ${mins%60} daq`:`${mins} daq`;
       const nechta=routes.length>1?` · <span style="color:var(--text3);">${routes.length-1} muqobil yo'l</span>`:'';
-      masofaEl.innerHTML=`<i class="fas fa-route" style="color:var(--accent);"></i> <b>${km} km</b> &middot; <i class="fas fa-car" style="color:var(--text3);"></i> ${vaqt} <span style="color:var(--accent3);">(eng qisqa)</span>${nechta}`;
+      masofaEl.innerHTML=`<i class="fas fa-route" style="color:var(--accent-matn, var(--accent));"></i> <b>${km} km</b> &middot; <i class="fas fa-car" style="color:var(--text3);"></i> ${vaqt} <span style="color:var(--accent3);">(eng qisqa)</span>${nechta}`;
     }
   }catch(e){ /* internet/xizmat bo'lmasa — to'g'ri chiziq va haversine masofa qoladi */ }
 }
@@ -360,9 +360,9 @@ function koMap(lat,lng,nomi){
   if(uLat!=null){
     const m=masofaHisobla(uLat,uLng,lat,lng);
     const txt=m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';
-    masofaEl.innerHTML=`<i class="fas fa-location-dot" style="color:var(--accent);"></i> Sizdan <b>${txt}</b> &middot; yo'l hisoblanmoqda...`;
+    masofaEl.innerHTML=`<i class="fas fa-location-dot" style="color:var(--accent-matn, var(--accent));"></i> Sizdan <b>${txt}</b> &middot; yo'l hisoblanmoqda...`;
   }else{
-    masofaEl.innerHTML=`<i class="fas fa-circle-info"></i> Masofa va yo'l uchun <a href="#" onclick="gpsOlish();return false;" style="color:var(--accent);font-weight:600;">GPS yoqing</a>`;
+    masofaEl.innerHTML=`<i class="fas fa-circle-info"></i> Masofa va yo'l uchun <a href="#" onclick="gpsOlish();return false;" style="color:var(--accent-matn, var(--accent));font-weight:600;">GPS yoqing</a>`;
   }
   setTimeout(()=>{
     if(!lmap){lmap=L.map('mmap');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(lmap);}

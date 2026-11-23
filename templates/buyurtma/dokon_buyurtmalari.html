@@ -34,10 +34,10 @@
 
   {% if b.holat == 'yangi' or b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' %}
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;border-radius:10px;background:var(--bg3);font-size:12.5px;color:var(--text2);">
-    <i class="fas fa-store" style="color:var(--accent);"></i> Olib ketish (Click &amp; Collect)
+    <i class="fas fa-store" style="color:var(--accent-matn, var(--accent));"></i> Olib ketish (Click &amp; Collect)
     <span style="margin-left:auto;">
       <i class="fas fa-box"></i> {{ b.tur_soni }} xil · {{ b.item_soni }} dona ·
-      <b style="color:var(--accent);"><i class="fas fa-stopwatch"></i> ~{{ b.tayyorlanish_daqiqa }} daqiqa yig'ish</b>
+      <b style="color:var(--accent-matn, var(--accent));"><i class="fas fa-stopwatch"></i> ~{{ b.tayyorlanish_daqiqa }} daqiqa yig'ish</b>
     </span>
   </div>
   {% endif %}

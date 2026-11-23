@@ -37,7 +37,7 @@
         <div style="font-weight:600;font-size:14px;">#{{ b.id }} · {{ b.distribyutor.kompaniya_nomi }}</div>
         <div style="font-size:11px;color:var(--text3);">{{ b.yaratilgan|date:"d.m H:i" }} · {{ b.get_holat_display }}</div>
       </div>
-      <span style="color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
+      <span style="color:var(--accent-matn, var(--accent));font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
     </a>
     {% empty %}
     <div style="text-align:center;padding:40px;color:var(--text3);">Hali buyurtma yo'q. Distribyutorlar katalogingizni ko'rib buyurtma beradi.</div>
@@ -49,7 +49,7 @@
     {% for t in top %}
     <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
       <span style="font-weight:600;">{{ t.distribyutor__kompaniya_nomi }}</span>
-      <span style="color:var(--text2);font-size:13px;">{{ t.soni }} ta · <b style="color:var(--accent);">{{ t.summa|pul }}</b></span>
+      <span style="color:var(--text2);font-size:13px;">{{ t.soni }} ta · <b style="color:var(--accent-matn, var(--accent));">{{ t.summa|pul }}</b></span>
     </div>
     {% empty %}
     <div style="text-align:center;padding:40px;color:var(--text3);">Ma'lumot yo'q</div>

@@ -4,7 +4,7 @@
 {% block page_sub %}QR kodni skaner qiling, sanang — kam kelgani qarzga yozilmaydi{% endblock %}
 {% block content %}
 <div class="card" style="max-width:560px;margin:0 auto;">
-  <div class="card-title"><i class="fas fa-qrcode" style="color:var(--accent);"></i> QR skaner</div>
+  <div class="card-title"><i class="fas fa-qrcode" style="color:var(--accent-matn, var(--accent));"></i> QR skaner</div>
   <p style="color:var(--text2);font-size:14px;margin-bottom:14px;">
     Yetkazuvchi ko'rsatgan <b>QR kod</b>ni skaner qiling. Tarkib chiqadi — <b>sanab</b>, kam kelgan
     yoki brak tovarni kamaytiring. Blok/quti avtomatik <b>donaga</b> aylanadi.
@@ -53,10 +53,10 @@ async function korish(barkod){
     </tr>`).join('');
   document.getElementById('natija').innerHTML=`
     <div style="padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);">
-      <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-truck" style="color:var(--accent);"></i> #${escHtml(JORIY.id)} · ${escHtml(JORIY.distribyutor)}</div>
+      <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-truck" style="color:var(--accent-matn, var(--accent));"></i> #${escHtml(JORIY.id)} · ${escHtml(JORIY.distribyutor)}</div>
       <div class="table-wrap"><table><tr><th>Mahsulot</th><th>Jo'natildi</th><th>Keldi</th></tr>${q}</table></div>
       <div style="display:flex;justify-content:space-between;margin-top:10px;font-weight:800;"><span>${JORIY.tolov_usuli === 'naqd' || JORIY.tolov_usuli === 'otkazma' ? 'Summa:' : 'Qarzga yoziladi:'}</span><span id="qabulJami">${fmt(JORIY.jami)} so'm</span></div>
-      <div style="font-size:13px;margin-top:6px;color:var(--text2);"><i class="fas fa-wallet" style="color:var(--accent);"></i> To'lov: <b>${escHtml(JORIY.tolov_matn || "distribyutor hali belgilamagan")}</b>${
+      <div style="font-size:13px;margin-top:6px;color:var(--text2);"><i class="fas fa-wallet" style="color:var(--accent-matn, var(--accent));"></i> To'lov: <b>${escHtml(JORIY.tolov_matn || "distribyutor hali belgilamagan")}</b>${
         JORIY.tolov_usuli === 'naqd' || JORIY.tolov_usuli === 'otkazma' ? " — qabul qilganingizda to'langan deb yoziladi" : ''}</div>
       <button class="btn btn-success" id="qabulBtn" style="width:100%;justify-content:center;margin-top:10px;" onclick="qabulQil()"><i class="fas fa-check"></i> Qabul qilish — omborga qo'shish</button>
     </div>`;
@@ -79,7 +79,7 @@ async function qabulQil(){
       <div style="margin-top:8px;">`;
     res.mahsulotlar.forEach(m=>{
       html+=`<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0;">
-        <span>${escHtml(m.nomi)} ${m.yangi?'<span style=\"color:var(--accent);font-size:11px;\">(yangi)</span>':''}</span>
+        <span>${escHtml(m.nomi)} ${m.yangi?'<span style=\"color:var(--accent-matn, var(--accent));font-size:11px;\">(yangi)</span>':''}</span>
         <b>+${escHtml(m.soni)} ${escHtml(m.birlik)}</b></div>`;
     });
     html+='</div>';
@@ -87,7 +87,7 @@ async function qabulQil(){
     if(res.narx_kerak && res.narx_kerak.length){
       html+=`<div style="margin-top:10px;padding:10px;border-radius:10px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.3);">
         <div style="font-weight:700;color:var(--warn);"><i class="fas fa-tag"></i> Sotuv narxini qo'ying (hozir tannarxga teng):</div>
-        ${res.narx_kerak.map(m=>`<a href="/product/mahsulot/${Number(m.id)}/tahrir/" style="display:block;padding:4px 0;color:var(--accent);">${escHtml(m.nomi)} — tannarx ${fmt(m.tannarx)}</a>`).join('')}
+        ${res.narx_kerak.map(m=>`<a href="/product/mahsulot/${Number(m.id)}/tahrir/" style="display:block;padding:4px 0;color:var(--accent-matn, var(--accent));">${escHtml(m.nomi)} — tannarx ${fmt(m.tannarx)}</a>`).join('')}
       </div>`;
     }
     if(res.tolov_url){

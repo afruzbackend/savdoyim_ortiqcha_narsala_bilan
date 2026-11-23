@@ -32,7 +32,7 @@
             {% if b.izoh %}<div style="color:var(--text3);margin-top:4px;">Izoh: {{ b.izoh }}</div>{% endif %}
           </details>
         </td>
-        <td style="color:var(--accent);font-weight:700;">{{ b.jami|pul }} UZS</td>
+        <td style="color:var(--accent-matn, var(--accent));font-weight:700;">{{ b.jami|pul }} UZS</td>
         <td>
           {% if b.holat == 'yangi' %}<span class="status status-blue"><i class="fas fa-circle" style="font-size:7px;"></i> Yangi</span>
           {% elif b.holat == 'qabul_qilindi' %}<span class="status status-warn"><i class="fas fa-check"></i> Qabul qilindi</span>

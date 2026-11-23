@@ -6,7 +6,7 @@
 {% block extra_css %}
 <style>
 .ot-holat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;}
-.ot-holat.on{background:rgba(var(--accent-rgb),.12);color:var(--accent);}
+.ot-holat.on{background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));}
 .ot-holat.off{background:var(--bg3);color:var(--text3);border:1px solid var(--border);}
 .ot-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 @media(max-width:700px){.ot-grid{grid-template-columns:1fr;}}
@@ -20,7 +20,7 @@
 .ot-qadam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;}
 @media(max-width:700px){.ot-qadam{grid-template-columns:1fr;}}
 .ot-qadam > div{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);font-size:13px;line-height:1.5;}
-.ot-qadam b{display:block;font-size:12px;color:var(--accent);letter-spacing:.4px;margin-bottom:2px;}
+.ot-qadam b{display:block;font-size:12px;color:var(--accent-matn, var(--accent));letter-spacing:.4px;margin-bottom:2px;}
 .ot-logolar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}
 .ot-logolar span{height:34px;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e6e8ef;display:flex;align-items:center;}
 [data-theme="dark"] .ot-logolar span{background:#0c0c16;border-color:rgba(255,255,255,.09);}
@@ -177,7 +177,7 @@
         <td><b>{{ t.summa|pul }}</b></td>
         <td>{{ t.usul_nomi }}</td>
         <td><span class="status {% if t.holat == 'tolandi' %}status-green{% elif t.holat == 'bekor' %}status-red{% elif t.holat == 'tekshirilmoqda' %}status-warn{% else %}status-blue{% endif %}">{{ t.get_holat_display }}</span></td>
-        <td>{% if t.chek_id %}<a href="{% url 'chek_korish' t.chek.token %}" style="color:var(--accent);">#{{ t.chek_id }}</a>{% else %}—{% endif %}</td>
+        <td>{% if t.chek_id %}<a href="{% url 'chek_korish' t.chek.token %}" style="color:var(--accent-matn, var(--accent));">#{{ t.chek_id }}</a>{% else %}—{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text3);">Hali QR to'lov bo'lmagan</td></tr>

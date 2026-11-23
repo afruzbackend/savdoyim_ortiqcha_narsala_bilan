@@ -40,7 +40,7 @@
             <div style="font-size:12px;">{{ m.mahsulot_nomi }} × {{ m.soni|son }} {{ m.birlik }}</div>
           {% endfor %}
         </td>
-        <td style="color:var(--accent);font-weight:700;">{{ j.jami_summa|pul }}</td>
+        <td style="color:var(--accent-matn, var(--accent));font-weight:700;">{{ j.jami_summa|pul }}</td>
         <td>
           {% if distribyutor and j.holat != 'bekor' %}
           <select class="form-control tolov-sel{% if not j.tolov_usuli %} belgilanmagan{% endif %}" data-id="{{ j.id }}" aria-label="To'lov turi"

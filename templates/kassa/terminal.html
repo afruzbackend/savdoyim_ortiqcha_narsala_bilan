@@ -8,14 +8,14 @@
   .kt-turlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:4px 0 6px}
   .kt-tur{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px;border:1.5px solid var(--border);border-radius:14px;cursor:pointer;background:var(--card);transition:border-color .15s}
   .kt-tur input{position:absolute;opacity:0;pointer-events:none}
-  .kt-tur .ic{font-size:22px;color:var(--accent)}
+  .kt-tur .ic{font-size:22px;color:var(--accent-matn, var(--accent))}
   .kt-tur b{font-size:14.5px}
   .kt-tur span{font-size:12.5px;color:var(--text2);line-height:1.45}
   .kt-tur:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.14)}
   .kt-tur:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
   .kt-izoh{font-size:13px;color:var(--text2);line-height:1.6}
   .kt-qadamlar{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--text2);line-height:1.7}
-  .kt-kengaytir{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .kt-kengaytir{background:none;border:0;padding:0;color:var(--accent-matn, var(--accent));font:inherit;font-size:13px;font-weight:700;cursor:pointer}
   .kt-wrap [hidden]{display:none!important}
 
 /* telefon: mayda shriftlar kattalashtirildi (avto) */

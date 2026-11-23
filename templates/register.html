@@ -164,7 +164,7 @@
   font-size: 13px; font-weight: 600; padding: 4px 0; margin-bottom: 10px;
   display: inline-flex; align-items: center; gap: 6px; transition: color 0.2s;
 }
-.wiz-back:hover { color: var(--accent); }
+.wiz-back:hover { color: var(--accent-matn, var(--accent)); }
 
 /* ── Mehmon (guest) tugma + ajratgich ── */
 .guest-sep {
@@ -179,7 +179,7 @@ fieldset.rol-qulf { border: 0; padding: 0; margin: 0; min-width: 0; transition: 
 fieldset.rol-qulf:disabled { opacity: .45; filter: grayscale(.4); }
 fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { cursor: not-allowed; }
 .rol-qulf-xabar { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px;
-  font-size: 13px; font-weight: 600; color: var(--accent); background: rgba(var(--accent-rgb), .08);
+  font-size: 13px; font-weight: 600; color: var(--accent-matn, var(--accent)); background: rgba(var(--accent-rgb), .08);
   border: 1px dashed rgba(var(--accent-rgb), .45); }
 
 /* ── Input holat belgisi (username live tekshiruv) ── */
@@ -219,12 +219,12 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
   cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
   justify-content: center; gap: 6px;
 }
-.geo-btn:hover { border-color: var(--accent); color: var(--accent); }
-.geo-btn.active { border-color: var(--accent); background: rgba(var(--accent-rgb),0.1); color: var(--accent); }
+.geo-btn:hover { border-color: var(--accent); color: var(--accent-matn, var(--accent)); }
+.geo-btn.active { border-color: var(--accent); background: rgba(var(--accent-rgb),0.1); color: var(--accent-matn, var(--accent)); }
 #geoStatus { font-size: 11px; padding: 6px 10px; border-radius: 7px; margin-bottom: 8px; display: none; }
 .geoStatus-ok   { background: rgba(var(--accent-rgb),0.1); color: var(--accent3); border: 1px solid rgba(var(--accent-rgb),0.25); }
 .geoStatus-err  { background: rgba(239,68,68,0.1);  color: #ef4444;  border: 1px solid rgba(239,68,68,0.2); }
-.geoStatus-load { background: rgba(var(--accent-rgb),0.1); color: var(--accent); border: 1px solid rgba(var(--accent-rgb),0.2); }
+.geoStatus-load { background: rgba(var(--accent-rgb),0.1); color: var(--accent-matn, var(--accent)); border: 1px solid rgba(var(--accent-rgb),0.2); }
 #mapContainer { display: none; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px; height: 200px; }
 #leafletMap { width: 100%; height: 100%; }
 
@@ -239,7 +239,7 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
 }
 .rozilik{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;font-size:13px;line-height:1.5;color:var(--text2);cursor:pointer;}
 .rozilik input{width:18px;height:18px;margin-top:1px;flex-shrink:0;accent-color:var(--accent);}
-.rozilik a{color:var(--accent);font-weight:600;text-decoration:none;}
+.rozilik a{color:var(--accent-matn, var(--accent));font-weight:600;text-decoration:none;}
 
 /* telefon: mayda shriftlar kattalashtirildi (avto) */
 @media (max-width: 768px) {
@@ -300,7 +300,7 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
     <div id="step1" class="wiz-step">
       <div style="margin-bottom:16px;">
         <div class="form-label" style="margin-bottom:8px;">
-          <i class="fas fa-user-tag" style="color:var(--accent);margin-right:5px;"></i>Rolingizni tanlang
+          <i class="fas fa-user-tag" style="color:var(--accent-matn, var(--accent));margin-right:5px;"></i>Rolingizni tanlang
         </div>
         <div class="rol-grid">
           <label class="rol-card" onclick="selectRol('dokon_egasi',this)">
@@ -393,13 +393,13 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
       <!-- DOKON EGASI -->
       <div id="extra_dokon_egasi" class="extra">
         <div class="extra-box" style="background:rgba(var(--accent-rgb),0.06);border:1px solid rgba(var(--accent-rgb),0.2);">
-          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;"><i class="fas fa-store"></i> Do'kon ma'lumotlari</div>
+          <div style="font-size:12px;font-weight:700;color:var(--accent-matn, var(--accent));margin-bottom:10px;"><i class="fas fa-store"></i> Do'kon ma'lumotlari</div>
           <div class="form-group"><label class="form-label">Do'kon nomi</label><input type="text" name="dokon_nomi" class="form-control" placeholder="Do'kon nomi"></div>
           <div class="row2">
             <div class="form-group"><label class="form-label">Soliq raqami (STIR)</label><input type="text" name="soliq_raqami" class="form-control num-only" placeholder="123456789" inputmode="numeric"></div>
             <div class="form-group"><label class="form-label" for="manzilInput">Do'kon manzili</label><input type="text" name="manzil" class="form-control" placeholder="Toshkent, Yunusobod..." id="manzilInput"></div>
           </div>
-          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:700;color:var(--accent-matn, var(--accent));margin-bottom:8px;">
             <i class="fas fa-map-marker-alt"></i> Do'kon joylashuvi
           </div>
           <div class="geo-btns">
@@ -509,7 +509,7 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
 
       <!-- EMAIL TASDIQLASH -->
       <div class="extra-box" style="background:rgba(var(--accent-rgb),0.06);border:1px solid rgba(var(--accent-rgb),0.2);margin-bottom:14px;">
-        <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;"><i class="fas fa-envelope"></i> Email <span style="font-weight:400;color:var(--text3);">— ixtiyoriy</span></div>
+        <div style="font-size:12px;font-weight:700;color:var(--accent-matn, var(--accent));margin-bottom:10px;"><i class="fas fa-envelope"></i> Email <span style="font-weight:400;color:var(--text3);">— ixtiyoriy</span></div>
         <div style="font-size:12px;color:var(--text3);margin-bottom:10px;">Email bo'lsa — parolni unutganda tiklash oson. Bo'lmasa bo'sh qoldiring, keyin sozlamalardan qo'shsa bo'ladi.</div>
         <div class="form-group">
           <label class="form-label" for="regEmail">Email</label>
@@ -548,7 +548,7 @@ fieldset.rol-qulf:disabled .form-control, fieldset.rol-qulf:disabled .btn { curs
   <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--text3);line-height:1.7;">
     Savdoyim — kichik biznes uchun yagona raqamli ekotizim<br>
     Asoschi &amp; CEO: <b style="color:var(--text2);">Abduraxmonov Afruz</b> · Piskent, Toshkent v.<br>
-    <a href="{% url 'about' %}" style="color:var(--accent);text-decoration:none;font-weight:600;">Biz haqimizda &rarr;</a>
+    <a href="{% url 'about' %}" style="color:var(--accent-matn, var(--accent));text-decoration:none;font-weight:600;">Biz haqimizda &rarr;</a>
   </div>
 </div>
 </div>

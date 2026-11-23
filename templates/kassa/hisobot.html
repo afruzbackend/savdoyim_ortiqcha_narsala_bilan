@@ -30,7 +30,7 @@
 .ai-card{border:1px solid var(--border);}
 .ai-badge{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
   background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;font-size:14px;flex:0 0 auto;}
-.ai-hint{margin-left:auto;font-size:11px;font-weight:600;color:var(--accent);
+.ai-hint{margin-left:auto;font-size:11px;font-weight:600;color:var(--accent-matn, var(--accent));
   background:color-mix(in srgb,var(--accent) 14%,transparent);padding:3px 10px;border-radius:999px;}
 .ai-javob{margin-top:14px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;
   background:var(--bg2);font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:var(--text);}
@@ -78,7 +78,7 @@
   </a>
   {% else %}
   <a href="{% url 'obuna' %}" class="btn btn-outline btn-sm" style="opacity:.75;" title="PDF/Excel {{ eksport_tarif }} tarifidan boshlab">
-    <i class="fas fa-lock"></i> PDF / Excel <span style="font-size:11px;color:var(--accent);font-weight:800;">{{ eksport_tarif }}</span>
+    <i class="fas fa-lock"></i> PDF / Excel <span style="font-size:11px;color:var(--accent-matn, var(--accent));font-weight:800;">{{ eksport_tarif }}</span>
   </a>
   {% endif %}
 </div>
@@ -274,7 +274,7 @@
             {% if c.sotuvchi %}{{ c.sotuvchi.first_name|default:c.sotuvchi.username }}{% else %}<span style="color:var(--text3);">Mavjud emas</span>{% endif %}
           </td>
           <td style="color:var(--text2);font-size:12px;">{{ c.yaratilgan|date:"d.m H:i" }}</td>
-          <td style="font-weight:700;color:var(--accent);">{{ c.jami|pul }}</td>
+          <td style="font-weight:700;color:var(--accent-matn, var(--accent));">{{ c.jami|pul }}</td>
           <td>
             {% if c.tolash_turi == 'naqd' %}<span class="status status-green">💵 Naqd</span>
             {% elif c.tolash_turi == 'karta' %}<span class="status status-blue"{% if c.terminal_ref %} title="Terminal chek raqami: {{ c.terminal_ref }}"{% endif %}>{% if c.karta_usul == 'softpos' %}📱 Karta (NFC){% elif c.karta_usul == 'qr' %}📲 QR{% else %}💳 Karta{% endif %}</span>

@@ -63,12 +63,12 @@
       </div>
       {% if not mahsulot.dokon_id %}
       <div class="form-group">
-        <label class="form-label"><i class="fas fa-box" style="color:var(--accent);"></i> 1 ta blok/quti/qopda nechta dona</label>
+        <label class="form-label"><i class="fas fa-box" style="color:var(--accent-matn, var(--accent));"></i> 1 ta blok/quti/qopda nechta dona</label>
         <input type="number" name="qadoqdagi_soni" class="form-control" min="1" max="10000" step="1" value="{{ mahsulot.qadoqdagi_soni }}">
         <div style="font-size:11px;color:var(--text3);margin-top:4px;">Faqat birlik blok/quti/qop bo'lsa ishlatiladi — do'kon qabul qilganda donaga aylantiriladi.</div>
       </div>
       <div class="form-group">
-        <label class="form-label"><i class="fas fa-boxes-stacked" style="color:var(--accent);"></i> Ombordagi miqdori <span class="birlik-yoz" data-shakl="({b})">({{ mahsulot.birlik|default:'dona' }})</span></label>
+        <label class="form-label"><i class="fas fa-boxes-stacked" style="color:var(--accent-matn, var(--accent));"></i> Ombordagi miqdori <span class="birlik-yoz" data-shakl="({b})">({{ mahsulot.birlik|default:'dona' }})</span></label>
         <input type="number" name="soni" class="form-control" data-miqdor min="0" step="any" value="{{ mahsulot.soni|son }}">
         <div style="font-size:11px;color:var(--text3);margin-top:4px;">Kirim uchun "Kirim" bo'limidan foydalaning — tannarx tarixi saqlanadi.</div>
       </div>

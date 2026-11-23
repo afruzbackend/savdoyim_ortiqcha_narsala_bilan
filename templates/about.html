@@ -45,7 +45,7 @@
   .topbar-right{display:flex;align-items:center;gap:10px}
   .back{color:var(--text2);text-decoration:none;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;
     padding:8px 14px;border-radius:10px;transition:background .2s,color .2s}
-  .back:hover{color:var(--accent);background:var(--card)}
+  .back:hover{color:var(--accent-matn, var(--accent));background:var(--card)}
   .tbtn{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--border);
     cursor:pointer;font-size:16px;color:var(--text);box-shadow:var(--shadow-sm);
     display:flex;align-items:center;justify-content:center;transition:transform .18s,border-color .2s,box-shadow .2s}
@@ -66,27 +66,27 @@
   .brand .mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(140deg,var(--accent2),var(--accent));
     display:flex;align-items:center;justify-content:center;color:#fff;font-size:25px;box-shadow:0 8px 24px var(--ring)}
   .brand .wm{font-size:28px;font-weight:800;letter-spacing:-.5px}
-  .brand .wm span{color:var(--accent)}
+  .brand .wm span{color:var(--accent-matn, var(--accent))}
   .tagline{font-size:16px;color:var(--text2);margin-bottom:30px;line-height:1.6;
     animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both;animation-delay:.05s}
   .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px;margin-bottom:18px;
     box-shadow:var(--shadow-sm);animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both;transition:box-shadow .25s,transform .25s}
   .card:hover{box-shadow:var(--shadow)}
   .card:nth-of-type(1){animation-delay:.10s}.card:nth-of-type(2){animation-delay:.16s}.card:nth-of-type(3){animation-delay:.22s}
-  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent);margin-bottom:16px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent-matn, var(--accent));margin-bottom:16px}
   .founder{display:flex;align-items:center;gap:18px}
   .ava{width:84px;height:84px;border-radius:22px;flex-shrink:0;position:relative;overflow:hidden;
     background:linear-gradient(140deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;
     color:#fff;font-size:30px;font-weight:800;box-shadow:0 8px 22px var(--ring)}
   .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .founder .nm{font-size:20px;font-weight:800}
-  .founder .ro{font-size:14px;color:var(--accent);font-weight:700;margin-top:3px}
+  .founder .ro{font-size:14px;color:var(--accent-matn, var(--accent));font-weight:700;margin-top:3px}
   .founder .bio{font-size:13.5px;color:var(--text2);margin-top:7px;line-height:1.55}
   .rows{display:flex;flex-direction:column;gap:2px}
   .row{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
   .row .ic{width:42px;height:42px;border-radius:12px;background:var(--card2);border:1px solid var(--border);
-    display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0;font-size:15px}
+    display:flex;align-items:center;justify-content:center;color:var(--accent-matn, var(--accent));flex-shrink:0;font-size:15px}
   .row .k{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
   .row .v{font-size:15.5px;font-weight:650;margin-top:2px}
   .feat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -105,6 +105,9 @@
   .foot { font-size: 13.5px; }
 }
 /* /telefon */
+/* emoji.js rasmi — umumiy CSS yuklanmaydigan sahifada ham matn o'lchamida */
+img.emj{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.24em;object-fit:contain;pointer-events:none}
+@media(max-width:560px){.back{min-height:44px;display:inline-flex;align-items:center}.lang-btn{min-height:40px;min-width:40px}}
 </style>
 </head>
 <body>

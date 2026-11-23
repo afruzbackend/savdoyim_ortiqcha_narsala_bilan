@@ -17,12 +17,12 @@
 @keyframes stpPuls{0%,100%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.18);}50%{box-shadow:0 0 0 9px rgba(var(--accent-rgb),.05);}}
 .stp-lbl{font-size:11.5px;margin-top:6px;color:var(--text3);font-weight:600;line-height:1.2;padding:0 2px;}
 .stp-item.done .stp-lbl,.stp-item.current .stp-lbl{color:var(--text);}
-.stp-item.current .stp-lbl{color:var(--accent);font-weight:800;}
+.stp-item.current .stp-lbl{color:var(--accent-matn, var(--accent));font-weight:800;}
 .stp-vaqt{font-size:10.5px;color:var(--text3);margin-top:1px;}
 @media (max-width:480px){.stp-lbl{font-size:10px;}.stp-dot{width:28px;height:28px;font-size:11px;}.stp-item:not(:first-child)::before{top:13px;}}
 .prep-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;
   border-radius:12px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.2);font-size:13.5px;}
-.prep-banner > i{font-size:18px;color:var(--accent);}
+.prep-banner > i{font-size:18px;color:var(--accent-matn, var(--accent));}
 .prep-banner.ready{background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.35);}
 .prep-banner.ready > i{color:var(--accent3);}
 .prep-banner.bekor{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);}
@@ -74,7 +74,7 @@
     {% if b.holat == 'yangi' or b.holat == 'qabul_qilindi' or b.holat == 'tayyorlanmoqda' %}
     <span style="color:var(--text2);white-space:nowrap;">
       <i class="fas fa-clock"></i> ~{{ b.tayyorlanish_daqiqa }} daqiqada tayyor
-      <b style="color:var(--accent);">({{ b.taxminiy_tayyor_vaqt|date:"H:i" }})</b>
+      <b style="color:var(--accent-matn, var(--accent));">({{ b.taxminiy_tayyor_vaqt|date:"H:i" }})</b>
     </span>
     {% elif b.holat == 'tayyor' and b.dokon.latitude %}
     <a class="btn btn-primary btn-sm" target="_blank" rel="noopener"
@@ -91,7 +91,7 @@
           {% if it.mahsulot and it.mahsulot.rasm %}<img src="{{ it.mahsulot.rasm.url }}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;">{% else %}<span style="font-size:22px;">{{ it.mahsulot.kategoriya.emoji|default:'📦' }}</span>{% endif %}
         </span>
         <span>
-        {% if it.mahsulot_id %}<a href="{% url 'mahsulot_detail' it.mahsulot_id %}" style="color:var(--accent);text-decoration:none;">{{ it.mahsulot_nomi }}</a>{% else %}{{ it.mahsulot_nomi }}{% endif %}
+        {% if it.mahsulot_id %}<a href="{% url 'mahsulot_detail' it.mahsulot_id %}" style="color:var(--accent-matn, var(--accent));text-decoration:none;">{{ it.mahsulot_nomi }}</a>{% else %}{{ it.mahsulot_nomi }}{% endif %}
         <span style="color:var(--text3);">×{{ it.soni|son }}</span>
         </span>
       </span>
@@ -127,7 +127,7 @@
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;">Holat tarixi</div>
     {% for t in b.tarix.all %}
     <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;padding:2px 0;">
-      <i class="fas fa-circle" style="font-size:7px;color:var(--accent);"></i>
+      <i class="fas fa-circle" style="font-size:7px;color:var(--accent-matn, var(--accent));"></i>
       <span style="min-width:150px;">{{ t.get_holat_display }}</span>
       <span style="color:var(--text3);">{{ t.vaqt|date:"d.m.Y H:i" }}</span>
     </div>

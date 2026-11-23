@@ -36,7 +36,7 @@
       <span style="font-size:15px;font-weight:700;color:#fbbf24;">★ {{ stats.ortacha }}</span>
       <span style="color:var(--text3);font-size:13px;">({{ stats.jami }} ta baho)</span>
     </div>
-    <div style="font-size:24px;font-weight:800;color:var(--accent);margin:10px 0;">{{ mahsulot.narx|pul }} so'm</div>
+    <div style="font-size:24px;font-weight:800;color:var(--accent-matn, var(--accent));margin:10px 0;">{{ mahsulot.narx|pul }} so'm</div>
     <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">
       {% if mahsulot.soni > 0 %}<i class="fas fa-check-circle" style="color:var(--accent3);"></i> Mavjud ({{ mahsulot.soni|son }} {{ mahsulot.birlik }})
       {% else %}<i class="fas fa-times-circle" style="color:var(--danger);"></i> Tugagan{% endif %}
@@ -63,7 +63,7 @@
   <div class="card-title"><i class="fas fa-location-dot"></i> Do'kon joylashuvi</div>
   <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
     <div style="flex:1;min-width:200px;">
-      <div style="font-weight:800;font-size:15px;"><i class="fas fa-store" style="color:var(--accent);"></i> {{ d.dokon_nomi }}</div>
+      <div style="font-weight:800;font-size:15px;"><i class="fas fa-store" style="color:var(--accent-matn, var(--accent));"></i> {{ d.dokon_nomi }}</div>
       {% if d.manzil %}<div style="font-size:13px;color:var(--text2);margin-top:4px;">{{ d.manzil }}</div>{% endif %}
       <div id="joyMasofa" style="font-size:13px;color:var(--text2);margin-top:6px;"></div>
     </div>
@@ -144,7 +144,7 @@
       men = [p.coords.latitude, p.coords.longitude];
       const m = masofa(men[0], men[1], lat, lng);
       document.getElementById('joyMasofa').innerHTML =
-        `<i class="fas fa-route" style="color:var(--accent);"></i> Sizdan <b>${m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km'}</b>`;
+        `<i class="fas fa-route" style="color:var(--accent-matn, var(--accent));"></i> Sizdan <b>${m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km'}</b>`;
       L.marker(men).addTo(xarita).bindPopup('Siz shu yerdasiz');
       xarita.fitBounds(L.latLngBounds([men, [lat, lng]]).pad(0.3));
       yolChiz();
@@ -165,7 +165,7 @@
         {color: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), weight: 6, opacity: .9}).addTo(xarita);
       xarita.fitBounds(yol.getBounds().pad(0.15));
       const daq = Math.round(r.duration / 60);
-      el.innerHTML = `<i class="fas fa-route" style="color:var(--accent);"></i> Yo'l bo'ylab <b>${(r.distance / 1000).toFixed(1)} km</b>`
+      el.innerHTML = `<i class="fas fa-route" style="color:var(--accent-matn, var(--accent));"></i> Yo'l bo'ylab <b>${(r.distance / 1000).toFixed(1)} km</b>`
         + ` · <i class="fas fa-car" style="color:var(--text3);"></i> ~${daq >= 60 ? Math.floor(daq / 60) + ' soat ' + (daq % 60) + ' daq' : daq + ' daq'}`;
     } catch (e) { /* internet/xizmat yo'q — masofa yozuvi qoladi */ }
   }

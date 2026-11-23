@@ -59,7 +59,7 @@
     {% if onlayn and tanlangan_qarz > 0 %}
     <!-- Onlayn to'lash: Payme/Click sahifasiga o'tiladi, to'lov tasdiqlansa qarz o'zi kamayadi -->
     <form method="post" action="{% url 'dokon_onlayn_tolash' tanlangan.id %}" class="onlayn-blok" id="onlaynTolov">{% csrf_token %}
-      <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-bolt" style="color:var(--accent);"></i> Onlayn to'lash — {{ tanlangan.kompaniya_nomi }}</div>
+      <div style="font-weight:800;margin-bottom:8px;"><i class="fas fa-bolt" style="color:var(--accent-matn, var(--accent));"></i> Onlayn to'lash — {{ tanlangan.kompaniya_nomi }}</div>
       <label class="form-label" for="otSumma">Summa (so'm)</label>
       <input id="otSumma" name="summa" type="text" inputmode="numeric" autocomplete="off" class="form-control" value="{{ tanlangan_qarz|floatformat:0 }}" required>
       <div class="tt-sarlavha">To'lov tizimini tanlang</div>
@@ -112,7 +112,7 @@
         {% for q in sverka %}
         <tr>
           <td style="white-space:nowrap;color:var(--text3);font-size:12px;">{{ q.sana|date:"d.m.Y H:i" }}</td>
-          <td>{{ q.nomi }}{% if q.tur == 'jonatma' %} <a href="{% url 'jonatma_hisob_faktura' q.obj.id %}" target="_blank" rel="noopener" title="Hisob-faktura (PDF)" style="color:var(--accent);"><i class="fas fa-file-invoice"></i></a>{% endif %}</td>
+          <td>{{ q.nomi }}{% if q.tur == 'jonatma' %} <a href="{% url 'jonatma_hisob_faktura' q.obj.id %}" target="_blank" rel="noopener" title="Hisob-faktura (PDF)" style="color:var(--accent-matn, var(--accent));"><i class="fas fa-file-invoice"></i></a>{% endif %}</td>
           <td>{% if q.kirim %}{{ q.kirim|pul }}{% endif %}</td>
           <td style="color:var(--accent3);">{% if q.chiqim %}{{ q.chiqim|pul }}{% endif %}</td>
           <td style="font-weight:700;">{{ q.qoldiq|pul }}</td>

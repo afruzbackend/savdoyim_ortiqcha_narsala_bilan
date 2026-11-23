@@ -4,6 +4,13 @@
    ASOSIY RANG — standart sabzi rang. Foydalanuvchi rang g'ildiragidan boshqasini tanlasa,
    boshidagi skript (svRangQol) shu uchta qiymatni almashtiradi; qolgani ulardan hisoblanadi.
 ═══════════════════════════════════════ */
+/* Matn uchun asosiy rang: tungi fonda asosiy rangning o'zi; kunduzgi (oq) fonda to'qroq — oq fonda
+   to'q sariq matn kontrasti 2.8 edi (me'yor 4.5). Foydalanuvchi rang g'ildiragidan boshqa rang tanlasa ham ishlaydi. */
+:root, [data-theme="dark"] { --accent-matn: var(--accent); }
+[data-theme="light"] { --accent-matn: #a6520f; }
+@supports (color: color-mix(in srgb, red, blue)) {
+  [data-theme="light"] { --accent-matn: color-mix(in srgb, var(--accent) 68%, #000); }
+}
 :root {
   --accent:     #f07c1e;
   --accent2:    #c06318;
@@ -67,7 +74,7 @@
 
   --text:    #111827;
   --text2:   #4b5563;
-  --text3:   #8a94a3;
+  --text3:   #6b7380;            /* oq fonda kontrast 4.8 (#8a94a3 da 2.8 edi) */
 
   --sidebar-glass: rgba(255, 255, 255, 0.92);
   --topbar-glass:  rgba(255, 255, 255, 0.88);
@@ -243,7 +250,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
 }
 .nav-item.active {
   background: linear-gradient(90deg, var(--glow-blue), transparent);
-  color: var(--accent);
+  color: var(--accent-matn, var(--accent));
   border-color: var(--border2);
 }
 .nav-item.active::before { transform: scaleY(1); }
@@ -286,7 +293,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
 }
 .user-info { flex: 1; min-width: 0; }
 .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.user-rol  { font-size: 11px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-rol  { font-size: 11px; color: var(--accent-matn, var(--accent)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .logout-btn {
   color: var(--text3); text-decoration: none;
   display: flex; align-items: center; justify-content: center;
@@ -301,7 +308,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
   width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
   transition: color 0.2s, background 0.2s;
 }
-.profile-btn:hover { color: var(--accent); background: var(--glow-blue); }
+.profile-btn:hover { color: var(--accent-matn, var(--accent)); background: var(--glow-blue); }
 
 /* ═══════════════════════════════════════
    MAIN LAYOUT
@@ -397,7 +404,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
   display: flex; align-items: center; gap: 8px;
   color: var(--text);
 }
-.card-title i { color: var(--accent); }
+.card-title i { color: var(--accent-matn, var(--accent)); }
 
 /* ═══════════════════════════════════════
    STAT CARDS
@@ -436,7 +443,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
 .stat-label  { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
 .stat-value  { font-size: 26px; font-weight: 800; line-height: 1; }
 .stat-sub    { font-size: 11px; color: var(--text3); margin-top: 4px; }
-.stat-card.blue   .stat-value { color: var(--accent); }
+.stat-card.blue   .stat-value { color: var(--accent-matn, var(--accent)); }
 .stat-card.green  .stat-value { color: var(--accent3); }
 .stat-card.warn   .stat-value { color: var(--accent2); }
 .stat-card.purple .stat-value { color: var(--accent2); }
@@ -469,7 +476,7 @@ img.emj { width: 1.2em; height: 1.2em; display: inline-block; vertical-align: -0
   color: var(--text2);
   box-shadow: var(--shadow-sm);
 }
-.btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--glow-blue); transform: translateY(-1px); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent-matn, var(--accent)); background: var(--glow-blue); transform: translateY(-1px); }
 .btn-danger  { background: linear-gradient(135deg, var(--danger), #e84343); color: #fff; box-shadow: 0 4px 16px rgba(255,92,92,0.30); }
 .btn-danger:hover  { box-shadow: 0 8px 24px rgba(255,92,92,0.42); transform: translateY(-2px); }
 .btn-success { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 4px 16px rgba(var(--accent-rgb),0.30); }
@@ -593,13 +600,13 @@ tr:last-child td { border-bottom: none; }
   display: flex; align-items: center; gap: 8px;
 }
 .alert-error   { background: rgba(239,68,68,0.10);  border: 1px solid rgba(239,68,68,0.28);  color: #fca5a5; }
-.alert-success { background: rgba(var(--accent-rgb),0.10); border: 1px solid rgba(var(--accent-rgb),0.28); color: var(--accent); }
+.alert-success { background: rgba(var(--accent-rgb),0.10); border: 1px solid rgba(var(--accent-rgb),0.28); color: var(--accent-matn, var(--accent)); }
 .alert-warning { background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.28); color: #fcd34d; }
-.alert-info    { background: rgba(var(--accent-rgb),0.10); border: 1px solid rgba(var(--accent-rgb),0.28); color: var(--accent); }
+.alert-info    { background: rgba(var(--accent-rgb),0.10); border: 1px solid rgba(var(--accent-rgb),0.28); color: var(--accent-matn, var(--accent)); }
 [data-theme="light"] .alert-error   { color: #b91c1c; }
 [data-theme="light"] .alert-success { color: var(--accent2); }
 [data-theme="light"] .alert-warning { color: #b45309; }
-[data-theme="light"] .alert-info    { color: var(--accent); }
+[data-theme="light"] .alert-info    { color: var(--accent-matn, var(--accent)); }
 
 /* ═══════════════════════════════════════
    STATUS BADGES
@@ -612,7 +619,7 @@ tr:last-child td { border-bottom: none; }
 .status-green  { background: rgba(var(--accent-rgb),0.14); color: var(--accent3); }
 .status-warn   { background: rgba(245,158,11,0.14); color: var(--warn); }
 .status-red    { background: rgba(239,68,68,0.14);  color: var(--danger); }
-.status-blue   { background: rgba(var(--accent-rgb),0.14); color: var(--accent); }
+.status-blue   { background: rgba(var(--accent-rgb),0.14); color: var(--accent-matn, var(--accent)); }
 .status-purple { background: rgba(var(--accent-rgb),0.10); color: var(--accent2); }
 
 /* ═══════════════════════════════════════
@@ -680,7 +687,7 @@ tr:last-child td { border-bottom: none; }
 .toast-success { background: var(--accent3); color: #fff; }
 .toast-error   { background: var(--danger);  color: #fff; }
 .toast-info    { background: var(--card); color: var(--text); border: 1px solid var(--border2); }
-.toast-info i  { color: var(--accent); }
+.toast-info i  { color: var(--accent-matn, var(--accent)); }
 @keyframes toastTush {
   from { transform: translateY(-120%); opacity: 0; }
   to   { transform: translateY(0);     opacity: 1; }
@@ -878,7 +885,7 @@ tr:last-child td { border-bottom: none; }
   .mbn-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mbn-item i { font-size: 20px; height: 28px; width: 56px; display: flex; align-items: center; justify-content: center;
     border-radius: 14px; transition: background .2s, color .2s, transform .15s; }
-  .mbn-item.active { color: var(--accent); }
+  .mbn-item.active { color: var(--accent-matn, var(--accent)); }
   .mbn-item.active i { background: rgba(var(--accent-rgb), .16); }
   .mbn-item:active i { transform: scale(.92); }
   .mbn-belgi { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px;
@@ -904,7 +911,7 @@ tr:last-child td { border-bottom: none; }
 .sv-dlg { width: 100%; max-width: 400px; background: var(--card); color: var(--text); border: 1px solid var(--border);
   border-radius: 20px; box-shadow: var(--shadow-lg); padding: 24px; animation: svDlg .22s cubic-bezier(.34,1.4,.64,1); }
 .sv-dlg-ikon { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
-  font-size: 22px; margin-bottom: 14px; background: rgba(var(--accent-rgb), .14); color: var(--accent); }
+  font-size: 22px; margin-bottom: 14px; background: rgba(var(--accent-rgb), .14); color: var(--accent-matn, var(--accent)); }
 .sv-dlg.xavfli .sv-dlg-ikon { background: rgba(239,68,68,.13); color: var(--danger); }
 .sv-dlg-sarlavha { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
 .sv-dlg-matn { font-size: 14px; color: var(--text2); line-height: 1.55; white-space: pre-line; }
@@ -928,7 +935,7 @@ select.sv-sel-asl { position: absolute !important; opacity: 0 !important; pointe
 .sv-sel-matn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sv-sel-bosh .sv-sel-matn { color: var(--text3); }
 .sv-sel-belgi { font-size: 11px; color: var(--text3); transition: transform .2s; }
-.sv-sel-ochiq .sv-sel-belgi { transform: rotate(180deg); color: var(--accent); }
+.sv-sel-ochiq .sv-sel-belgi { transform: rotate(180deg); color: var(--accent-matn, var(--accent)); }
 .flatpickr-monthDropdown-months.sv-sel { display: inline-flex; width: auto; min-height: 0; gap: 6px; }
 .sv-sel-panel { position: fixed; z-index: 100000; background: var(--card); color: var(--text); border: 1px solid var(--border);
   border-radius: 14px; box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column;
@@ -938,7 +945,7 @@ select.sv-sel-asl { position: absolute !important; opacity: 0 !important; pointe
 .sv-sel-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
   border-radius: 9px; cursor: pointer; line-height: 1.3; }
 .sv-sel-opt:hover, .sv-sel-opt.sv-sel-faol { background: rgba(var(--accent-rgb), .10); }
-.sv-sel-opt.sv-sel-tanlangan { color: var(--accent); font-weight: 700; }
+.sv-sel-opt.sv-sel-tanlangan { color: var(--accent-matn, var(--accent)); font-weight: 700; }
 .sv-sel-opt i { font-size: 12px; }
 .sv-sel-opt-off { opacity: .45; cursor: not-allowed; }
 .sv-sel-guruh { padding: 8px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text3); }
@@ -969,12 +976,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hajm-chiplar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .hajm-chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border2); background: var(--bg3); color: var(--text2);
   font: 600 13px var(--font); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
-.hajm-chip:hover { border-color: var(--accent); color: var(--accent); }
+.hajm-chip:hover { border-color: var(--accent); color: var(--accent-matn, var(--accent)); }
 .hajm-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* "Ro'yxatsiz ko'rish (mehmon)" — login va ro'yxatdan o'tishda ko'rinadigan ikkinchi darajali tugma */
 .guest-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 14px;
   border-radius: 12px; border: 1.5px dashed rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .06);
-  color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+  color: var(--accent-matn, var(--accent)); font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
   transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
 .guest-btn:hover { border-style: solid; border-color: var(--accent); background: rgba(var(--accent-rgb), .12);
   transform: translateY(-2px); box-shadow: 0 6px 18px rgba(var(--accent-rgb), .18); }

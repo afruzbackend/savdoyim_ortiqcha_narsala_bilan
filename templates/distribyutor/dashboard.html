@@ -38,7 +38,7 @@
         <div style="font-size:11px;color:var(--text3);">{{ b.yaratilgan|date:"d.m H:i" }} · {{ b.get_holat_display }}</div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="color:var(--accent);font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
+        <span style="color:var(--accent-matn, var(--accent));font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
         {% if b.holat != 'bekor' and b.holat != 'yetkazildi' %}
         <a href="/distribyutor/jonatish/?buyurtma={{ b.id }}" class="btn btn-primary btn-sm" title="Shu buyurtma bo'yicha jo'natish" aria-label="Jo'natish">
           <i class="fas fa-paper-plane"></i>

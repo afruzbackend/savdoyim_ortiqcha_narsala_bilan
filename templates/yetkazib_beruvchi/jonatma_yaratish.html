@@ -55,7 +55,7 @@
   </div>
 
   <div style="margin-bottom:16px;max-width:280px;">
-    <label class="form-label" for="chiqishSana"><i class="fas fa-calendar-day" style="color:var(--accent);"></i> Ombordan chiqish sanasi</label>
+    <label class="form-label" for="chiqishSana"><i class="fas fa-calendar-day" style="color:var(--accent-matn, var(--accent));"></i> Ombordan chiqish sanasi</label>
     <input type="text" id="chiqishSana" class="form-control" placeholder="12.07.2026" maxlength="10" inputmode="numeric" oninput="sanaFormat(this)">
     <div style="font-size:11px;color:var(--text3);margin-top:4px;">Masalan 12072026 yozing — o'zi 12.07.2026 bo'ladi</div>
   </div>
@@ -130,7 +130,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 .skan-quti{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px dashed var(--accent);border-radius:14px;margin-bottom:12px;background:rgba(var(--accent-rgb),.05);}
-.skan-quti > i{font-size:22px;color:var(--accent);}
+.skan-quti > i{font-size:22px;color:var(--accent-matn, var(--accent));}
 .skan-quti input{flex:1;border:0;background:transparent;box-shadow:none !important;font-size:15px;letter-spacing:.5px;}
 .skan-holat{font-size:13px;font-weight:700;white-space:nowrap;}
 .jm-tasdiq{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;
@@ -143,7 +143,7 @@
 .tolov-chiplar{display:flex;gap:8px;flex-wrap:wrap;}
 .tolov-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:12px;border:1.5px solid var(--border2);background:var(--bg3);
   color:var(--text2);font:600 13.5px var(--font);cursor:pointer;transition:border-color .15s,background .15s,color .15s;}
-.tolov-chip:hover{border-color:var(--accent);color:var(--accent);}
+.tolov-chip:hover{border-color:var(--accent);color:var(--accent-matn, var(--accent));}
 .tolov-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
 @keyframes jmXato{0%,100%{background:transparent;}30%{background:rgba(239,68,68,.15);}}
 

@@ -55,7 +55,7 @@
 {% else %}
 {# Tanlangan tarif #}
 <div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-  <div style="width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.12);color:var(--accent);font-size:19px;"><i class="fas fa-crown"></i></div>
+  <div style="width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));font-size:19px;"><i class="fas fa-crown"></i></div>
   <div style="flex:1;min-width:180px;">
     <div style="font-weight:800;font-size:16px;">{{ tarif.nomi }} tarifi</div>
     <div style="font-size:13px;color:var(--text2);">{{ tarif.narx|pul }} so'm / oy · birinchi {{ sinov_kun }} kun bepul</div>
@@ -95,7 +95,7 @@
     </button>
     {% if obuna.karta_bor %}
     <button type="submit" name="amal" value="karta_tola" class="ob-variant" data-tasdiq="{{ obuna.karta_raqam }} kartasidan {{ tarif.narx|pul }} so'm yechiladi." data-tasdiq-sarlavha="To'lovni tasdiqlaysizmi?">
-      <span class="ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent);"><i class="fas fa-credit-card"></i></span>
+      <span class="ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));"><i class="fas fa-credit-card"></i></span>
       <span><span class="t">Hozir kartadan to'lash — {{ tarif.narx|pul }} so'm</span>
         <span class="d" style="display:block;">{{ obuna.karta_raqam }} kartasidan darhol yechiladi, obuna 1 oyga faollashadi.</span></span>
     </button>

@@ -93,10 +93,10 @@
         {% for m in j.mahsulotlar.all %}
         <div style="font-size:12px;color:var(--text2);padding:2px 0;">
           <i class="fas fa-box"></i> {{ m.mahsulot_nomi }} × {{ m.soni|son }}
-          <span style="color:var(--accent);">{{ m.narx|pul }} so'm</span>
+          <span style="color:var(--accent-matn, var(--accent));">{{ m.narx|pul }} so'm</span>
         </div>
         {% endfor %}
-        <div style="font-weight:700;font-size:13px;margin-top:6px;color:var(--accent);">
+        <div style="font-weight:700;font-size:13px;margin-top:6px;color:var(--accent-matn, var(--accent));">
           Jami: {{ j.jami_summa|pul }} so'm
         </div>
       </div>
@@ -203,7 +203,7 @@
 <!-- QR modal — do'kon skaner qilishi uchun -->
 <div id="qr-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;align-items:center;justify-content:center;">
   <div style="background:var(--bg2);border-radius:16px;padding:24px;width:340px;max-width:95vw;text-align:center;">
-    <div style="font-weight:800;font-size:17px;margin-bottom:6px;"><i class="fas fa-qrcode" style="color:var(--accent);"></i> Do'konga ko'rsating</div>
+    <div style="font-weight:800;font-size:17px;margin-bottom:6px;"><i class="fas fa-qrcode" style="color:var(--accent-matn, var(--accent));"></i> Do'konga ko'rsating</div>
     <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Do'kon shu QR ni skaner qilsa, mahsulotlar avtomatik omboriga qo'shiladi.</div>
     <div style="background:#fff;padding:14px;border-radius:12px;display:inline-block;">
       <img id="qrImg" src="" alt="QR" style="width:220px;height:220px;display:block;">
@@ -302,7 +302,7 @@ async function optimalMarshrut(){
     if(!siznMarker){ siznMarker=L.marker([uLat,uLng]).addTo(window._map).bindPopup('Siz'); }
     // Tartiblangan bosqichlar ro'yxati
     let h=`<div style="font-size:12px;color:var(--text3);margin-bottom:8px;">`;
-    if(chizildi) h+=`<i class="fas fa-route" style="color:var(--accent);"></i> <b>${km} km</b> · ~${mins} daqiqa · ${tartib.length} manzil`;
+    if(chizildi) h+=`<i class="fas fa-route" style="color:var(--accent-matn, var(--accent));"></i> <b>${km} km</b> · ~${mins} daqiqa · ${tartib.length} manzil`;
     else h+=`<i class="fas fa-triangle-exclamation" style="color:var(--warn);"></i> Yo'l xizmati javob bermadi — tartib quyida`;
     h+=`</div>`;
     tartib.forEach((m,i)=>{

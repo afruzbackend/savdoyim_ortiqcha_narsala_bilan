@@ -46,7 +46,7 @@
     <button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" id="yangiBtn" onclick="yangiOch('')"><i class="fas fa-plus"></i> Katalogda yo'q yangi tovar</button>
     <!-- Yangi tovar: oyna emas — shu yerning o'zida. Barkod bazasida bo'lsa nomi va birligi o'zi to'ladi -->
     <div class="yangi-panel" id="yangiPanel" hidden>
-      <div style="font-weight:800;margin-bottom:10px;"><i class="fas fa-box-open" style="color:var(--accent);"></i> Yangi tovar</div>
+      <div style="font-weight:800;margin-bottom:10px;"><i class="fas fa-box-open" style="color:var(--accent-matn, var(--accent));"></i> Yangi tovar</div>
       <div class="form-group"><label class="form-label" for="yBarkod">Barkod *</label>
         <input id="yBarkod" class="form-control" inputmode="numeric" autocomplete="off" maxlength="50" placeholder="Skanerlang yoki yozing — Enter"></div>
       <div id="yInfo" style="font-size:12.5px;margin:-6px 0 10px;color:var(--text3);"></div>
@@ -137,7 +137,7 @@ async function yangiBarkod(kod) {
   if (bm.topildi) {
     document.getElementById('yNomi').value = bm.hajm && !bm.nomi.includes(bm.hajm) ? bm.nomi + ' ' + bm.hajm : bm.nomi;
     if (bm.birlik) document.getElementById('yBirlik').value = bm.birlik;
-    info.innerHTML = '<span style="color:var(--accent);"><i class="fas fa-circle-check"></i> Barkod bazasidan topildi — tekshirib qo\'shing</span>';
+    info.innerHTML = '<span style="color:var(--accent-matn, var(--accent));"><i class="fas fa-circle-check"></i> Barkod bazasidan topildi — tekshirib qo\'shing</span>';
     YANGI_RASM = bm.rasm || '';
   } else {
     info.textContent = "Bazada yo'q — nomini o'zingiz yozing";

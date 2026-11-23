@@ -72,7 +72,7 @@
 
   <h2><span class="r">6</span> Huquqlaringiz</h2>
   <ul>
-    <li><b>Ko'rish va yuklab olish</b> — {% if user.is_authenticated %}<a href="{% url 'settings' %}#malumotlarim" style="color:var(--accent);">Sozlamalar → Ma'lumotlarim</a>{% else %}Sozlamalar → Ma'lumotlarim{% endif %}.</li>
+    <li><b>Ko'rish va yuklab olish</b> — {% if user.is_authenticated %}<a href="{% url 'settings' %}#malumotlarim" style="color:var(--accent-matn, var(--accent));">Sozlamalar → Ma'lumotlarim</a>{% else %}Sozlamalar → Ma'lumotlarim{% endif %}.</li>
     <li><b>Tuzatish</b> — ism, email va parolni Sozlamalarda o'zingiz o'zgartirasiz.</li>
     <li><b>O'chirish</b> — Sozlamalar → Ma'lumotlarim → "Hisobimni o'chirishni so'rayman". Administrator ko'rib chiqadi.</li>
     <li><b>Rozilikni qaytarib olish</b> — hisobni o'chirish so'rovi orqali.</li>
@@ -85,7 +85,7 @@
 
   <h2><span class="r">8</span> O'zgarishlar va aloqa</h2>
   <p>Siyosat o'zgarsa, shu sahifadagi sana yangilanadi; muhim o'zgarishlar haqida bildirishnoma yuboriladi.</p>
-  <div class="huq-eslatma"><i class="fas fa-envelope" style="color:var(--accent);"></i>
+  <div class="huq-eslatma"><i class="fas fa-envelope" style="color:var(--accent-matn, var(--accent));"></i>
     {% if aloqa %}Savollar uchun: <b>{{ aloqa }}</b>{% else %}Savollar va so'rovlar uchun: Sozlamalar → Ma'lumotlarim bo'limi.{% endif %}
   </div>
 </div>

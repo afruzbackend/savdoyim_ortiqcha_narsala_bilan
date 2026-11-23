@@ -459,8 +459,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   }
+  // Telefonda 16px dan mayda yoziladigan maydon — iPhone unga bosilganda butun sahifani kattalashtirib yuboradi.
+  // Sahifalarning o'z uslublari (masalan inventarizatsiyadagi son maydoni) har xil bo'lgani uchun JS bilan to'g'rilanadi.
+  const TELEFON = window.matchMedia('(max-width: 768px)');
+  const MAYDON = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select';
+  function maydonlar(ildiz) {
+    if (!TELEFON.matches) return;
+    (ildiz || document).querySelectorAll(MAYDON).forEach(el => {
+      if (el.dataset.svShrift) return;
+      el.dataset.svShrift = '1';
+      if (parseFloat(getComputedStyle(el).fontSize) < 16) el.style.fontSize = '16px';
+    });
+  }
   function hammasi(ildiz) {
     (ildiz || document).querySelectorAll('.content table, .main table').forEach(belgila);
+    maydonlar(ildiz);
   }
   window.svJadvalKarta = hammasi;
   document.addEventListener('DOMContentLoaded', () => {
