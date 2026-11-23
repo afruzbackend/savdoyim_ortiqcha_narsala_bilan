@@ -7,20 +7,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   flutter build appbundle --release --dart-define=SITE_URL=https://savdoyim.uz
 ///
 /// Xavfsizlik qoidalari:
+///   • manzil FAQAT yig'ish paytida qotiriladi — ilova ichida uni o'zgartirib bo'lmaydi
+///     (na release'da, na debug'da);
 ///   • release/profile yig'ilmada faqat `https://` qabul qilinadi (MITM/cleartext yo'q);
-///   • `http://` va qo'lda manzil kiritish FAQAT debug yig'ilmada ishlaydi;
-///   • foydalanuvchi saqlagan manzil release'da o'qilmaydi (APK ichidagi manzil
-///     o'zgartirilib, ma'lumot boshqa serverga yuborilmasin).
+///   • `http://` faqat debug yig'ilmada (lokal sinov: --dart-define=SITE_URL=http://192.168.x.x:8000).
 class Config {
   static const String _buildUrl = String.fromEnvironment('SITE_URL');
 
   /// Debug'da standart (Android emulyator host kompyuteri). Release'da bo'sh.
   static const String _debugStandart = 'http://10.0.2.2:8000';
 
-  static String _currentUrl = _tozala(_buildUrl.isNotEmpty ? _buildUrl : (kDebugMode ? _debugStandart : ''));
-
-  /// Qo'lda manzil kiritish faqat debug'da.
-  static bool get qoldaSozlashMumkin => kDebugMode;
+  static final String _currentUrl = _tozala(_buildUrl.isNotEmpty ? _buildUrl : (kDebugMode ? _debugStandart : ''));
 
   static String get siteUrl => _currentUrl;
   static bool get siteUrlBor => _currentUrl.isNotEmpty;
@@ -43,34 +40,13 @@ class Config {
     return '';
   }
 
-  static bool _ruxsat(String url) {
-    final u = Uri.tryParse(url);
-    if (u == null || u.host.isEmpty) return false;
-    if (u.scheme == 'https') return true;
-    return kDebugMode && u.scheme == 'http';
-  }
-
-  static Future<void> yukla() async {
-    if (!kDebugMode) return; // release: faqat yig'ilgan (build-time) manzil
+  /// Eski versiyalarda foydalanuvchi qo'lda saqlagan manzil (`server_url`) — o'chiriladi.
+  /// Manzilni ilova ichidan o'zgartirish imkoniyati olib tashlangan: begona odam telefonda
+  /// boshqa manzil yozib, login/parol va ma'lumotlarni o'z serveriga yo'naltira olardi.
+  static Future<void> eskiSozlamaniTozala() async {
     try {
       final sp = await SharedPreferences.getInstance();
-      final saqlangan = sp.getString('server_url');
-      if (saqlangan != null && _ruxsat(_tozala(saqlangan))) {
-        _currentUrl = _tozala(saqlangan);
-      }
+      await sp.remove('server_url');
     } catch (_) {}
-  }
-
-  /// Yangi manzilni saqlaydi. Noto'g'ri yoki ruxsatsiz manzil — `false`.
-  static Future<bool> saqla(String yangiUrl) async {
-    if (!qoldaSozlashMumkin) return false;
-    final tozalangan = _tozala(yangiUrl);
-    if (tozalangan.isEmpty) return false;
-    _currentUrl = tozalangan;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      await sp.setString('server_url', _currentUrl);
-    } catch (_) {}
-    return true;
   }
 }

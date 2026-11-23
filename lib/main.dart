@@ -11,7 +11,7 @@ import 'config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Config.yukla();
+  await Config.eskiSozlamaniTozala();
   runApp(const SavdoyimApp());
 }
 
@@ -298,67 +298,6 @@ class _SiteWebViewState extends State<SiteWebView> {
     _yukla();
   }
 
-  Future<void> _serverSozlashOynasi() async {
-    // Release yig'ilmada manzilni qo'lda o'zgartirish YO'Q: aks holda ilovani
-    // "boshqa serverga" yo'naltirib, login/parol va ma'lumotlarni o'g'irlash mumkin bo'lardi.
-    if (!Config.qoldaSozlashMumkin) return;
-    final ctrl = TextEditingController(text: Config.siteUrl);
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF111E38),
-        title: const Text('⚙️ Server sozlamalari', style: TextStyle(color: Colors.white, fontSize: 18)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Server manzilini kiriting (masalan: http://192.168.1.50:8000).\n'
-              'Bu sozlama faqat sinov (debug) yig\'ilmasida mavjud.',
-              style: TextStyle(color: Color(0xFFB3C1D9), fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              keyboardType: TextInputType.url,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: const Color(0xFF0A1326),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                hintText: 'http://192.168.1.50:8000',
-                hintStyle: const TextStyle(color: Colors.white30),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Bekor qilish', style: TextStyle(color: Colors.white60)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _accent),
-            onPressed: () async {
-              final ok = await Config.saqla(ctrl.text);
-              if (!ctx.mounted) return;
-              if (!ok) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Manzil noto\'g\'ri (http:// yoki https:// bilan yozing)')),
-                );
-                return;
-              }
-              Navigator.pop(ctx);
-              _qayta();
-            },
-            child: const Text('Saqlash', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final yorugBelgilar = _tungi ? Brightness.light : Brightness.dark;
@@ -398,7 +337,6 @@ class _SiteWebViewState extends State<SiteWebView> {
                   if (_xato)
                     _XatoEkran(
                       qayta: _qayta,
-                      sozlash: Config.qoldaSozlashMumkin ? _serverSozlashOynasi : null,
                       tungi: _tungi,
                       accent: _accent,
                     ),
@@ -414,12 +352,10 @@ class _SiteWebViewState extends State<SiteWebView> {
 
 class _XatoEkran extends StatelessWidget {
   final VoidCallback qayta;
-  final VoidCallback? sozlash;
   final bool tungi;
   final Color accent;
   const _XatoEkran({
     required this.qayta,
-    required this.sozlash,
     required this.tungi,
     required this.accent,
   });
@@ -468,18 +404,10 @@ class _XatoEkran extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 Config.siteUrlBor
-                    ? 'Server manzili:\n${Config.siteUrl}'
-                    : 'Server manzili berilmagan.\nIlovani SITE_URL bilan qayta yig\'ing.',
+                    ? 'Internet aloqasini tekshiring va qayta urinib ko‘ring.'
+                    : 'Ilova noto‘g‘ri yig‘ilgan (server manzili yo‘q). Ilovaning yangi versiyasini o‘rnating.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: matn2),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                Config.qoldaSozlashMumkin
-                    ? 'Kompyuteringizda Django ishlab turganini (python manage.py runserver 0.0.0.0:8000) va telefon bitta Wi-Fi tarmog‘ida ekanini tekshiring.'
-                    : 'Internet aloqasini tekshiring va qayta urinib ko‘ring.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, height: 1.4, color: matn2),
+                style: TextStyle(fontSize: 13, height: 1.4, color: matn2),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -497,24 +425,6 @@ class _XatoEkran extends StatelessWidget {
                   ),
                 ),
               ),
-              if (sozlash != null) ...[
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: sozlash,
-                    icon: const Icon(Icons.settings, size: 18),
-                    label: const Text('⚙️ Server manzilini o\'zgartirish',
-                        style: TextStyle(fontWeight: FontWeight.w500)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: matn,
-                      side: BorderSide(color: matn2.withValues(alpha: 0.3)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
