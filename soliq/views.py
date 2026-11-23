@@ -22,16 +22,19 @@ def _get_dokon(user):
 def _hisob(dokon, stavka, boshlanish):
     """Soliq bazasi — SOF savdo: shu davrda mijozga qaytarilgan pul (Qaytarish) ayriladi.
     Qaytarilgan tovar uchun soliq hisoblanmaydi (aks holda soliq ortiqcha chiqardi)."""
+    from decimal import Decimal, ROUND_HALF_UP
     from kassa.models import Qaytarish
     savdo = SavdoChek.objects.filter(
         dokon=dokon,
         yaratilgan__gte=kun_boshi(boshlanish),
-    ).aggregate(s=Sum('jami'))['s'] or 0
+    ).aggregate(s=Sum('jami'))['s'] or Decimal('0')
     qaytarilgan = Qaytarish.objects.filter(
         dokon=dokon, yaratilgan__gte=kun_boshi(boshlanish),
-    ).aggregate(s=Sum('summa'))['s'] or 0
-    sof = max(savdo - qaytarilgan, 0)
-    return float(sof), round(float(sof) * stavka / 100, 2)
+    ).aggregate(s=Sum('summa'))['s'] or Decimal('0')
+    sof = max(Decimal(str(savdo)) - Decimal(str(qaytarilgan)), Decimal('0'))
+    st = Decimal(str(stavka or '12.0'))
+    soliq = (sof * st / Decimal('100')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return float(sof), float(soliq)
 
 
 @login_required

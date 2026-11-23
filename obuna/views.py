@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from django.utils import timezone
+from datetime import timedelta
 
 from users.models import DokonEgasiProfil
 from users.services import ServiceError, _oshir
@@ -220,7 +222,11 @@ def obuna_sahifa(request):
         'tariflar': Tarif.objects.filter(faol=True),
         'oylar': services.OYLAR,
         'tolov_ulangan': services.tolov_ulanganmi(),
-        'tolovlar': ObunaTolov.objects.filter(dokon=dokon).exclude(holat='bekor').select_related('tarif')[:10],
+        # Muddati o'tgan "Kutilmoqda" hisoblar ko'rsatilmaydi (soatlik cron ularni 'bekor' qiladi)
+        'tolovlar': (ObunaTolov.objects.filter(dokon=dokon).exclude(holat='bekor')
+                     .exclude(holat='kutilmoqda', yaratilgan__lt=timezone.now() - timedelta(
+                         days=services.KUTISH_TEKSHIRUV_KUN))
+                     .select_related('tarif')[:10]),
         **_payme_ctx(),
     })
 
@@ -278,6 +284,38 @@ def karta_yangi(request):
     if not dokon:
         return redirect('home')
     return render(request, 'obuna/karta.html', {'obuna': services.obuna_ol(dokon), **_payme_ctx()})
+
+
+@login_required
+@require_POST
+def promokod_kirit(request):
+    """Do'kon egasi promokod kiritib bepul obuna oladi."""
+    dokon = _egasi_dokoni(request.user)
+    if not dokon:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json':
+            return JsonResponse({'ok': False, 'xato': "Ruxsat yo'q"}, status=403)
+        messages.error(request, "Ruxsat yo'q")
+        return redirect('home')
+
+    kod = ''
+    if request.content_type == 'application/json':
+        kod = _json(request).get('kod', '')
+    else:
+        kod = request.POST.get('kod', '')
+
+    try:
+        from users.services import client_ip
+        promo, obuna = services.promokod_faollashtir(dokon, kod, user=request.user, ip=client_ip(request))
+        matn = f"Tabriklaymiz! {promo.oylar} oylik bepul obuna faollashtirildi ({obuna.tugash:%d.%m.%Y} gacha)."
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json':
+            return JsonResponse({'ok': True, 'xabar': matn, 'oylar': promo.oylar, 'tugash': obuna.tugash.strftime('%d.%m.%Y')})
+        messages.success(request, matn)
+    except ServiceError as e:
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json':
+            return JsonResponse({'ok': False, 'xato': str(e)}, status=e.code or 400)
+        messages.error(request, str(e))
+
+    return redirect('obuna')
 
 
 @csrf_exempt

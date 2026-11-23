@@ -664,6 +664,8 @@ tr:last-child td { border-bottom: none; }
   z-index: 10100; width: max-content; max-width: calc(100vw - 24px);
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
 }
+/* Kompyuterda xabar sahifa sarlavhasini (topbar) yopib qo'ymasin */
+@media (min-width: 769px) { #toast-container { top: 74px; } }
 .toast {
   pointer-events: auto; cursor: pointer;
   padding: 12px 18px; border-radius: 14px;
@@ -717,18 +719,119 @@ tr:last-child td { border-bottom: none; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ═══════════════════════════════════════
-   RESPONSIVE
+   RESPONSIVE (MOBILE-FIRST COMPACT UX/UI)
 ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-  .sidebar { transform: translateX(-100%); }
+  .sidebar { transform: translateX(-100%); width: 260px; }
   .sidebar.open { transform: translateX(0); }
   .overlay.open { display: block; }
-  .main { margin-left: 0; }
+  .main { margin-left: 0; min-height: 100vh; }
   .hamburger { display: block; }
-  .content { padding: 14px; }
-  .topbar { padding: 12px 14px; }
-  .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  .stats-grid { grid-template-columns: 1fr 1fr; }
+
+  /* ── Ixchamlashgan umumiy maket (Mobile Compact) ── */
+  body { font-size: 13.5px; }
+  .content { padding: 10px 10px 76px 10px; }
+  .topbar { padding: 8px 10px; min-height: 48px; }
+  .page-title { font-size: 15px; font-weight: 700; }
+  .page-sub { font-size: 11px; }
+
+  /* ── Kartochkalar ixcham va oraliqlari zich ── */
+  .card { padding: 12px 10px; border-radius: 12px; margin-bottom: 10px; }
+  .card-title { font-size: 13px; margin-bottom: 10px; gap: 6px; }
+
+  /* ── Statistika bloklari (stats-grid) ── */
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .stat-card { padding: 10px 10px; border-radius: 12px; }
+  .stat-label { font-size: 10.5px; margin-bottom: 3px; }
+  .stat-value { font-size: 18px !important; line-height: 1.1; }
+  .stat-sub { font-size: 10px; margin-top: 2px; }
+
+  /* ── Gridlar ── */
+  .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 8px; }
+
+  /* ── Tugmalar ── */
+  .btn { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; gap: 6px; min-height: 36px; }
+  .btn-lg { padding: 9px 16px; font-size: 13.5px; border-radius: 10px; min-height: 42px; }
+  .btn-sm { padding: 5px 8px; font-size: 11.5px; border-radius: 7px; min-height: 30px; }
+
+  /* ── Formalar va inputlar ── */
+  .form-control { padding: 7px 10px; font-size: 13px; border-radius: 8px; min-height: 36px; }
+  .form-label, label { font-size: 11.5px; margin-bottom: 3px; }
+  .form-group { margin-bottom: 10px; }
+
+  /* ── Jadvallar (Tables) — zich va ixcham ── */
+  .table-responsive, .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 8px; border-radius: 10px; }
+  .table, table { font-size: 12px; }
+  .table th, table th { padding: 7px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .table td, table td { padding: 7px 8px; font-size: 12px; }
+
+  /* ── Sarlavhalar va matnlar ── */
+  h1 { font-size: 19px !important; }
+  h2 { font-size: 17px !important; }
+  h3 { font-size: 15px !important; }
+  h4 { font-size: 13.5px !important; }
+
+  /* ── Dialog va bildirishnomalar ── */
+  .sv-dlg { padding: 16px 14px; border-radius: 16px; }
+  .sv-dlg-ikon { width: 42px; height: 42px; font-size: 18px; margin-bottom: 10px; border-radius: 12px; }
+  .sv-dlg-sarlavha { font-size: 16px; margin-bottom: 4px; }
+  .sv-dlg-matn { font-size: 12.5px; line-height: 1.45; }
+  .sv-dlg-tugmalar { margin-top: 14px; gap: 8px; }
+  .sv-dlg-tugmalar .btn { padding: 8px 12px; min-width: 80px; font-size: 12px; }
+
+  /* ── Boshqa bannerlar ── */
+  .alert { padding: 8px 10px; font-size: 12px; border-radius: 9px; margin-bottom: 8px; }
+}
+
+/* ── Mobil Pastki Navigatsiya Paneli (Bottom Nav Bar) ── */
+.mobile-bottom-nav {
+  display: none;
+}
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(54px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--sidebar-glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    z-index: 99;
+    align-items: center;
+    justify-content: space-around;
+  }
+  .mbn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    height: 100%;
+    color: var(--text3);
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.15s, transform 0.15s;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0;
+  }
+  .mbn-item i {
+    font-size: 17px;
+  }
+  .mbn-item.active {
+    color: var(--accent);
+  }
+  .mbn-item:active {
+    transform: scale(0.92);
+  }
 }
 
 /* ═══════════════════════════════════════
@@ -885,6 +988,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   .lang-btn .lang-code { display: none; }
   /* Telefonda barmoq bilan bosiladi — kamida 32px (bayroq o'zi kichik bo'lsa ham) */
   .lang-btn { padding: 5px 7px; min-height: 32px; min-width: 34px; justify-content: center; }
+  /* Tepadagi panelda faqat tanlangan til bayrog'i — bosilsa qolganlari ochiladi (i18n.js) */
+  .topbar .lang-switch:not(.ochiq) .lang-btn:not(.active) { display: none; }
+}
+
+/* ═══════════════════════════════════════
+   TELEFON — tepadagi panel bir qatorga sig'adi
+   (sarlavha qisqaradi, tugmalar faqat ikonka, til — bitta bayroq)
+═══════════════════════════════════════ */
+@media (max-width: 560px) {
+  .topbar { gap: 8px; }
+  .topbar > :first-child { min-width: 0; flex: 1; gap: 10px !important; }
+  .topbar > :first-child > div { min-width: 0; }
+  .page-title, .page-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { gap: 6px; flex-shrink: 0; }
+  .topbar-right > .btn {
+    font-size: 0; gap: 0; padding: 0;
+    width: 34px; height: 34px; border-radius: 10px;
+  }
+  .topbar-right > .btn i { font-size: 14px; }
+  .theme-toggle { width: 54px; }
+  .theme-toggle .tt-track { padding: 0 6px; font-size: 11px; }
+  .theme-toggle .knob { transform: translateX(24px); }
+  [data-theme="light"] .theme-toggle .knob { transform: translateX(0); }
 }
 
 /* ═══════════════════════════════════════

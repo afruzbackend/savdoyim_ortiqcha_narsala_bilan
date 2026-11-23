@@ -68,8 +68,10 @@ class LoginView(APIView):
                 {'error': "Login yoki parol noto'g'ri"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        if user.rol == 'sotuvchi' and not user.tasdiqlangan:
-            return Response({'error': "Hisobingiz hali tasdiqlanmagan!"}, status=status.HTTP_403_FORBIDDEN)
+        if user.rol in ('sotuvchi', 'zavod', 'distribyutor'):
+            from users.services import tasdiqlanganmi
+            if not tasdiqlanganmi(user):
+                return Response({'error': "Hisobingiz hali tasdiqlanmagan!"}, status=status.HTTP_403_FORBIDDEN)
         login_tozala(ip, username)
         from .auth import token_muddati
         Token.objects.filter(user=user, created__lt=timezone.now() - token_muddati()).delete()   # eskirgani
@@ -543,3 +545,29 @@ def mahsulot_sharh(request, mahsulot_id):
             for s in sharhlar
         ],
     })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def obuna_promokod_api(request):
+    """Do'kon egasi promokod kiritib bepul obunani faollashtiradi (mobil ilova uchun)."""
+    dokon = foydalanuvchi_dokoni(request.user) if getattr(request.user, 'rol', None) == 'dokon_egasi' else None
+    if not dokon:
+        return Response({'error': "Faqat do'kon egasi promokod faollashtira oladi."}, status=status.HTTP_403_FORBIDDEN)
+    kod = matn(_rd(request), 'kod', 32)
+    if not kod:
+        return Response({'error': "Promokodni kiriting."}, status=status.HTTP_400_BAD_REQUEST)
+    from obuna import services as obuna_services
+    from users.services import ServiceError
+    try:
+        from users.services import client_ip
+        promo, obuna = obuna_services.promokod_faollashtir(dokon, kod, user=request.user, ip=client_ip(request))
+        return Response({
+            'status': 'ok',
+            'xabar': f"Tabriklaymiz! {promo.oylar} oylik bepul obuna faollashtirildi.",
+            'oylar': promo.oylar,
+            'tugash': obuna.tugash.strftime('%d.%m.%Y'),
+        })
+    except ServiceError as e:
+        return Response({'error': str(e)}, status=e.code or status.HTTP_400_BAD_REQUEST)
+

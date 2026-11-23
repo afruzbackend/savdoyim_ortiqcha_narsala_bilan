@@ -157,11 +157,13 @@ class DistribyutorTolov(models.Model):
         ('click', 'Click (onlayn)'),
         ('uzum', 'Uzum (onlayn)'),
     ]
+    # PROTECT: to'lov ikki tomonning (distribyutor va do'kon) umumiy pul yozuvi — bir tomonni o'chirish
+    # ikkinchisining qarz/to'lov tarixini jim yo'qotmasin (admin avval yozuvlarni ko'rib chiqadi).
     distribyutor = models.ForeignKey(
-        DistribyutorProfil, on_delete=models.CASCADE, related_name='tolovlar'
+        DistribyutorProfil, on_delete=models.PROTECT, related_name='tolovlar'
     )
     dokon = models.ForeignKey(
-        DokonEgasiProfil, on_delete=models.CASCADE, related_name='distribyutor_tolovlari'
+        DokonEgasiProfil, on_delete=models.PROTECT, related_name='distribyutor_tolovlari'
     )
     jonatma = models.ForeignKey(
         Jonatma, on_delete=models.SET_NULL, null=True, blank=True, related_name='tolovlar'
@@ -281,8 +283,8 @@ class OnlaynTolov(models.Model):
     PROVAYDER = [('payme', 'Payme'), ('click', 'Click'), ('tezcheck', 'TezCheck')]
     KANAL_NOMI = {'payme': 'Payme', 'click': 'Click', 'uzum': 'Uzum', 'karta': 'Uzcard/Humo', 'uzcard': 'Uzcard', 'humo': 'Humo'}
     HOLAT = [('yangi', 'Yangi'), ('kutilmoqda', "To'lov jarayonida"), ('tolandi', "To'landi"), ('bekor', 'Bekor')]
-    distribyutor = models.ForeignKey(DistribyutorProfil, on_delete=models.CASCADE, related_name='onlayn_tolovlar')
-    dokon = models.ForeignKey(DokonEgasiProfil, on_delete=models.CASCADE, related_name='onlayn_tolovlar')
+    distribyutor = models.ForeignKey(DistribyutorProfil, on_delete=models.PROTECT, related_name='onlayn_tolovlar')
+    dokon = models.ForeignKey(DokonEgasiProfil, on_delete=models.PROTECT, related_name='onlayn_tolovlar')
     provayder = models.CharField(max_length=10, choices=PROVAYDER)
     summa = models.DecimalField(max_digits=15, decimal_places=2)
     holat = models.CharField(max_length=12, choices=HOLAT, default='yangi')

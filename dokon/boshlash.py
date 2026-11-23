@@ -43,6 +43,9 @@ def _vaqt_ol(qiymat, default):
 
 def _tugat(dokon):
     DokonEgasiProfil.objects.filter(pk=dokon.pk).update(sozlash_tugadi=True)
+    # Middleware keshi (obuna.middleware) darhol yangilansin — keyingi sahifa qayta yo'naltirmasin
+    from obuna.services import holatni_tozala
+    holatni_tozala(dokon.pk)
 
 
 def _karta_saqla(request, dokon):

@@ -24,11 +24,11 @@
     {% for it in b.itemlar.all %}
     <div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0;">
       <span>{{ it.mahsulot_nomi }} <span style="color:var(--text3);">×{{ it.soni|son }}</span></span>
-      <span style="font-weight:600;">{{ it.jami|floatformat:0 }} so'm</span>
+      <span style="font-weight:600;">{{ it.jami|pul }} so'm</span>
     </div>
     {% endfor %}
     <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px;">
-      <span>Jami</span><span>{{ b.jami|floatformat:0 }} so'm</span>
+      <span>Jami</span><span>{{ b.jami|pul }} so'm</span>
     </div>
   </div>
 

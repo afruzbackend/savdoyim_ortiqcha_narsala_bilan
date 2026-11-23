@@ -168,11 +168,15 @@ class TolovTest(Asos):
         self.assertLess(ob.tugash, timezone.now() + timedelta(days=30 + 93))
 
     def test_webhook_summa_mos_emas(self):
+        """Summa mos kelmasa ham obuna faollashadi (pul yechilgan — xizmat berilishi kerak),
+        lekin farq to'lov yozuviga `xato` sifatida belgilanadi (admin tekshiradi)."""
         self._yarat()
         tolov = ObunaTolov.objects.get()
         self._webhook(tolov, summa=100)
         tolov.refresh_from_db()
-        self.assertEqual(tolov.holat, 'kutilmoqda')
+        self.assertEqual(tolov.holat, 'tolandi')
+        self.assertTrue(tolov.xato)
+        self.assertFalse(Obuna.objects.get(dokon=self.dokon).sinov)
 
     TOLANGAN = {'bill': {'paid': True, 'amount_minor': 29700000},
                 'payment': {'environment': 'live', 'amount_minor': 29700000, 'provider_code': 'payme'}}
@@ -205,6 +209,20 @@ class TolovTest(Asos):
             self.client.post(reverse('obuna_tolash'), {'tarif': self.start.id, 'oylar': 3})
         eski.refresh_from_db()
         self.assertEqual(eski.holat, 'tolandi')
+
+    @override_settings(SAAS_TEZCHECK_API_KALIT='')
+    def test_eski_kutilayotgan_tolov_bekor_qilinadi(self):
+        """7 kundan eski "Kutilmoqda" hisob bekor bo'ladi, yangisiga tegilmaydi (TezCheck ulanmagan bo'lsa ham)."""
+        eski = ObunaTolov.objects.create(dokon=self.dokon, tarif=self.start, oylar=1, summa=99000, tashqi_id='b_eski')
+        yangi = ObunaTolov.objects.create(dokon=self.dokon, tarif=self.start, oylar=1, summa=99000, tashqi_id='b_yangi')
+        ObunaTolov.objects.filter(id=eski.id).update(
+            yaratilgan=timezone.now() - timedelta(days=services.KUTISH_TEKSHIRUV_KUN, hours=1))
+        self.assertEqual(services.kutilayotganlarni_tekshir(), 0)
+        eski.refresh_from_db()
+        yangi.refresh_from_db()
+        self.assertEqual(eski.holat, 'bekor')
+        self.assertTrue(eski.xato)
+        self.assertEqual(yangi.holat, 'kutilmoqda')
 
     @override_settings(SAAS_TEZCHECK_API_KALIT='')
     def test_kalit_yoq_tolov_ochilmaydi(self):

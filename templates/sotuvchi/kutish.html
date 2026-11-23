@@ -47,11 +47,11 @@
     {% if holat == 'kutilmoqda' %}
     <span class="wait-icon">⏳</span>
     <h2 style="font-size:22px;font-weight:800;margin-bottom:10px;">So'rovingiz kutilmoqda</h2>
-    <p style="color:var(--text2);margin-bottom:28px;line-height:1.6;">Dokon egasi so'rovingizni ko'rib chiqmoqda.<br>Tasdiqlangach kirish imkoniga ega bo'lasiz.</p>
+    <p style="color:var(--text2);margin-bottom:28px;line-height:1.6;">Do'kon egasi so'rovingizni ko'rib chiqmoqda.<br>Tasdiqlangach kirish imkoniga ega bo'lasiz.</p>
     {% else %}
     <span class="wait-icon">❌</span>
     <h2 style="font-size:22px;font-weight:800;margin-bottom:10px;color:var(--danger);">So'rov rad etildi</h2>
-    <p style="color:var(--text2);margin-bottom:28px;line-height:1.6;">Afsuski, dokon egasi so'rovingizni rad etdi.</p>
+    <p style="color:var(--text2);margin-bottom:28px;line-height:1.6;">Afsuski, do'kon egasi so'rovingizni rad etdi.</p>
     {% endif %}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}
       <button type="submit" class="btn btn-outline" style="justify-content:center;width:100%;">

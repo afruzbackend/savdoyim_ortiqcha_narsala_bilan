@@ -191,6 +191,23 @@ sudo -u postgres dropdb savdoyim && sudo -u postgres createdb -O savdoyim -E UTF
 cd /srv/savdoyim/app && sudo -u savdoyim bash -c 'set -a; . ./.env; PGPASSWORD="$DB_PASSWORD" psql -h localhost -U savdoyim -d savdoyim -v ON_ERROR_STOP=1 -f backups/savdoyim_2026-10-20_033000.sql'
 ```
 
+> Zaxira endi `.sql.enc` (shifrlangan) holda saqlanadi. Avval oching (ZAXIRA_KALITI yoki .env dagi
+> DJANGO_SECRET_KEY kerak), so'ng yuqoridagi psql buyrug'ida `.sql` faylni bering:
+>
+> ```bash
+> cd /srv/savdoyim/app && sudo -u savdoyim /srv/savdoyim/venv/bin/python - backups/savdoyim_2026-10-20_033000.sql.enc /tmp/tiklash.sql <<'EOF'
+> import base64, hashlib, sys
+> from pathlib import Path
+> from cryptography.fernet import Fernet
+> from dotenv import dotenv_values
+> env = dotenv_values('.env'); src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+> k = (env.get('ZAXIRA_KALITI') or '').strip().encode() or base64.urlsafe_b64encode(
+>     hashlib.sha256(f"zaxira:{env.get('DJANGO_SECRET_KEY','')}".encode()).digest())
+> dst.write_bytes(Fernet(k).decrypt(src.read_bytes()))
+> EOF
+> sudo cp /tmp/tiklash.sql backups/ && sudo rm -f /tmp/tiklash.sql
+> ```
+
 ```bash
 sudo systemctl start savdoyim savdoyim-bot
 ```
@@ -226,6 +243,12 @@ cd /srv/savdoyim/app && sudo -u savdoyim /srv/savdoyim/venv/bin/python manage.py
   `/etc/ssh/sshd_config` da `PasswordAuthentication no`, `sudo systemctl restart ssh`.
 - PostgreSQL faqat `localhost` da tinglaydi (Ubuntu standarti) — 5432 portni ochmang.
 - `.env` faqat `savdoyim` foydalanuvchiga o'qiladi (640). Uni hech kimga yubormang.
+- **Sirni almashtirish:** `.env` fayli boshqalarga (chat, skrinshot, audit) tushgan bo'lsa, quyidagilarni
+  yangilang: `DJANGO_SECRET_KEY`, `DB_PASSWORD` (`ALTER USER savdoyim WITH PASSWORD '...'`), Brevo/SMTP
+  kaliti, Telegram bot tokeni (`/revoke` orqali), to'lov tizimlari (Payme/Click/TezCheck) kalitlari,
+  `MAYDON_SHIFR_KALITI` (eskisini `MAYDON_SHIFR_ESKI` ga yozib), `ZAXIRA_KALITI`.
+  `DJANGO_SECRET_KEY` almashsa barcha sessiyalar tugaydi; `ZAXIRA_KALITI` alohida berilmagan bo'lsa,
+  eski shifrlangan zaxiralar ochilmay qoladi — shuning uchun uni doim alohida saqlang.
 - GitHub repo **private** bo'lsin.
 - Tunnel rejimida routerda **hech qanday port ochilmaydi** — ochmang.
 

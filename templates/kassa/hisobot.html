@@ -18,6 +18,9 @@
 .c-red{background:#ef4444;}
 .c-gray{background:var(--border);}
 .month-label{font-size:11px;color:var(--text3);text-align:center;margin-bottom:4px;}
+.soat-grid{grid-template-columns:repeat(12,minmax(0,1fr));}
+.cal-grid > div{min-width:0;}
+@media(max-width:560px){.soat-grid{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:8px;}}
 .day-label{font-size:10px;color:var(--text3);text-align:center;}
 .legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
 .leg-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);}
@@ -72,8 +75,8 @@
 <div class="stats-grid" style="margin-bottom:20px;">
   <div class="stat-card blue">
     <div class="stat-label">Jami Savdo</div>
-    <div class="stat-value">{{ jami_savdo|floatformat:0 }}</div>
-    <div class="stat-sub">UZS{% if qaytarilgan %} · qaytarilgan {{ qaytarilgan|floatformat:0 }} ayirilgan{% endif %}</div>
+    <div class="stat-value">{{ jami_savdo|pul }}</div>
+    <div class="stat-sub">UZS{% if qaytarilgan %} · qaytarilgan {{ qaytarilgan|pul }} ayirilgan{% endif %}</div>
   </div>
   <div class="stat-card green">
     <div class="stat-label">Cheklar Soni</div>
@@ -82,7 +85,7 @@
   </div>
   <div class="stat-card purple">
     <div class="stat-label">Kassa Balansi</div>
-    <div class="stat-value">{{ kassa.balans|floatformat:0 }}</div>
+    <div class="stat-value">{{ kassa.balans|pul }}</div>
     <div class="stat-sub">UZS</div>
   </div>
 </div>
@@ -157,16 +160,16 @@
   <!-- Kunlik savdo summasiga qarab rang (#14) -->
   <div style="margin-bottom:14px;">
     <span class="status {% if jami_savdo >= 85000 %}status-green{% elif jami_savdo >= 60000 %}status-warn{% else %}status-red{% endif %}" style="font-size:15px;padding:9px 18px;font-weight:700;">
-      <i class="fas fa-coins"></i> Bugungi savdo: {{ jami_savdo|floatformat:0 }} so'm
+      <i class="fas fa-coins"></i> Bugungi savdo: {{ jami_savdo|pul }} so'm
     </span>
   </div>
   <div style="margin-bottom:8px;font-size:12px;color:var(--text2);">Bugun — soat bo'yicha:</div>
-  <div class="cal-grid" style="grid-template-columns:repeat(12,1fr);">
+  <div class="cal-grid soat-grid">
     {% for soat in soat_data %}
     <div>
       <div class="day-label">{{ soat.soat }}:00</div>
       <div class="cal-cell {% if soat.summa >= 85000 %}c-green{% elif soat.summa >= 30000 %}c-yellow{% elif soat.summa > 0 %}c-red{% else %}c-gray{% endif %}" style="height:40px;">
-        <div class="tip">{{ soat.soat }}:00 — {{ soat.summa|floatformat:0 }} so'm</div>
+        <div class="tip">{{ soat.soat }}:00 — {{ soat.summa|pul }} so'm</div>
       </div>
     </div>
     {% endfor %}
@@ -178,10 +181,10 @@
     <div>
       <div class="month-label">{{ kun.nom }}</div>
       <div class="cal-cell {% if kun.summa >= 1000000 %}c-green{% elif kun.summa >= 300000 %}c-yellow{% elif kun.summa > 0 %}c-red{% else %}c-gray{% endif %}" style="height:60px;border-radius:10px;">
-        <div class="tip">{{ kun.sana }} — {{ kun.summa|floatformat:0 }} so'm</div>
+        <div class="tip">{{ kun.sana }} — {{ kun.summa|pul }} so'm</div>
       </div>
       <div style="text-align:center;font-size:11px;color:var(--text2);margin-top:4px;">
-        {% if kun.summa > 0 %}{{ kun.summa|floatformat:0 }}{% else %}—{% endif %}
+        {% if kun.summa > 0 %}{{ kun.summa|pul }}{% else %}—{% endif %}
       </div>
     </div>
     {% endfor %}
@@ -193,7 +196,7 @@
     <div>
       <div class="day-label">{{ kun.kun }}</div>
       <div class="cal-cell {% if kun.summa >= 1000000 %}c-green{% elif kun.summa >= 300000 %}c-yellow{% elif kun.summa > 0 %}c-red{% else %}c-gray{% endif %}" style="height:36px;">
-        <div class="tip">{{ kun.sana }} — {{ kun.summa|floatformat:0 }} so'm</div>
+        <div class="tip">{{ kun.sana }} — {{ kun.summa|pul }} so'm</div>
       </div>
     </div>
     {% endfor %}
@@ -212,7 +215,7 @@
       <div class="tc-bars">
         {% for oy in oy_data %}
         <div class="tc-col">
-          <div class="tc-tip">{{ oy.nom }} · {{ oy.summa|floatformat:0 }} so'm</div>
+          <div class="tc-tip">{{ oy.nom }} · {{ oy.summa|pul }} so'm</div>
           <div class="tc-bar {% if oy.summa >= 20000000 %}g{% elif oy.summa >= 9000000 %}y{% elif oy.summa > 0 %}r{% else %}z{% endif %}"
                style="height:{% if oy.summa > 0 %}{{ oy.foiz|unlocalize }}{% else %}0{% endif %}%;"></div>
           <div class="tc-month">{{ oy.nom }}</div>
@@ -237,7 +240,7 @@
           <td style="color:var(--text3);">{{ forloop.counter }}</td>
           <td style="font-weight:600;">{{ m.mahsulot_nomi }}</td>
           <td><span class="status status-blue">{{ m.jami_soni }} ta</span></td>
-          <td style="color:var(--accent3);font-weight:600;">{{ m.jami_summa|floatformat:0 }}</td>
+          <td style="color:var(--accent3);font-weight:600;">{{ m.jami_summa|pul }}</td>
         </tr>
         {% endfor %}
       </table>
@@ -260,7 +263,7 @@
             {% if c.sotuvchi %}{{ c.sotuvchi.first_name|default:c.sotuvchi.username }}{% else %}<span style="color:var(--text3);">Mavjud emas</span>{% endif %}
           </td>
           <td style="color:var(--text2);font-size:12px;">{{ c.yaratilgan|date:"d.m H:i" }}</td>
-          <td style="font-weight:700;color:var(--accent);">{{ c.jami|floatformat:0 }}</td>
+          <td style="font-weight:700;color:var(--accent);">{{ c.jami|pul }}</td>
           <td>
             {% if c.tolash_turi == 'naqd' %}<span class="status status-green">💵 Naqd</span>
             {% elif c.tolash_turi == 'karta' %}<span class="status status-blue"{% if c.terminal_ref %} title="Terminal chek raqami: {{ c.terminal_ref }}"{% endif %}>{% if c.karta_usul == 'softpos' %}📱 Karta (NFC){% elif c.karta_usul == 'qr' %}📲 QR{% else %}💳 Karta{% endif %}</span>
@@ -283,7 +286,7 @@
     <i class="fas fa-box-archive" style="color:var(--warn);"></i> O'lik tovar (30 kunda sotilmagan)
     {% if olik_jami_qiymat %}
     <span style="margin-left:auto;font-size:12.5px;color:var(--text3);">
-      Bog'langan pul: <b style="color:var(--warn);">{{ olik_jami_qiymat|floatformat:0 }} UZS</b>
+      Bog'langan pul: <b style="color:var(--warn);">{{ olik_jami_qiymat|pul }} UZS</b>
     </span>
     {% endif %}
   </div>
@@ -306,7 +309,7 @@
             <span style="color:var(--text3);">{{ t.oxirgi_sotuv|date:"d.m.Y" }}</span>
           {% endif %}
         </td>
-        <td style="text-align:right;font-weight:600;color:var(--warn);">{{ t.qiymat|floatformat:0 }}</td>
+        <td style="text-align:right;font-weight:600;color:var(--warn);">{{ t.qiymat|pul }}</td>
       </tr>
       {% endfor %}
     </table>

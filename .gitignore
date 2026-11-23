@@ -42,5 +42,8 @@ logs/
 # Lokal sinov akkauntlari (python manage.py test_akkauntlar)
 TEST_AKKAUNTLAR.txt
 
-# Tashqi manbadan barkod taklifi (ko'rib chiqilgach barkodlar.csv ga o'tadi)
-barkodlar/taklif_*.csv
+# Katta CSV ma'lumotlar bazasi (serverda yuklanadi, git hajmini shishirmaslik uchun)
+barkodlar/*.csv
+
+# Promokodlar ro'yxati (maxfiy: bepul obuna beradi)
+PROMOKOD*.txt

@@ -260,6 +260,10 @@ def jonatma_holat(request, jonatma_id):
         hisob._xabar(j.distribyutor.foydalanuvchi,
                      f"⚠️ #{j.id}: haydovchi manzildan {j.yetkazish_masofa / 1000:.1f} km uzoqda \"Yetkazildi\" bosdi"
                      f" ({j.manzil_nomi})", havola=f'/distribyutor/kuzatuv/?j={j.id}')
+    if holat == 'yetkazildi' and nuqta and getattr(nuqta, 'shubhali', ''):
+        hisob._xabar(j.distribyutor.foydalanuvchi,
+                     f"⚠️ #{j.id}: haydovchi GPS koordinatasi shubhali ({nuqta.shubhali}) holatda \"Yetkazildi\" bosdi",
+                     havola=f'/distribyutor/kuzatuv/?j={j.id}')
     if holat == 'yolda':
         buyurtma_sinxron(j, 'yolda')
     _jonatma_push(j)   # manzil do'koni egasiga Telegram xabar (yolda/yetkazildi)
@@ -857,14 +861,31 @@ def haydovchi_tolov(request, jonatma_id):
         return JsonResponse({'error': 'JSON xato'}, status=400)
     from users.services import ServiceError
     tur = data.get('tolov_turi') or 'naqd'
-    # Qabulda avtomatik yozilgan to'lov ustiga ikkinchi marta yozilmasin
-    if j.tolov_usuli in ('naqd', 'otkazma') and j.tolovlar.exists():
-        return JsonResponse({'error': "Bu jo'natma to'lovi allaqachon yozilgan"}, status=409)
+    # Oflayn navbat bir xil to'lovni qayta yuborishi mumkin (uuid bilan). "Bajarildi" belgisi FAQAT to'lov
+    # yozilgandan keyin qo'yiladi: birinchi urinish xato bersa, qayta yuborilgani yo'qolib ketmasin.
+    # Parallel ikki so'rov — qisqa qulf (cache.add atomik). Kalit foydalanuvchiga bog'langan.
+    uid = str(data.get('uuid') or data.get('client_uuid') or '')[:40]
+    from django.core.cache import cache
+    kalit = f'h_tolov:{request.user.pk}:{uid}' if uid else None
+    if kalit:
+        if cache.get(kalit):
+            return JsonResponse({'status': 'ok', 'takror': True})
+        if not cache.add(kalit + ':qulf', 1, 60):
+            return JsonResponse({'error': "Bu to'lov hozir yozilmoqda, birozdan keyin qayta urining"}, status=409)
     try:
-        t = hisob.tolov_qayd(j.distribyutor, j.manzil_dokon, data.get('summa'), tur, data.get('izoh') or '',
-                             kiritdi=request.user, jonatma=j, topshirildi=False)
-    except ServiceError as e:
-        return JsonResponse({'error': e.message}, status=e.code)
+        # Qabulda avtomatik yozilgan to'lov ustiga ikkinchi marta yozilmasin
+        if j.tolov_usuli in ('naqd', 'otkazma') and j.tolovlar.exists():
+            return JsonResponse({'error': "Bu jo'natma to'lovi allaqachon yozilgan"}, status=409)
+        try:
+            t = hisob.tolov_qayd(j.distribyutor, j.manzil_dokon, data.get('summa'), tur, data.get('izoh') or '',
+                                 kiritdi=request.user, jonatma=j, topshirildi=False)
+        except ServiceError as e:
+            return JsonResponse({'error': e.message}, status=e.code)
+        if kalit:
+            cache.set(kalit, t.id, 7 * 24 * 3600)
+    finally:
+        if kalit:
+            cache.delete(kalit + ':qulf')
     if not j.tolov_usuli:                     # haydovchi pulni oldi — jo'natma to'lovi ham belgilanadi
         Jonatma.objects.filter(id=j.id).update(tolov_usuli='naqd' if tur == 'naqd' else 'otkazma')
     hisob._xabar(j.distribyutor.foydalanuvchi,
@@ -899,9 +920,16 @@ def haydovchi_topshirdi(request, foydalanuvchi_id):
     if not profil:
         return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
     from django.utils import timezone
-    n = (DistribyutorTolov.objects.filter(distribyutor=profil, topshirildi=False,
+    try:
+        body = json.loads(request.body or b'{}')
+        ids = body.get('ids') if isinstance(body, dict) else None
+    except Exception:
+        ids = None
+    qs = DistribyutorTolov.objects.filter(distribyutor=profil, topshirildi=False,
                                           kiritdi_id=_raqam(foydalanuvchi_id))
-         .update(topshirildi=True, topshirilgan=timezone.now()))
+    if ids and isinstance(ids, list):
+        qs = qs.filter(id__in=[_raqam(i) for i in ids if _raqam(i)])
+    n = qs.update(topshirildi=True, topshirilgan=timezone.now())
     return JsonResponse({'status': 'ok', 'soni': n})
 
 

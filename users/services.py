@@ -26,6 +26,20 @@ class ServiceError(Exception):
         super().__init__(message)
 
 
+def tasdiqlanganmi(user):
+    """Zavod/distribyutor hisobi tasdiqlanganmi.
+
+    Admin panelda `CustomUser.tasdiqlangan` ham, profil (`ZavodProfil`/`DistribyutorProfil`)
+    `tasdiqlangan` ham alohida belgilanadi; ikkalasidan biri yetarli."""
+    if getattr(user, 'tasdiqlangan', False):
+        return True
+    rol = getattr(user, 'rol', None)
+    if rol not in ('zavod', 'distribyutor'):
+        return True
+    nom = 'zavod_profil' if rol == 'zavod' else 'distribyutor_profil'
+    return bool(getattr(getattr(user, nom, None), 'tasdiqlangan', False))
+
+
 def foydalanuvchi_dokoni(user):
     """YAGONA manba: foydalanuvchining do'koni yoki None.
 
@@ -70,25 +84,32 @@ def client_ip(request):
 def foydalanuvchi_kirishlarini_bekor_qil(user, joriy_sessiya=None):
     """Foydalanuvchining barcha kirishlarini bekor qiladi: web sessiyalar, API token
     va Telegram bog'lanishi. Sotuvchi rad etilganda / parol tiklanganda chaqiriladi.
-    `joriy_sessiya` — saqlab qolinadigan sessiya kaliti (parol o'zgartirgan o'zi)."""
-    from django.contrib.sessions.models import Session
-    from django.utils import timezone
-    from .models import TelegramLink
+    `joriy_sessiya` — saqlab qolinadigan sessiya kaliti (parol o'zgartirgan o'zi).
+
+    Sessiyalar `sessiya_nonce` orqali bekor qilinadi (CustomUser.get_session_auth_hash):
+    bitta UPDATE — `django_session` jadvalini skanlab, har yozuvni dekodlash shart emas
+    (ilgari har parol o'zgarishida butun jadval Python'da ochilardi)."""
+    from .models import TelegramLink, uuid_hex
     try:
         from rest_framework.authtoken.models import Token
         Token.objects.filter(user=user).delete()
     except Exception:
         logger.warning("yon amal bajarilmadi (asosiy oqim davom etadi)", exc_info=True)
     TelegramLink.objects.filter(foydalanuvchi=user).delete()
-    uid = str(user.pk)
-    for sess in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
-        if sess.session_key == joriy_sessiya:
-            continue
+
+    user.sessiya_nonce = uuid_hex()
+    user.save(update_fields=['sessiya_nonce'])
+    if joriy_sessiya:
+        # Joriy (o'z) sessiyasi ishlashda davom etadi — uning hash'i yangi nonce bilan yangilanadi.
         try:
-            if sess.get_decoded().get('_auth_user_id') == uid:
-                sess.delete()
+            from importlib import import_module
+            from django.conf import settings
+            store = import_module(settings.SESSION_ENGINE).SessionStore(session_key=joriy_sessiya)
+            if store.exists(joriy_sessiya):
+                store.update({'_auth_user_hash': user.get_session_auth_hash()})
+                store.save()
         except Exception:
-            continue
+            logger.warning("joriy sessiya hash'i yangilanmadi", exc_info=True)
 
 
 class AuditService:

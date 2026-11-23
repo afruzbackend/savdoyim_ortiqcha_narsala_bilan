@@ -2,22 +2,22 @@
 {% load savdo_extras %}
 {% block title %}Sotuvchi paneli{% endblock %}
 {% block page_title %}Sotuvchi Panel{% endblock %}
-{% block page_sub %}{{ profil.dokon.dokon_nomi|default:"Dokon tanlanmagan" }}{% endblock %}
+{% block page_sub %}{{ profil.dokon.dokon_nomi|default:"Do'kon tanlanmagan" }}{% endblock %}
 {% block content %}
 <div class="stats-grid">
   <div class="stat-card blue">
     <div class="stat-label"><i class="fas fa-cash-register"></i> Kassa</div>
-    <div class="stat-value">{{ kassa.balans|default:"0"|floatformat:0 }}</div>
+    <div class="stat-value">{{ kassa.balans|default:"0"|pul }}</div>
     <div class="stat-sub">UZS</div>
   </div>
   <div class="stat-card green">
     <div class="stat-label"><i class="fas fa-boxes"></i> Mahsulotlar</div>
-    <div class="stat-value">{{ mahsulotlar|length }}</div>
+    <div class="stat-value">{{ mahsulot_soni }}</div>
     <div class="stat-sub">Tur</div>
   </div>
   <div class="stat-card warn">
     <div class="stat-label"><i class="fas fa-file-invoice-dollar"></i> Qarzlar</div>
-    <div class="stat-value">{{ qarzlar|length }}</div>
+    <div class="stat-value">{{ qarzlar_soni }}</div>
     <div class="stat-sub">To'lanmagan</div>
   </div>
 </div>
@@ -34,12 +34,14 @@
   </div>
   <div class="card">
     <div class="card-title"><i class="fas fa-exclamation-triangle"></i> Kam Qolgan Mahsulotlar</div>
-    {% for m in mahsulotlar %}{% if m.kam_qoldi %}
+    {% for m in kam_qoldilar %}
     <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
       <span style="font-size:14px;">{{ m.nomi }}</span>
       <span style="color:var(--danger);font-weight:700;">{{ m.soni|son }} {{ m.birlik }}</span>
     </div>
-    {% endif %}{% endfor %}
+    {% empty %}
+    <div style="padding:16px 0;color:var(--text3);font-size:13px;">Kam qolgan mahsulot yo'q</div>
+    {% endfor %}
   </div>
 </div>
 {% endblock %}

@@ -439,9 +439,15 @@
     wrap.addEventListener("click", e => {
       const btn = e.target.closest(".lang-btn");
       if (!btn) return;
+      // Telefonda tepadagi panelda faqat joriy bayroq ko'rinadi: uni bosish ro'yxatni ochadi/yopadi
+      if (btn.classList.contains("active")) { wrap.classList.toggle("ochiq"); return; }
+      wrap.classList.remove("ochiq");
       const lang = btn.getAttribute("data-lang");
       setLang(lang);
       tilniQolla(lang);
+    });
+    document.addEventListener("click", e => {
+      if (!wrap.contains(e.target)) wrap.classList.remove("ochiq");
     });
     return wrap;
   }

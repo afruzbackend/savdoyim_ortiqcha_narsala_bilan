@@ -46,5 +46,7 @@ urlpatterns = [
     # Mijoz: sodiqlik ballari, mahsulot sharhi
     path('mijoz/sodiqlik/', views.mijoz_sodiqlik, name='api-mijoz-sodiqlik'),
     path('mahsulot/<int:mahsulot_id>/sharh/', views.mahsulot_sharh, name='api-mahsulot-sharh'),
+    # Obuna: promokod
+    path('obuna/promokod/', views.obuna_promokod_api, name='api-obuna-promokod'),
 ]
 urlpatterns += router.urls

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import models
 from users.models import DokonEgasiProfil
 
@@ -11,7 +12,7 @@ class SoliqSozlama(models.Model):
     dokon = models.OneToOneField(
         DokonEgasiProfil, on_delete=models.CASCADE, related_name='soliq_sozlama'
     )
-    stavka = models.FloatField(default=12.0)
+    stavka = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('12.00'))
     tur = models.CharField(max_length=30, choices=TUR, default='qqs')
 
     def __str__(self):

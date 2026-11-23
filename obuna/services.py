@@ -54,6 +54,30 @@ def tanlash_kerakmi(dokon):
     return majburiymi() and obuna_ol(dokon).boshlandi is None
 
 
+# ── Middleware uchun holat keshi ──────────────────────────────────────────────
+# ObunaTanlash HAR so'rovda ishlaydi. Keshlanmasa har sahifa ochilishida 2 ta
+# qo'shimcha so'rov (dokon + obuna) ketardi. Holat o'zgarganda `holatni_tozala`
+# chaqiriladi (sinov boshlanishi, sozlash tugashi, to'lov).
+HOLAT_KESH_SEC = 180
+
+
+def holat_kaliti(dokon_id):
+    return f'obuna:holat:{dokon_id}'
+
+
+def holat_keshla(dokon_id, tanlash, sozlash_tugadi):
+    from django.core.cache import cache
+    holat = {'tanlash': bool(tanlash), 'sozlash_tugadi': bool(sozlash_tugadi)}
+    cache.set(holat_kaliti(dokon_id), holat, HOLAT_KESH_SEC)
+    return holat
+
+
+def holatni_tozala(dokon_id):
+    """Obuna holati o'zgardi (tarif tanlandi / sozlash tugadi / to'lov) — keshni tashlaymiz."""
+    from django.core.cache import cache
+    cache.delete(holat_kaliti(dokon_id))
+
+
 def faolmi(dokon):
     """Do'kon obunasi amal qilyaptimi (sinov ham hisoblanadi). Do'kon yo'q — tekshiruv kerak emas."""
     return True if dokon is None else obuna_ol(dokon).faol
@@ -218,8 +242,12 @@ def _faollashtir(tolov_id, summa_tiyin=None, kanal=''):
         if not tolov or tolov.holat == 'tolandi':
             return tolov
         if summa_tiyin is not None and int(summa_tiyin) != _tiyin(tolov.summa):
+            # Ilgari bu yerda `return` bor edi: mijoz to'lagan, lekin obuna FAOLlashtirilmasdan
+            # qolardi (pul yechilgan, xizmat yo'q) va faqat log yozilardi. Endi: nomuvofiqlik
+            # to'lov yozuviga belgilanadi (admin ko'radi) va to'lov baribir faollashtiriladi.
             logger.error("Obuna: summa mos emas OB-%s: %s != %s", tolov.id, summa_tiyin, tolov.summa)
-            return tolov
+            tolov.xato = (f"DIQQAT: to'langan summa {summa_tiyin} tiyin, kutilgan "
+                          f"{_tiyin(tolov.summa)} tiyin — tekshiring")[:255]
         # Obuna.tarif NULL bo'lishi mumkin -> LEFT JOIN; PostgreSQL uni FOR UPDATE qila olmaydi, shuning uchun of=('self',)
         obuna = Obuna.objects.select_for_update(of=('self',)).select_related('tarif').get(id=obuna_ol(tolov.dokon).id)
         obuna.tugash = yangi_tugash(obuna, tolov.tarif, tolov.oylar)
@@ -229,7 +257,8 @@ def _faollashtir(tolov_id, summa_tiyin=None, kanal=''):
         tolov.holat, tolov.tolangan = 'tolandi', timezone.now()     # bekor bo'lgan hisob ham to'langan bo'lsa — pul yo'qolmasin
         if kanal:
             tolov.kanal = kanal[:20]
-        tolov.save(update_fields=['holat', 'tolangan', 'kanal'])
+        tolov.save(update_fields=['holat', 'tolangan', 'kanal', 'xato'])
+    holatni_tozala(tolov.dokon_id)
     from users.models import Bildirishnoma
     Bildirishnoma.yubor(tolov.dokon.foydalanuvchi,
                         f"✅ Obuna to'landi: {tolov.tarif.nomi}, {tolov.oylar} oy. "
@@ -294,7 +323,14 @@ KUTISH_TEKSHIRUV_KUN = 7
 def kutilayotganlarni_tekshir(dokon=None, cheklov=50):
     """Webhook kelmagan va mijoz to'lov sahifasidan qaytmagan (brauzerni yopgan) TezCheck to'lovlarini
     TezCheck'dan so'rab yakunlaydi. Obuna sahifasi, yangi to'lov va soatlik cron chaqiradi.
-    -> shu chaqiruvda 'to'landi' bo'lganlar soni."""
+    -> shu chaqiruvda 'to'landi' bo'lganlar soni.
+    Cron chaqiruvida (dokon=None) KUTISH_TEKSHIRUV_KUN dan eski kutilayotgan hisoblar 'bekor' qilinadi (tarixda
+    abadiy "Kutilmoqda" turmasin; GET sahifada bazaga yozilmaydi). Keyin baribir to'lansa, webhook
+    `_faollashtir` orqali obunani uzaytiradi."""
+    if dokon is None:
+        (ObunaTolov.objects.filter(usul='tezcheck', holat='kutilmoqda',
+                                   yaratilgan__lt=timezone.now() - timedelta(days=KUTISH_TEKSHIRUV_KUN))
+         .update(holat='bekor', xato=f"{KUTISH_TEKSHIRUV_KUN} kun ichida to'lanmadi"))
     if not tolov_ulanganmi():
         return 0
     qs = (ObunaTolov.objects.filter(usul='tezcheck', holat='kutilmoqda',
@@ -356,6 +392,7 @@ def sinovni_boshla(dokon, tarif):
     obuna.tugash = hozir + timedelta(days=SINOV_KUNLARI)
     obuna.avto_yechish = obuna.karta_bor
     obuna.save()
+    holatni_tozala(dokon.pk)      # tanlash oynasi yopildi
     return obuna
 
 
@@ -511,3 +548,82 @@ def avto_yechish_bajar(hozir=None):
                                 f"Obuna bo'limida boshqa usulda to'lang.", havola='/obuna/')
             logger.warning("Obuna avto-yechish xato (dokon=%s): %s", obuna.dokon_id, e)
     return yechildi, xato
+
+
+PROMOKOD_URINISH = 5            # do'kon bo'yicha xato urinishlar (PROMOKOD_BLOK_DAQIQA ichida)
+PROMOKOD_IP_URINISH = 20        # bitta IP'dan (bir nechta hisob ochib tanlashga qarshi)
+PROMOKOD_BLOK_DAQIQA = 30
+PROMOKOD_YAROQSIZ = "Promokod yaroqsiz, muddati o'tgan yoki allaqachon ishlatilgan."
+
+
+def _promokod_kalitlar(dokon, ip):
+    return f'promo_xato:d{dokon.pk}', f'promo_xato:ip:{ip or "-"}'
+
+
+def promokod_bloklanganmi(dokon, ip=None):
+    from django.core.cache import cache
+    k_dokon, k_ip = _promokod_kalitlar(dokon, ip)
+    return cache.get(k_dokon, 0) >= PROMOKOD_URINISH or cache.get(k_ip, 0) >= PROMOKOD_IP_URINISH
+
+
+def _promokod_xato_qayd(dokon, ip):
+    from users.services import _oshir
+    for k in _promokod_kalitlar(dokon, ip):
+        _oshir(k, PROMOKOD_BLOK_DAQIQA * 60)
+    logging.getLogger('savdoyim.xavfsizlik').warning("Promokod xato: dokon=%s ip=%s", dokon.pk, ip)
+
+
+def promokod_faollashtir(dokon, kod_matn, user=None, ip=None):
+    """Do'kon uchun promokodni tekshirib faollashtiradi (bepul 1 yoki 3 oylik obuna).
+
+    Himoya: xato urinishlar do'kon va IP bo'yicha sanaladi (tanlab topishga qarshi); "mavjud emas",
+    "ishlatilgan", "muddati o'tgan" — bitta xabar (qaysi kod haqiqiyligi bilinmasin); bitta do'kon
+    faqat bitta promokod ishlatadi."""
+    from .models import Promokod, ObunaTolov, Tarif, Obuna
+    if promokod_bloklanganmi(dokon, ip):
+        raise ServiceError(f"Juda ko'p noto'g'ri urinish. {PROMOKOD_BLOK_DAQIQA} daqiqadan keyin qayta urining.", 429)
+    kod_toza = (kod_matn if isinstance(kod_matn, str) else '').strip().upper()[:32]
+    if not kod_toza:
+        raise ServiceError("Promokodni kiriting.", 400)
+    if Promokod.objects.filter(ishlatgan_dokon=dokon).exists():
+        raise ServiceError("Bu do'kon promokoddan allaqachon foydalangan.", 400)
+
+    with transaction.atomic():
+        promo = Promokod.objects.select_for_update().filter(kod=kod_toza).first()
+        if (not promo or not promo.faol or promo.ishlatildi
+                or (promo.amal_muddati and promo.amal_muddati < timezone.localdate())):
+            promo = None
+        if promo is not None:
+            # Do'konning joriy tarifi yoki standart (eng arzon) faol tarif
+            obuna = obuna_ol(dokon)
+            tarif = obuna.tarif or Tarif.objects.filter(faol=True).order_by('tartib', 'narx').first()
+            if not tarif:
+                raise ServiceError("Tariflar topilmadi. Administratorga murojaat qiling.", 500)
+
+            obuna = Obuna.objects.select_for_update(of=('self',)).get(id=obuna.id)
+            obuna.tugash = yangi_tugash(obuna, tarif, promo.oylar)
+            obuna.tarif = tarif
+            obuna.sinov = False
+            obuna.urinish = 0
+            obuna.boshlandi = obuna.boshlandi or timezone.now()
+            obuna.save(update_fields=['tugash', 'tarif', 'sinov', 'urinish', 'boshlandi', 'yangilangan'])
+
+            promo.ishlatildi = True
+            promo.ishlatgan_dokon = dokon
+            promo.ishlatilgan_vaqt = timezone.now()
+            promo.save(update_fields=['ishlatildi', 'ishlatgan_dokon', 'ishlatilgan_vaqt'])
+
+            ObunaTolov.objects.create(
+                dokon=dokon, tarif=tarif, oylar=promo.oylar, summa=Decimal('0'), usul='promokod',
+                holat='tolandi', tashqi_id=f'PROMO-{promo.kod}', yaratdi=user, tolangan=timezone.now(),
+            )
+    if promo is None:
+        _promokod_xato_qayd(dokon, ip)
+        raise ServiceError(PROMOKOD_YAROQSIZ, 400)
+
+    holatni_tozala(dokon.pk)          # obuna holati keshi (middleware) darhol yangilansin
+    from users.models import Bildirishnoma
+    Bildirishnoma.yubor(dokon.foydalanuvchi,
+                        f"🎁 Promokod faollashtirildi: {promo.oylar} oy bepul obuna! Muddat: {obuna.tugash:%d.%m.%Y} gacha.")
+    return promo, obuna
+

@@ -14,7 +14,7 @@
     <table>
       <tr>
         <th>#</th>
-        <th>{% if user.rol == 'distribyutor' %}Dokon{% else %}Distribyutor{% endif %}</th>
+        <th>{% if user.rol == 'distribyutor' %}Do'kon{% else %}Distribyutor{% endif %}</th>
         <th>Jami</th>
         <th>Holat</th>
         <th>Sana</th>
@@ -28,11 +28,11 @@
           {% else %}{{ b.distribyutor.kompaniya_nomi|default:"-" }}{% endif %}
           <details style="font-weight:400;font-size:12px;color:var(--text2);margin-top:4px;">
             <summary style="cursor:pointer;">{{ b.mahsulotlar.all|length }} ta qator</summary>
-            {% for bm in b.mahsulotlar.all %}<div>{{ bm.mahsulot_nomi }} — {{ bm.soni|son }}{% if bm.narx %} × {{ bm.narx|floatformat:0 }}{% endif %}</div>{% endfor %}
+            {% for bm in b.mahsulotlar.all %}<div>{{ bm.mahsulot_nomi }} — {{ bm.soni|son }}{% if bm.narx %} × {{ bm.narx|pul }}{% endif %}</div>{% endfor %}
             {% if b.izoh %}<div style="color:var(--text3);margin-top:4px;">Izoh: {{ b.izoh }}</div>{% endif %}
           </details>
         </td>
-        <td style="color:var(--accent);font-weight:700;">{{ b.jami|floatformat:0 }} UZS</td>
+        <td style="color:var(--accent);font-weight:700;">{{ b.jami|pul }} UZS</td>
         <td>
           {% if b.holat == 'yangi' %}<span class="status status-blue"><i class="fas fa-circle" style="font-size:7px;"></i> Yangi</span>
           {% elif b.holat == 'qabul_qilindi' %}<span class="status status-warn"><i class="fas fa-check"></i> Qabul qilindi</span>

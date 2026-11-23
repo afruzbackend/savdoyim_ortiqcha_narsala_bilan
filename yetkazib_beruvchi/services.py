@@ -30,11 +30,73 @@ def _qabul_qilingan(distribyutor, dokon=None):
     return qs.filter(manzil_dokon=dokon) if dokon is not None else qs
 
 
+def _tasdiqlangan(distribyutor, dokon=None):
+    """Faqat kassaga topshirilgan/tasdiqlangan to'lovlar (qarzni kamaytiradigan)."""
+    qs = DistribyutorTolov.objects.filter(distribyutor=distribyutor, topshirildi=True)
+    return qs.filter(dokon=dokon) if dokon else qs
+
+
 def dokon_balansi(distribyutor, dokon):
-    """Bitta do'kon bo'yicha: olgan, to'lagan, qarz."""
+    """Bitta do'kon bo'yicha: olgan, to'lagan, qarz (faqat tasdiqlangan to'lovlar)."""
     olgan = _summa(_qabul_qilingan(distribyutor, dokon), _QARZ_SUMMA)
-    tolagan = _summa(DistribyutorTolov.objects.filter(distribyutor=distribyutor, dokon=dokon), 'summa')
+    tolagan = _summa(_tasdiqlangan(distribyutor, dokon), 'summa')
     return {'olgan': olgan, 'tolagan': tolagan, 'qarz': olgan - tolagan}
+
+
+def _qarz_bulk(qabul_qs, tolangan_map, guruh, idlar, shartlar, bugun=None):
+    """Bir nechta do'kon/distribyutor uchun qarz tafsiloti — 2 ta so'rov (N+1 emas).
+
+    `qarz_holati()` ni har mijoz uchun alohida chaqirish 100 qarzdorda ~400 so'rov
+    berardi (dashboard har ochilishida). Bu funksiya FIFO hisobini bir marta yuklangan
+    ma'lumot ustida bajaradi. Natija: {id: {qarz, limit, muddati_otgan, ..., yaqin_muddat}}.
+    """
+    from django.utils import timezone
+    from datetime import timedelta
+
+    bugun = bugun or timezone.localdate()
+    guruh_map = {}
+    for r in (qabul_qs.filter(**{f'{guruh}__in': idlar})
+              .values('id', guruh, 'qabul_summa', 'jami_summa', 'qabul_sana')
+              .order_by('qabul_sana', 'id')):
+        guruh_map.setdefault(r[guruh], []).append(r)
+
+    natija = {}
+    for oid in idlar:
+        shart = shartlar.get(oid)
+        kun = shart.kun if shart else 0
+        tolangan = tolangan_map.get(oid) or Decimal('0')
+        qolgan_tolov = tolangan
+        jami_olgan = Decimal('0')
+        yosh = {'0-7': Decimal('0'), '8-30': Decimal('0'), '30+': Decimal('0')}
+        muddati_otgan = Decimal('0')
+        eng_eski = 0
+        yaqin_muddat = None
+        for r in guruh_map.get(oid, []):
+            summa = r['qabul_summa'] if r['qabul_summa'] is not None else r['jami_summa']
+            jami_olgan += summa
+            yopildi = min(summa, qolgan_tolov)
+            qolgan_tolov -= yopildi
+            qolgan = summa - yopildi
+            if qolgan <= 0:
+                continue
+            olingan = timezone.localtime(r['qabul_sana']).date() if r['qabul_sana'] else bugun
+            necha_kun = (bugun - olingan).days
+            muddat = olingan + timedelta(days=kun) if kun else None
+            if muddat:
+                if yaqin_muddat is None or muddat < yaqin_muddat:
+                    yaqin_muddat = muddat
+                if bugun > muddat:
+                    muddati_otgan += qolgan
+            eng_eski = max(eng_eski, necha_kun)
+            yosh['0-7' if necha_kun <= 7 else '8-30' if necha_kun <= 30 else '30+'] += qolgan
+        natija[oid] = {
+            'qarz': jami_olgan - tolangan,      # ortiqcha to'lov = avans
+            'limit': shart.limit if shart else Decimal('0'),
+            'kun': kun, 'bloklash': bool(shart and shart.bloklash),
+            'muddati_otgan': muddati_otgan, 'eng_eski_kun': eng_eski,
+            'yosh': yosh, 'yaqin_muddat': yaqin_muddat,
+        }
+    return natija
 
 
 def dokonlar_balanslari(distribyutor):
@@ -43,17 +105,22 @@ def dokonlar_balanslari(distribyutor):
 
     olgan = {r['manzil_dokon']: r['s'] for r in _qabul_qilingan(distribyutor)
              .exclude(manzil_dokon=None).values('manzil_dokon').annotate(s=Sum(_QARZ_SUMMA))}
-    tolagan = {r['dokon']: r['s'] for r in DistribyutorTolov.objects
-               .filter(distribyutor=distribyutor).values('dokon').annotate(s=Sum('summa'))}
+    tolagan = {r['dokon']: r['s'] for r in _tasdiqlangan(distribyutor)
+               .values('dokon').annotate(s=Sum('summa'))}
     idlar = set(olgan) | set(tolagan) | set(mijoz_dokonlar(distribyutor).values_list('id', flat=True))
+    if not idlar:
+        return []
+    shartlar = {s.dokon_id: s for s in NasiyaShart.objects.filter(distribyutor=distribyutor,
+                                                                 dokon_id__in=idlar)}
+    tafsilot = _qarz_bulk(_qabul_qilingan(distribyutor), tolagan, 'manzil_dokon', idlar, shartlar)
     natija = []
-    for d in DokonEgasiProfil.objects.filter(id__in=idlar):
+    for d in DokonEgasiProfil.objects.filter(id__in=idlar).only('id', 'dokon_nomi', 'manzil'):
         o = olgan.get(d.id) or Decimal('0')
         t = tolagan.get(d.id) or Decimal('0')
-        q = {'dokon': d, 'olgan': o, 'tolagan': t, 'qarz': o - t, 'muddati_otgan': Decimal('0'), 'limit': None}
-        if q['qarz'] > 0:
-            h = qarz_holati(distribyutor, d)
-            q['muddati_otgan'], q['limit'] = h['muddati_otgan'], h['limit'] or None
+        h = tafsilot.get(d.id) or {}
+        q = {'dokon': d, 'olgan': o, 'tolagan': t, 'qarz': o - t,
+             'muddati_otgan': h.get('muddati_otgan', Decimal('0')), 'limit': h.get('limit') or None,
+             'eng_eski_kun': h.get('eng_eski_kun', 0), 'yosh': h.get('yosh')}
         natija.append(q)
     natija.sort(key=lambda x: (x['muddati_otgan'], x['qarz']), reverse=True)
     return natija
@@ -67,17 +134,22 @@ def distribyutorlar_balanslari(dokon):
              .filter(manzil_dokon=dokon, dokon_qabul=True)
              .values('distribyutor').annotate(s=Sum(_QARZ_SUMMA))}
     tolagan = {r['distribyutor']: r['s'] for r in DistribyutorTolov.objects
-               .filter(dokon=dokon).values('distribyutor').annotate(s=Sum('summa'))}
+               .filter(dokon=dokon, topshirildi=True).values('distribyutor').annotate(s=Sum('summa'))}
+    idlar = set(olgan) | set(tolagan)
+    if not idlar:
+        return []
+    shartlar = {s.distribyutor_id: s for s in NasiyaShart.objects.filter(dokon=dokon,
+                                                                        distribyutor_id__in=idlar)}
+    tafsilot = _qarz_bulk(Jonatma.objects.filter(manzil_dokon=dokon, dokon_qabul=True),
+                          tolagan, 'distribyutor', idlar, shartlar)
     natija = []
-    for d in DistribyutorProfil.objects.filter(id__in=set(olgan) | set(tolagan)):
+    for d in DistribyutorProfil.objects.filter(id__in=idlar).only('id', 'kompaniya_nomi'):
         o = olgan.get(d.id) or Decimal('0')
         t = tolagan.get(d.id) or Decimal('0')
-        q = {'distribyutor': d, 'olgan': o, 'tolagan': t, 'qarz': o - t, 'muddati_otgan': Decimal('0'), 'yaqin_muddat': None}
-        if q['qarz'] > 0:
-            h = qarz_holati(d, dokon)
-            q['muddati_otgan'] = h['muddati_otgan']
-            muddatlar = [x['muddat'] for x in h['ochiq'] if x['muddat']]
-            q['yaqin_muddat'] = min(muddatlar) if muddatlar else None
+        h = tafsilot.get(d.id) or {}
+        q = {'distribyutor': d, 'olgan': o, 'tolagan': t, 'qarz': o - t,
+             'muddati_otgan': h.get('muddati_otgan', Decimal('0')),
+             'yaqin_muddat': h.get('yaqin_muddat')}
         natija.append(q)
     natija.sort(key=lambda x: x['qarz'], reverse=True)
     return natija
@@ -173,9 +245,12 @@ def tolov_qayd(distribyutor, dokon, summa, tolov_turi='naqd', izoh='', kiritdi=N
         raise ServiceError("To'lov turi noto'g'ri")
     if not mijoz_dokonlar(distribyutor).filter(id=dokon.id).exists():
         raise ServiceError("Bu do'kon bilan hali savdo aloqangiz yo'q", code=403)
-    if jonatma is not None and (jonatma.distribyutor_id != distribyutor.id
-                                or jonatma.manzil_dokon_id != dokon.id):
-        raise ServiceError("Jo'natma bu do'konga tegishli emas", code=403)
+    if jonatma is not None:
+        if (jonatma.distribyutor_id != distribyutor.id
+                or jonatma.manzil_dokon_id != dokon.id):
+            raise ServiceError("Jo'natma bu do'konga tegishli emas", code=403)
+        if kiritdi and DistribyutorTolov.objects.filter(jonatma=jonatma, kiritdi=kiritdi).exists():
+            raise ServiceError("Bu jo'natma uchun to'lov allaqachon kiritilgan", code=409)
     return DistribyutorTolov.objects.create(
         distribyutor=distribyutor, dokon=dokon, summa=summa, tolov_turi=tolov_turi,
         izoh=(izoh or '')[:255], kiritdi=kiritdi, jonatma=jonatma, topshirildi=topshirildi,
@@ -198,7 +273,7 @@ def qarz_holati(distribyutor, dokon, bugun=None):
     bugun = bugun or timezone.localdate()
     shart = nasiya_sharti(distribyutor, dokon)
     kun = shart.kun if shart else 0
-    tolangan = _summa(DistribyutorTolov.objects.filter(distribyutor=distribyutor, dokon=dokon), 'summa')
+    tolangan = _summa(_tasdiqlangan(distribyutor, dokon), 'summa')
     ochiq, yosh = [], {'0-7': Decimal('0'), '8-30': Decimal('0'), '30+': Decimal('0')}
     muddati_otgan = Decimal('0')
     eng_eski = 0
@@ -281,8 +356,13 @@ def _tolov_yoz(j, kiritdi=None):
     summa = j.qabul_summa if j.qabul_summa is not None else j.jami_summa
     if not summa or summa <= 0:
         return None
+    # Naqd pulni haydovchi olib keladi: distribyutor "haydovchi kassasi"da tasdiqlaguncha
+    # `topshirildi=False` (qarz yopilmaydi). LEKIN distribyutorning O'ZI naqd deb belgilasa —
+    # u pulni qabul qilgani, demak to'lov tasdiqlangan hisoblanadi.
+    topshirildi = (j.tolov_usuli != 'naqd' or not j.yetkazuvchi_id
+                   or getattr(kiritdi, 'rol', '') == 'distribyutor')
     return tolov_qayd(j.distribyutor, j.manzil_dokon, summa, j.tolov_usuli, izoh=f"Jo'natma #{j.id}",
-                      kiritdi=kiritdi, jonatma=j, topshirildi=(j.tolov_usuli != 'naqd' or not j.yetkazuvchi_id))
+                      kiritdi=kiritdi, jonatma=j, topshirildi=topshirildi)
 
 
 def jonatma_tolov_belgila(j, usul, kiritdi=None):

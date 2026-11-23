@@ -398,6 +398,29 @@ class QabulVaHaydovchiTest(DistribyutorOqimTest):
         t.refresh_from_db()
         self.assertTrue(t.topshirildi)
 
+    def test_haydovchi_tolovi_xatodan_keyin_qayta_yuborilsa_yoqolmaydi(self):
+        """Oflayn navbat: birinchi urinish xato (summa noto'g'ri) — keyin o'sha uuid bilan to'g'ri yuborilsa yoziladi;
+        muvaffaqiyatdan keyin takror yuborilsa ikkinchi marta yozilmaydi."""
+        from django.core.cache import cache
+        from users.models import YetkazibBeruvchiProfil
+        from .models import YetkazuvchiSorov
+        cache.clear()
+        hu = CustomUser.objects.create_user('haydovchi3', password='parol12345', rol='yetkazib_beruvchi')
+        h = YetkazibBeruvchiProfil.objects.create(foydalanuvchi=hu)
+        YetkazuvchiSorov.objects.create(yetkazuvchi=h, distribyutor=self.dist, holat='qabul_qilindi')
+        j = self._blok_jonatma(2)
+        Jonatma.objects.filter(id=j.id).update(yetkazuvchi=h, holat='yetkazildi')
+        self.client.force_login(hu)
+        url = f'/delivery_person/tolov/{j.id}/'
+        r = _post(self.client, url, {'summa': 'abc', 'tolov_turi': 'naqd', 'uuid': 'u-1'})
+        self.assertEqual(r.status_code, 400, r.content)
+        r = _post(self.client, url, {'summa': '100000', 'tolov_turi': 'naqd', 'uuid': 'u-1'})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertNotIn('takror', r.json())
+        r = _post(self.client, url, {'summa': '100000', 'tolov_turi': 'naqd', 'uuid': 'u-1'})
+        self.assertTrue(r.json().get('takror'))
+        self.assertEqual(DistribyutorTolov.objects.count(), 1)
+
     def test_haydovchi_otkazmasi_distribyutor_tasdiqlaguncha_ochiq(self):
         """Haydovchi naqd olib "o'tkazma" deb yozsa ham — to'lov distribyutor tasdiqlaguncha uning zimmasida."""
         from users.models import YetkazibBeruvchiProfil

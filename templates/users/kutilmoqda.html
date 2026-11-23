@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Tasdiq kutilmoqda{% endblock %}
+{% block page_title %}Hisob tasdiqlanishi{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px;margin:30px auto;text-align:center;padding:36px 26px;">
+  <div style="width:64px;height:64px;border-radius:18px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(37,99,235,.12);color:#2563eb;">
+    <i class="fas fa-hourglass-half"></i>
+  </div>
+  <div style="font-size:19px;font-weight:800;margin-bottom:8px;">Arizangiz ko'rib chiqilmoqda</div>
+  <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:22px;">
+    {% if request.user.rol == 'distribyutor' %}
+      Distribyutor hisobi administrator tomonidan tasdiqlangach, buyurtmalar va B2B bozor ochiladi.
+    {% else %}
+      Zavod hisobi administrator tomonidan tasdiqlangach, katalog va ta'minot bo'limlari ochiladi.
+    {% endif %}
+    Odatda bu 1 ish kuni ichida amalga oshiriladi.
+  </div>
+  <form method="post" action="{% url 'logout' %}" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline" style="justify-content:center;">
+      <i class="fas fa-sign-out-alt"></i> Boshqa hisob bilan kirish
+    </button>
+  </form>
+</div>
+{% endblock %}

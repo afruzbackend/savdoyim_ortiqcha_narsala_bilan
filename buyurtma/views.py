@@ -135,8 +135,11 @@ def buyurtma_yuborish(request):
     izoh = str(data.get('izoh', '') or '')[:1000]
     if not mahsulotlar or not isinstance(mahsulotlar, list):
         return JsonResponse({'error': 'Mahsulot tanlang'}, status=400)
-    if len(mahsulotlar) > 200:
-        return JsonResponse({'error': "Bitta buyurtmada 200 tadan ko'p qator bo'lmaydi"}, status=400)
+    # OrderService bilan BIR XIL cheklovlar (ilgari bu view 200 qatorni qabul qilardi:
+    # bitta so'rov bilan yuzlab qator yaratib, distribyutor panelini va bazani bo'g'ardi).
+    from .services import MAX_QATOR, MAX_BIR_MAHSULOT
+    if len(mahsulotlar) > MAX_QATOR:
+        return JsonResponse({'error': f"Bitta buyurtmada ko'pi bilan {MAX_QATOR} xil mahsulot bo'ladi"}, status=400)
     distribyutor = DistribyutorProfil.objects.filter(
         id=_raqam(data.get('distribyutor_id')), tasdiqlangan=True).first()
     if not distribyutor:
@@ -168,6 +171,16 @@ def buyurtma_yuborish(request):
             if not nomi:
                 return JsonResponse({'error': 'Mahsulot nomi kerak'}, status=400)
             qatorlar.append((None, nomi, soni, Decimal('0')))
+
+    # Bitta mahsulot bir necha qatorda kelsa — jamlab tekshiramiz (cheklovni aylanib o'tmaslik)
+    jamlangan = {}
+    for m, nomi, soni, _narx in qatorlar:
+        kalit = m.id if m else nomi.lower()
+        jamlangan[kalit] = jamlangan.get(kalit, Decimal('0')) + soni
+    for m, nomi, _soni, _narx in qatorlar:
+        if jamlangan[m.id if m else nomi.lower()] > MAX_BIR_MAHSULOT:
+            return JsonResponse(
+                {'error': f"{nomi}: bitta buyurtmada ko'pi bilan {MAX_BIR_MAHSULOT} ta"}, status=400)
 
     with transaction.atomic():
         buyurtma = Buyurtma.objects.create(dokon=dokon, distribyutor=distribyutor, izoh=izoh)

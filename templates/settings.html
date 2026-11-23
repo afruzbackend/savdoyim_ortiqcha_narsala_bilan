@@ -41,6 +41,7 @@
 .mode-pills{display:inline-flex;gap:4px;padding:4px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;}
 .mode-pill{padding:8px 16px;border-radius:9px;border:none;background:transparent;color:var(--text2);font-family: var(--font);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .2s,color .2s;}
 .mode-pill.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+@media(max-width:560px){.set-row:has(.mode-pills){flex-wrap:wrap;}.mode-pills{width:100%;}.mode-pill{flex:1;justify-content:center;padding:8px 6px;}}
 /* Edit rows */
 .edit-field{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
 .edit-field .form-group{flex:1;min-width:180px;margin-bottom:0;}
@@ -203,7 +204,10 @@
       <input type="password" id="pYangi2" class="form-control" placeholder="Yana bir marta"></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="savePassword()"><i class="fas fa-check"></i> O'zgartirish</button>
-      <a href="{% url 'forgot_password' %}" class="btn btn-outline btn-sm">Eski parolni unutdingizmi?</a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}
+        <input type="hidden" name="keyin" value="parol">
+        <button type="submit" class="btn btn-outline btn-sm">Eski parolni unutdingizmi?</button>
+      </form>
     </div>
   </div>
 

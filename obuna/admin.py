@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Obuna, ObunaTolov, Tarif
+from .models import Obuna, ObunaTolov, Tarif, Promokod
 
 
 @admin.register(Tarif)
@@ -38,3 +38,12 @@ class ObunaTolovAdmin(admin.ModelAdmin):
     search_fields = ('dokon__dokon_nomi', 'tashqi_id')
     raw_id_fields = ('dokon', 'yaratdi')
     readonly_fields = ('tashqi_id', 'tolov_url', 'xato', 'yaratilgan', 'tolangan')
+
+
+@admin.register(Promokod)
+class PromokodAdmin(admin.ModelAdmin):
+    list_display = ('kod', 'oylar', 'faol', 'ishlatildi', 'ishlatgan_dokon', 'ishlatilgan_vaqt', 'amal_muddati')
+    list_filter = ('oylar', 'faol', 'ishlatildi')
+    search_fields = ('kod', 'ishlatgan_dokon__dokon_nomi', 'izoh')
+    readonly_fields = ('ishlatildi', 'ishlatgan_dokon', 'ishlatilgan_vaqt', 'yaratilgan')
+

@@ -156,7 +156,8 @@ def olik_tovarlar(dokon, kunlar=30, limit=20):
     from mahsulot.models import Mahsulot
     from django.db.models import Max
     chegara = timezone.now() - timedelta(days=kunlar)
-    mahsulotlar = list(Mahsulot.objects.filter(dokon=dokon, faol=True, soni__gt=0))
+    # 30 kundan yosh tovar hali sotilishga ulgurmagan — o'lik hisoblanmaydi
+    mahsulotlar = list(Mahsulot.objects.filter(dokon=dokon, faol=True, soni__gt=0, yaratilgan__lt=chegara))
 
     # Har mahsulot uchun oxirgi sotuv sanasi (bitta so'rovda)
     oxirgi = {r['mahsulot_id']: r['oxirgi'] for r in (

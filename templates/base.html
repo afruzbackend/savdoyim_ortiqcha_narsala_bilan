@@ -206,7 +206,7 @@
       <div class="avatar">{{ user.first_name|first|default:user.username|first|upper }}</div>
       <div class="user-info">
         <div class="user-name">{{ user.first_name|default:user.username }}</div>
-        <div class="user-rol">{{ user.get_rol_display }}</div>
+        <div class="user-rol">{% if user.rol %}{{ user.get_rol_display }}{% elif user.is_staff %}Administrator{% endif %}</div>
       </div>
       <a href="{% url 'profil' %}" class="profile-btn" title="Profil"><i class="fas fa-user"></i></a>
       <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}
@@ -310,12 +310,81 @@
     </footer>
   </div>
 </main>
+
+{% if user.is_authenticated %}
+<nav class="mobile-bottom-nav" aria-label="Mobil navigatsiya">
+  {% if user.rol == 'dokon_egasi' or user.rol == 'sotuvchi' %}
+    <a href="{% if user.rol == 'dokon_egasi' %}{% url 'dokon_egasi_dashboard' %}{% else %}{% url 'sotuvchi_dashboard' %}{% endif %}" class="mbn-item {% if request.resolver_match.url_name in 'dokon_egasi_dashboard,sotuvchi_dashboard' %}active{% endif %}">
+      <i class="fas fa-home"></i>
+      <span>Bosh</span>
+    </a>
+    <a href="{% url 'kassa' %}" class="mbn-item {% if 'kassa' in request.path and 'hisobot' not in request.path and 'qarz' not in request.path %}active{% endif %}">
+      <i class="fas fa-cash-register"></i>
+      <span>Kassa</span>
+    </a>
+    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in request.path and 'skanner' not in request.path %}active{% endif %}">
+      <i class="fas fa-boxes"></i>
+      <span>Tovarlar</span>
+    </a>
+    <a href="{% url 'qarz_royxat' %}" class="mbn-item {% if 'qarzlar' in request.path %}active{% endif %}">
+      <i class="fas fa-file-invoice-dollar"></i>
+      <span>Qarzlar</span>
+    </a>
+    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
+      <i class="fas fa-bars"></i>
+      <span>Menyu</span>
+    </button>
+  {% elif user.rol == 'distribyutor' %}
+    <a href="{% url 'distribyutor_dashboard' %}" class="mbn-item {% if 'dashboard' in request.path %}active{% endif %}">
+      <i class="fas fa-warehouse"></i>
+      <span>Bosh</span>
+    </a>
+    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in request.path %}active{% endif %}">
+      <i class="fas fa-boxes"></i>
+      <span>Tovarlar</span>
+    </a>
+    <a href="{% url 'buyurtmalar' %}" class="mbn-item {% if 'buyurtma' in request.path %}active{% endif %}">
+      <i class="fas fa-shopping-cart"></i>
+      <span>Buyurtma</span>
+    </a>
+    <a href="{% url 'distribyutor_hisob' %}" class="mbn-item {% if '/hisob' in request.path %}active{% endif %}">
+      <i class="fas fa-file-invoice-dollar"></i>
+      <span>Hisob</span>
+    </a>
+    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
+      <i class="fas fa-bars"></i>
+      <span>Menyu</span>
+    </button>
+  {% elif user.rol == 'mijoz' %}
+    <a href="{% url 'mijoz_dashboard' %}" class="mbn-item {% if 'mijoz/' in request.path %}active{% endif %}">
+      <i class="fas fa-search"></i>
+      <span>Qidiruv</span>
+    </a>
+    <a href="{% url 'savat' %}" class="mbn-item {% if 'savat' in request.path %}active{% endif %}">
+      <i class="fas fa-cart-shopping"></i>
+      <span>Savat</span>
+    </a>
+    <a href="{% url 'mijoz_buyurtmalarim' %}" class="mbn-item {% if 'mening-buyurtmalarim' in request.path %}active{% endif %}">
+      <i class="fas fa-bag-shopping"></i>
+      <span>Buyurtma</span>
+    </a>
+    <a href="{% url 'sodiqlik' %}" class="mbn-item {% if 'sodiqlik' in request.path %}active{% endif %}">
+      <i class="fas fa-gift"></i>
+      <span>Ballar</span>
+    </a>
+    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
+      <i class="fas fa-bars"></i>
+      <span>Menyu</span>
+    </button>
+  {% endif %}
+</nav>
+{% endif %}
 {% endif %}
 
 <script src="{% statik 'js/asos.js' %}"></script>
 <script src="{% statik 'js/emoji.js' %}"></script>
 {% block extra_js %}{% endblock %}
-<script src="{% static 'i18n.js' %}?v=20261105a"></script>
+<script src="{% static 'i18n.js' %}?v=20261113a"></script>
 <script src="{% static 'sv-select.js' %}?v=20261024a"></script>
 </body>
 </html>

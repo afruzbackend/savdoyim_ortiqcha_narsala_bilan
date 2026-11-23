@@ -57,7 +57,7 @@ def anomaliyalar(dokon):
     # 2) Kam qolgan (minimumdan past, lekin 0 emas)
     kam = [m for m in mahsulotlar if 0 < m.soni <= m.minimum_son]
     if kam:
-        nomlar = ', '.join(f"{m.nomi} ({m.soni})" for m in kam[:3])
+        nomlar = ', '.join(f"{m.nomi} ({format(m.soni.normalize(), 'f')} {m.birlik})" for m in kam[:3])
         qoshimcha = f" va yana {len(kam) - 3} ta" if len(kam) > 3 else ""
         natija.append({'daraja': 'orange', 'ikon': '🟠',
                        'matn': f"{len(kam)} ta mahsulot kam qoldi: {nomlar}{qoshimcha}"})
@@ -89,7 +89,9 @@ def anomaliyalar(dokon):
     sotilgan_ids = set(SavdoChekMahsulot.objects.filter(
         chek__dokon=dokon, chek__yaratilgan__gte=oy_oldin, mahsulot__isnull=False
     ).values_list('mahsulot_id', flat=True))
-    olik = [m for m in mahsulotlar if m.soni > 0 and m.faol and m.id not in sotilgan_ids]
+    # Yangi qo'shilgan (30 kundan yosh) tovar "o'lik" emas — unda sotilish uchun vaqt bo'lmagan
+    olik = [m for m in mahsulotlar if m.soni > 0 and m.faol and m.id not in sotilgan_ids
+            and (getattr(m, 'yaratilgan', None) is None or m.yaratilgan < oy_oldin)]
     if len(olik) >= 3:  # kamida 3 ta bo'lsa xabar beramiz
         natija.append({'daraja': 'blue', 'ikon': '💤',
                        'matn': f"{len(olik)} ta mahsulot 30 kunda umuman sotilmadi (o'lik zaxira)"})

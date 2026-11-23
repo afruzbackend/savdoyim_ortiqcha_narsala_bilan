@@ -184,7 +184,12 @@ class Command(BaseCommand):
         # ─────────────────────────────────────────
         #  /start
         # ─────────────────────────────────────────
-        @bot.message_handler(commands=['start'])
+        # Guruh/kanalda bot ishlamaydi: parol guruhga yozilmasin, kassa/hisobot guruh a'zolariga ko'rinmasin.
+        @bot.message_handler(func=lambda m: m.chat.type != 'private', commands=['start', 'login', 'help'])
+        def guruhda(msg):
+            bot.reply_to(msg, "🔒 Savdoyim bot faqat shaxsiy chatda ishlaydi — botga to'g'ridan-to'g'ri yozing.")
+
+        @bot.message_handler(commands=['start'], chat_types=['private'])
         def start(msg):
             # Saytdagi "Botni ulash" tugmasi: /start <token> — parolsiz, bir bosishda bog'lanadi
             qism = (msg.text or '').split(maxsplit=1)
@@ -218,13 +223,13 @@ class Command(BaseCommand):
                     "Tizimga kirish uchun <b>login (username)</b> ingizni yuboring:",
                     reply_markup=types.ReplyKeyboardRemove())
 
-        @bot.message_handler(commands=['login'])
+        @bot.message_handler(commands=['login'], chat_types=['private'])
         def login_cmd(msg):
             HOLAT[msg.chat.id] = {'step': 'username'}
             bot.send_message(msg.chat.id, "Login (username) ingizni yuboring:",
                              reply_markup=types.ReplyKeyboardRemove())
 
-        @bot.message_handler(commands=['help'])
+        @bot.message_handler(commands=['help'], chat_types=['private'])
         def help_cmd(msg):
             bot.send_message(
                 msg.chat.id,
@@ -234,7 +239,7 @@ class Command(BaseCommand):
                 "/logout — chiqish\n\n"
                 "Menyu tugmalari orqali hisobotlarni PDF yoki Excel'da olasiz.")
 
-        @bot.message_handler(commands=['logout'])
+        @bot.message_handler(commands=['logout'], chat_types=['private'])
         def logout_cmd(msg):
             TelegramLink.objects.filter(chat_id=msg.chat.id).delete()
             HOLAT.pop(msg.chat.id, None)
@@ -249,24 +254,24 @@ class Command(BaseCommand):
                 bot.send_message(chat_id, "🔐 Avval tizimga kiring. Login (username)ingizni yuboring:")
             return user
 
-        @bot.message_handler(commands=['bugun'])
+        @bot.message_handler(commands=['bugun'], chat_types=['private'])
         def bugun_cmd(msg):
             if _talab_login(msg.chat.id):
                 _hisobot_yubor(msg.chat.id, timezone.localdate())
 
-        @bot.message_handler(commands=['top'])
+        @bot.message_handler(commands=['top'], chat_types=['private'])
         def top_cmd(msg):
             u = _talab_login(msg.chat.id)
             if u:
                 _top_yubor(msg.chat.id, u)
 
-        @bot.message_handler(commands=['ombor'])
+        @bot.message_handler(commands=['ombor'], chat_types=['private'])
         def ombor_cmd(msg):
             u = _talab_login(msg.chat.id)
             if u:
                 _ombor_yubor(msg.chat.id, u)
 
-        @bot.message_handler(commands=['kassa'])
+        @bot.message_handler(commands=['kassa'], chat_types=['private'])
         def kassa_cmd(msg):
             u = _talab_login(msg.chat.id)
             if u:
@@ -275,7 +280,7 @@ class Command(BaseCommand):
         # ─────────────────────────────────────────
         #  Matnli xabarlar (login jarayoni + menyu)
         # ─────────────────────────────────────────
-        @bot.message_handler(content_types=['text'])
+        @bot.message_handler(content_types=['text'], chat_types=['private'])
         def matn(msg):
             chat_id = msg.chat.id
             text = (msg.text or '').strip()
@@ -456,6 +461,9 @@ class Command(BaseCommand):
         @bot.callback_query_handler(func=lambda c: True)
         def callback(c):
             chat_id = c.message.chat.id
+            if c.message.chat.type != 'private':
+                bot.answer_callback_query(c.id, "Faqat shaxsiy chatda")
+                return
             user = bogliq_user(chat_id)
             if not user:
                 bot.answer_callback_query(c.id, "Avval tizimga kiring: /login")
@@ -511,8 +519,14 @@ class Command(BaseCommand):
             now = timezone.localtime()
             bugun = now.date()
             hozir = now.time().replace(second=0, microsecond=0)
-            for s in AvtoHisobotSozlama.objects.select_related('dokon', 'dokon__foydalanuvchi'):
-                link = TelegramLink.objects.filter(foydalanuvchi=s.dokon.foydalanuvchi).first()
+            sozlamalar = list(AvtoHisobotSozlama.objects.select_related('dokon', 'dokon__foydalanuvchi'))
+            # Bog'lanishlar bitta so'rovda (har 30 soniyada har do'konga alohida so'rov ketmasin)
+            linklar = {l.foydalanuvchi_id: l for l in TelegramLink.objects.filter(
+                foydalanuvchi_id__in=[x.dokon.foydalanuvchi_id for x in sozlamalar])}
+            for s in sozlamalar:
+                if not ((s.kunlik_yoq and s.oxirgi_kunlik != bugun) or (s.ombor_yoq and s.oxirgi_ombor != bugun)):
+                    continue                                   # bugungi ish bajarilgan — bazaga murojaat yo'q
+                link = linklar.get(s.dokon.foydalanuvchi_id)
                 if not link or obuna_tugagan(s.dokon):        # obuna tugagan — avto-hisobot yuborilmaydi
                     continue
                 from obuna.services import imkoniyat
@@ -531,7 +545,7 @@ class Command(BaseCommand):
                         s.oxirgi_kunlik = bugun
                         s.save(update_fields=['oxirgi_kunlik'])
                     except Exception:
-                        pass
+                        logger.exception("[telegram_bot] avto kunlik hisobot yuborilmadi (dokon=%s)", s.dokon_id)
                 # Ertalabki ombor prognozi
                 if s.ombor_yoq and hozir >= s.ombor_vaqt and s.oxirgi_ombor != bugun:
                     try:
@@ -541,7 +555,7 @@ class Command(BaseCommand):
                         s.oxirgi_ombor = bugun
                         s.save(update_fields=['oxirgi_ombor'])
                     except Exception:
-                        pass
+                        logger.exception("[telegram_bot] avto ombor prognozi yuborilmadi (dokon=%s)", s.dokon_id)
 
         def _scheduler_loop():
             from django.db import close_old_connections

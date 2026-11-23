@@ -132,7 +132,27 @@ def _usul(dokon, metod, params):
         if t.payme_holat == 2:
             t.payme_holat = -2
             _qaytarildi_xabar(t)
-            if not t.chek_id:
+            if t.chek_id:
+                try:
+                    from .savdo_service import qaytarish_yarat
+                    chek = t.chek
+                    if chek:
+                        foydalanuvchi = getattr(t.dokon, 'foydalanuvchi', None)
+                        qatorlar = [{'cm_id': cm.id, 'soni': cm.qolgan_qaytarish}
+                                    for cm in chek.mahsulotlar.all() if cm.qolgan_qaytarish > 0]
+                        if qatorlar and foydalanuvchi:
+                            qaytarish_yarat(t.dokon, foydalanuvchi, chek, qatorlar,
+                                            sabab='boshqa', izoh=f'Payme refund KS-{t.id}')
+                except Exception as e:
+                    # Pul Payme orqali mijozga QAYTARILDI, lekin chek/ombor qaytarilmadi.
+                    # "bekor" deb belgilash noto'g'ri bo'lardi (tovar omborga tushmagan, savdo
+                    # hisobotda qolgan). Alohida holat: egasi kassada qo'lda rasmiylashtiradi.
+                    import logging
+                    logging.getLogger(__name__).error(f"Payme refund qaytarish_yarat xatosi KS-{t.id}: {e}")
+                    t.holat = 'qaytarish_kutilmoqda'
+                    t.izoh = f"Payme refund: chekni qo'lda qaytarish kerak ({e})"[:255]
+                    t.save(update_fields=['holat', 'izoh'])
+            if t.holat != 'qaytarish_kutilmoqda':
                 t.holat = 'bekor'
         else:
             t.payme_holat, t.holat = -1, 'bekor'

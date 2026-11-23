@@ -1,8 +1,15 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from uuid import uuid4
 from .soft_delete import SoftDeleteModel
 from .validators import (rasm_kengaytma, hujjat_kengaytma, fayl_hajmi, hujjat_hajmi, telefon_kaliti)
+
+
+def uuid_hex():
+    return uuid4().hex
+
 
 
 class TelegramLink(models.Model):
@@ -26,7 +33,7 @@ class TelegramLink(models.Model):
 
 class CustomUser(AbstractUser):
     ROL_CHOICES = [
-        ('dokon_egasi', 'Dokon Egasi'),
+        ('dokon_egasi', "Do'kon Egasi"),
         ('sotuvchi', 'Sotuvchi'),
         ('distribyutor', 'Distribyutor'),
         ('zavod', 'Zavod (ishlab chiqaruvchi)'),
@@ -51,6 +58,10 @@ class CustomUser(AbstractUser):
     rozilik_vaqti = models.DateTimeField(null=True, blank=True)
     # Foydalanuvchi hisobini va ma'lumotlarini o'chirishni so'ragan vaqt (admin ko'rib chiqadi)
     ochirish_sorovi = models.DateTimeField(null=True, blank=True)
+    # Sessiya "avlod"i: qiymat o'zgarsa — foydalanuvchining BARCHA eski sessiyalari
+    # bir zumda bekor bo'ladi (parol o'zgardi / sotuvchi rad etildi / majburiy chiqarish).
+    # Bu butun `django_session` jadvalini skanlab dekod qilishdan ancha arzon.
+    sessiya_nonce = models.CharField(max_length=32, default=uuid_hex)
 
     def save(self, *args, **kwargs):
         from .image_utils import rasm_optimallash
@@ -63,6 +74,20 @@ class CustomUser(AbstractUser):
 
     def __str__(self):
         return f"{self.username} ({self.get_rol_display()})"
+
+    def get_session_auth_hash(self):
+        """Django standart hash + `sessiya_nonce`.
+
+        `django.contrib.auth` har so'rovda sessiyadagi hash bilan solishtiradi. Nonce'ni
+        o'zgartirish (masalan sotuvchini rad etishda) barcha eski sessiyalarni bitta
+        UPDATE bilan yaroqsiz qiladi — sessiyalar jadvalini to'liq skanlash shart emas.
+        """
+        asosiy = super().get_session_auth_hash()
+        return salted_hmac(
+            "users.CustomUser.get_session_auth_hash",
+            f"{asosiy}:{self.sessiya_nonce or ''}",
+        ).hexdigest()
+
 
 
 class DokonEgasiProfil(models.Model):

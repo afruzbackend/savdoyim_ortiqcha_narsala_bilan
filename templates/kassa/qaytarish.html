@@ -76,9 +76,9 @@
   <div class="qr-chekbox">
     <div><div class="k">Sana</div><div class="v">{{ chek.yaratilgan|date:"d.m.Y H:i" }}</div></div>
     <div><div class="k">To'lov</div><div class="v">{{ chek.get_tolash_turi_display }}</div></div>
-    <div><div class="k">Chek summasi</div><div class="v">{{ chek.jami|floatformat:0 }} UZS</div></div>
+    <div><div class="k">Chek summasi</div><div class="v">{{ chek.jami|pul }} UZS</div></div>
     {% if chek.qaytarilgan_summa %}
-    <div><div class="k">Avval qaytarilgan</div><div class="v" style="color:var(--danger);">−{{ chek.qaytarilgan_summa|floatformat:0 }} UZS</div></div>
+    <div><div class="k">Avval qaytarilgan</div><div class="v" style="color:var(--danger);">−{{ chek.qaytarilgan_summa|pul }} UZS</div></div>
     {% endif %}
   </div>
 
@@ -97,7 +97,7 @@
         {% for r in qatorlar %}
         <tr class="{% if r.qolgan == 0 %}qr-done{% endif %}">
           <td style="font-weight:600;">{{ r.cm.mahsulot_nomi }}</td>
-          <td style="text-align:center;color:var(--text2);">{{ r.cm.narx|floatformat:0 }}</td>
+          <td style="text-align:center;color:var(--text2);">{{ r.cm.narx|pul }}</td>
           <td style="text-align:center;">
             {{ r.cm.soni|son }}{% if r.cm.mahsulot and r.cm.mahsulot.kasrli %} {{ r.cm.mahsulot.birlik }}{% endif %}
             {% if r.cm.qaytarilgan_soni %}
@@ -186,7 +186,7 @@
           {% for it in qt.mahsulotlar.all %}{{ it.mahsulot_nomi }} ×{{ it.soni|son }}{% if not forloop.last %}, {% endif %}{% endfor %}
         </td>
         <td><span class="status status-warn">{{ qt.get_sabab_display }}</span></td>
-        <td style="text-align:right;font-weight:700;color:var(--danger);">−{{ qt.summa|floatformat:0 }} UZS</td>
+        <td style="text-align:right;font-weight:700;color:var(--danger);">−{{ qt.summa|pul }} UZS</td>
       </tr>
       {% endfor %}
     </table>

@@ -36,8 +36,8 @@
             <div style="font-weight:600;">{% if m.plu %}<span title="Tarozi raqami (PLU)" style="display:inline-block;min-width:34px;text-align:center;font-size:11px;font-weight:800;padding:1px 6px;margin-right:6px;border-radius:6px;background:rgba(var(--accent-rgb),.14);color:var(--accent2);">{{ m.plu }}</span>{% endif %}{{ m.nomi }}</div>
           </div>
         </td>
-        <td style="font-weight:700;color:var(--accent);">{{ m.narx|floatformat:0 }} UZS</td>
-        <td style="color:var(--text2);">{{ m.sotib_olish_narxi|floatformat:0 }} UZS</td>
+        <td style="font-weight:700;color:var(--accent);">{{ m.narx|pul }} UZS</td>
+        <td style="color:var(--text2);">{{ m.sotib_olish_narxi|pul }} UZS</td>
         <td>
           <span style="font-weight:700;{% if m.soni == 0 %}color:var(--danger);{% elif m.kam_qoldi %}color:var(--warn);{% else %}color:var(--accent3);{% endif %}">{{ m.soni|son }} {{ m.birlik }}</span>
           {% if m.bashorat.qolgan_kun != None %}

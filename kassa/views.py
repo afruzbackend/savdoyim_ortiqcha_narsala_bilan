@@ -175,19 +175,27 @@ def _save_cart(request, dokon, cart):
 def _cart_items(dokon, cart):
     items = []
     total = Decimal('0')
-    for product_id, qty in cart.items():
-        try:
-            product = Mahsulot.objects.get(id=product_id, dokon=dokon, faol=True)
-        except Mahsulot.DoesNotExist:
+    if not cart:
+        return items, total
+    from .savdo_service import butun_id
+    p_ids = [butun_id(pid) for pid in cart.keys() if butun_id(pid) > 0]
+    if not p_ids:
+        return items, total
+    # N+1 query oldini olish: barcha mahsulotlar bitta SQL so'rov bilan olinadi
+    products = {p.id: p for p in Mahsulot.objects.filter(id__in=p_ids, dokon=dokon, faol=True)}
+    from decimal import ROUND_HALF_UP
+    for product_id, raw_qty in cart.items():
+        pid = butun_id(product_id)
+        product = products.get(pid)
+        if not product:
             continue
         try:
-            qty = _miqdor(qty, product.birlik)
-        except ValueError:
+            qty = _miqdor(raw_qty, product.birlik)
+        except Exception:
             continue
         qty = min(qty, product.soni)
         if qty <= 0:
             continue
-        from decimal import ROUND_HALF_UP
         subtotal = (product.narx * qty).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)   # savdo_yarat bilan bir xil
         total += subtotal
         items.append({'product': product, 'qty': qty, 'subtotal': subtotal})
@@ -811,29 +819,39 @@ def savdo_qilish(request):
 
     # ── Sotuv yadrosi savdo_service'da (web + API bitta manbadan) ──
     from .savdo_service import savdo_yarat, SavdoXato
+    from .models import KassaOnlaynTolov
+    qr = None
+    nomuvofiq = None          # (qr_id, izoh) — tranzaksiya qaytarilgach alohida yoziladi
     try:
         with transaction.atomic():
-            qr = None
             if qr_id:
-                from .models import KassaOnlaynTolov
                 qr = KassaOnlaynTolov.objects.select_for_update().filter(id=int(qr_id), dokon=dokon).first()
                 if not qr or qr.holat != 'tolandi':
                     raise SavdoXato("Onlayn to'lov hali tasdiqlanmagan", 400)
                 if qr.chek_id:
                     raise SavdoXato("Bu onlayn to'lov allaqachon chekka yozilgan", 409)
+            client_uuid = (str(data.get('client_uuid') or '')[:40] or None)
             chek = savdo_yarat(
                 dokon, request.user, mahsulotlar_data, tolash_turi=tolash_turi,
                 chegirma=chegirma, berilgan=berilgan, mijoz_ism=mijoz_ism,
                 mijoz_telefon=mijoz_telefon, qaytarish_sana=qaytarish_sana,
                 karta_usul=karta_usul, terminal_ref=data.get('terminal_ref', ''),
+                client_uuid=client_uuid,
             )
             if qr:
                 # Savat to'lovdan keyin o'zgargan bo'lsa (mahsulot qo'shilgan/olingan) — sotuv yozilmaydi
                 if chek.jami != qr.summa:
-                    raise SavdoXato(f"Savat summasi ({chek.jami:,.0f}) to'langan summaga ({qr.summa:,.0f}) mos emas", 409)
+                    # MUHIM: bu yerda `qr.save()` qilmaymiz — `raise` tranzaksiyani qaytaradi va
+                    # belgi yo'qolardi. Holat tranzaksiyadan keyin alohida yoziladi.
+                    nomuvofiq = (qr.pk, f"Savat o'zgardi: {chek.jami} != {qr.summa}")
+                    raise SavdoXato(f"Savat summasi ({chek.jami:,.0f}) to'langan summaga ({qr.summa:,.0f}) mos emas — to'lov bekor qilish navbatiga qo'yildi", 409)
                 qr.chek = chek
                 qr.save(update_fields=['chek'])
     except SavdoXato as e:
+        if nomuvofiq:
+            # Qaytarilgan tranzaksiyadan keyin: to'lov egasi ko'rishi uchun belgi qoldiramiz.
+            KassaOnlaynTolov.objects.filter(pk=nomuvofiq[0]).update(
+                holat='qaytarish_kutilmoqda', izoh=nomuvofiq[1][:255])
         return _error_response(request, e.message, e.code)
 
     qaytim = chek.qaytim
@@ -868,16 +886,19 @@ def _qr_data_uri(matn):
 
 def chek_korish(request, token):
     """Ochiq (login talab qilmaydigan) raqamli chek sahifasi. QR shu sahifaga ishora qiladi."""
-    chek = get_object_or_404(SavdoChek, token=token)
-    items = chek.mahsulotlar.all()
+    chek = get_object_or_404(SavdoChek.objects.select_related('dokon', 'sotuvchi'), token=token)
+    items = chek.mahsulotlar.select_related('mahsulot').all()
     chek_url = request.build_absolute_uri(reverse('chek_korish', args=[chek.token]))
     qr = _qr_data_uri(chek_url)
-    return render(request, 'kassa/chek.html', {
+    resp = render(request, 'kassa/chek.html', {
         'chek': chek,
         'items': items,
         'qr': qr,
         'chek_url': chek_url,
     })
+    resp['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
+    resp['Cache-Control'] = 'private, no-store'
+    return resp
 
 
 # ══════════════════════════════════════════════════════════════
@@ -999,10 +1020,15 @@ def qarz_royxat(request):
     holat = request.GET.get('holat', 'ochiq')
     if holat != 'hammasi':
         qarzdorlar = qarzdorlar.filter(qolgan__gt=0)
-    qarzdorlar = qarzdorlar.order_by('-qolgan', 'ism')[:500]
+    from django.core.paginator import Paginator
+    jami_soni = qarzdorlar.count()
+    paginator = Paginator(qarzdorlar.order_by('-qolgan', 'ism'), 100)
+    sahifa = request.GET.get('page') or 1
+    qarzdorlar_page = paginator.get_page(sahifa)
     from .hisobot_service import qarz_eslatma
     return render(request, 'kassa/qarzlar.html', {
-        'qarzdorlar': qarzdorlar,
+        'qarzdorlar': qarzdorlar_page,
+        'jami_soni': jami_soni,
         'jami_qarz': QarzDaftar.objects.filter(dokon=dokon, to_langan=False).aggregate(s=Sum('summa'))['s'] or 0,
         'bugun': timezone.localdate(),
         'dokon_nomi': dokon.dokon_nomi,
@@ -1042,7 +1068,9 @@ def qarzdor_tolash_view(request, qarzdor_id):
             raise ValueError
     except (ValueError, TypeError):
         return JsonResponse({'error': 'JSON xato'}, status=400)
-    tur = data.get('tolov_turi') if data.get('tolov_turi') in ('naqd', 'karta') else 'naqd'
+    tur = data.get('tolov_turi') or 'naqd'          # eski mijozi/forma yubormasa — naqd
+    if tur not in ('naqd', 'karta'):
+        return JsonResponse({'error': "To'lov turi noto'g'ri (faqat naqd yoki karta)"}, status=400)
     try:
         tolandi, yopildi, qolgan = qarzdor_tolash(dokon, qarzdor_id, data.get('summa') or None, tur, request.user)
     except SavdoXato as e:
@@ -1731,5 +1759,78 @@ def payme_endpoint(request, dokon_id):
     dokon = DokonEgasiProfil.objects.filter(id=dokon_id).first()
     s = DokonOnlaynSozlama.objects.filter(dokon=dokon).first() if dokon else None
     return JsonResponse(rpc(dokon, s, request.META.get('HTTP_AUTHORIZATION', ''), data))
+
+
+def _tezkor_summa(qiymat, majburiy):
+    """Kassadagi tezkor qo'shish uchun narx: musbat (majburiy bo'lsa), chekli, bazaga sig'adigan."""
+    matn = str(qiymat if qiymat is not None else '').replace(' ', '').replace(',', '.')
+    if not matn:
+        return (None, "To'g'ri sotish narxini kiriting") if majburiy else (Decimal('0'), None)
+    try:
+        d = Decimal(matn)
+    except (InvalidOperation, ValueError):
+        return None, "Narx noto'g'ri yozilgan"
+    if not d.is_finite() or d < 0 or (majburiy and d == 0):
+        return None, "Narx musbat son bo'lishi kerak"
+    if d >= TEZKOR_NARX_CHEGARA:
+        return None, "Narx juda katta"
+    return d.quantize(Decimal('0.01')), None
+
+
+TEZKOR_NARX_CHEGARA = Decimal('10000000000')   # max_digits=12, decimal_places=2
+
+
+@login_required
+@require_POST
+def kassa_tezkor_mahsulot(request):
+    """Kassada noma'lum barkod skanerlanganda tovarni 1 bosishda do'konga qo'shadi va savatga soladi.
+    Mavjud tovarning narxi bu yo'l bilan O'ZGARTIRILMAYDI (sotuvchi narxni o'zgartira olmasin) —
+    u shunchaki savatga qo'shiladi. Yangi tovar qoldig'i — kassir aytgan son (standart 1: qo'ldagi tovar)."""
+    dokon = _get_dokon(request.user)
+    if not dokon:
+        return JsonResponse({'error': "Ruxsat yo'q"}, status=403)
+    data = _json_lugat(request)
+    if not data:
+        return JsonResponse({'error': "Ma'lumot xato"}, status=400)
+    barkod = str(data.get('barkod') or '').strip()[:50]
+    if len(barkod) < 4 or not barkod.replace('-', '').isalnum():
+        return JsonResponse({'error': "Barkod noto'g'ri"}, status=400)
+
+    from mahsulot.models import Mahsulot
+    from mahsulot.barkod_baza import barkod_malumot, toliq_nom
+
+    cart = _get_cart(request, dokon)
+    m = Mahsulot.objects.filter(barkod=barkod, dokon=dokon, faol=True).first()
+    if m is None:
+        narx, xato = _tezkor_summa(data.get('narx'), majburiy=True)
+        if xato:
+            return JsonResponse({'error': xato}, status=400)
+        tan_narx, xato = _tezkor_summa(data.get('tan_narx'), majburiy=False)
+        if xato:
+            return JsonResponse({'error': "Tan narx: " + xato.lower()}, status=400)
+        from obuna.services import mahsulot_joy_qoldi, tarif_matni
+        mumkin, chegara = mahsulot_joy_qoldi(dokon)
+        if not mumkin:
+            return JsonResponse({'error': tarif_matni(chegara, 'mahsulot')}, status=403)
+        kat_info = barkod_malumot(barkod)
+        birlik = kat_info.get('birlik') or 'dona'
+        try:
+            soni = _miqdor(data.get('soni') or '1', birlik, default='1')
+        except Exception:
+            soni = Decimal('1')
+        if not soni.is_finite() or soni <= 0 or soni >= Decimal('1000000'):
+            soni = Decimal('1')
+        nomi = str(data.get('nomi') or '').strip()
+        if not nomi:
+            nomi = toliq_nom(kat_info) if kat_info.get('topildi') else f"Mahsulot {barkod}"
+        m = Mahsulot.objects.create(
+            dokon=dokon, nomi=nomi[:200], barkod=barkod, narx=narx, sotib_olish_narxi=tan_narx,
+            soni=soni, birlik=birlik, faol=True,
+        )
+        from users.services import AuditService
+        AuditService.log(request.user, 'tezkor_mahsulot', m, f"{barkod} · {narx} UZS · {soni} {birlik}", request)
+    cart[str(m.id)] = str(_miqdor(cart.get(str(m.id), '0'), m.birlik) + Decimal('1'))
+    _save_cart(request, dokon, cart)
+    return JsonResponse({'success': True, 'nomi': m.nomi, 'cart': _cart_json(dokon, cart)})
 
 

@@ -39,17 +39,17 @@
   </a>
   <a href="{% url 'mahsulot_royxat' %}" class="stat-card green" style="text-decoration:none;color:inherit;">
     <div class="stat-label"><i class="fas fa-boxes"></i> Mahsulotlar</div>
-    <div class="stat-value">{{ mahsulotlar|length }}</div>
+    <div class="stat-value">{{ mahsulot_soni }}</div>
     <div class="stat-sub">Jami tur</div>
   </a>
   <a href="{% url 'mahsulot_royxat' %}" class="stat-card warn" style="text-decoration:none;color:inherit;">
     <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> Tugayotgan</div>
-    <div class="stat-value">{{ tugayotgan|length }}</div>
+    <div class="stat-value">{{ tugayotgan_soni }}</div>
     <div class="stat-sub">Minimum darajada</div>
   </a>
   <a href="{% url 'qarz_royxat' %}" class="stat-card purple" style="text-decoration:none;color:inherit;">
     <div class="stat-label"><i class="fas fa-file-invoice-dollar"></i> Qarzlar</div>
-    <div class="stat-value">{{ qarzlar|length }}</div>
+    <div class="stat-value">{{ qarzlar_soni }}</div>
     <div class="stat-sub">To'lanmagan</div>
   </a>
 </div>
@@ -135,7 +135,16 @@ a.diq-row:hover{ opacity:.72; }
   const svg=document.getElementById('tvChart'), tip=document.getElementById('tvTip');
   if(!svg||!raw.length)return;
   const wrap=svg.parentElement, NS='http://www.w3.org/2000/svg';
-  const MAX=30000000, H=200, padL=44,padR=14,padT=12,padB=24;
+  // O'q chegarasi haqiqiy savdoga qarab (ilgari doim 30 mln edi: katta do'konda chiziq tepada kesilardi,
+  // bo'sh grafikda esa ma'nosiz "30 mln" ko'rinardi). Yaxlit qadam: 1/2/5 × 10^n, 3 ga bo'linadi.
+  const MAX=(function(){
+    const eng=Math.max(0,...raw.map(d=>Number(d.summa)||0));
+    if(eng<=0)return 3000000;
+    const q=Math.pow(10,Math.floor(Math.log10(eng/3)));
+    for(const k of [1,2,5,10]){ if(k*q*3>=eng) return k*q*3; }
+    return eng;
+  })(), H=200, padL=48,padR=14,padT=12,padB=24;
+  const oqYorliq=v=>v>=1e6?(+(v/1e6).toFixed(1))+' mln':v>=1e3?Math.round(v/1e3)+' ming':String(Math.round(v));
   const pul=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/ /g,' ');
   let pts=[],cross,hdot,VW=600;
 
@@ -167,7 +176,7 @@ a.diq-row:hover{ opacity:.72; }
       const val=MAX*g/3, yy=Y(val);
       svg.appendChild(el2('line',{x1:padL,x2:W-padR,y1:yy,y2:yy,class:g===0?'tv-grid-base':'tv-grid-line'}));
       const tx=el2('text',{x:padL-8,y:yy+3,'text-anchor':'end',class:'tv-axis-label'});
-      tx.textContent=(val/1000000)+' mln'; svg.appendChild(tx);
+      tx.textContent=oqYorliq(val); svg.appendChild(tx);
     }
     pts=raw.map((d,i)=>({x:X(i),y:Y(d.summa),summa:d.summa,nom:d.nom,real:d.summa!=null}));
     const real=pts.filter(p=>p.real);

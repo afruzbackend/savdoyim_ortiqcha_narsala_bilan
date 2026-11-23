@@ -82,7 +82,11 @@ class Obuna(models.Model):
 
 class ObunaTolov(models.Model):
     HOLAT = [('kutilmoqda', 'Kutilmoqda'), ('tolandi', "To'landi"), ('bekor', 'Bekor')]
-    USUL = [('tezcheck', "To'lov sahifasi (TezCheck)"), ('karta', "Bog'langan karta (Payme)")]
+    USUL = [
+        ('tezcheck', "To'lov sahifasi (TezCheck)"),
+        ('karta', "Bog'langan karta (Payme)"),
+        ('promokod', "Promokod (bepul)"),
+    ]
 
     dokon = models.ForeignKey('users.DokonEgasiProfil', on_delete=models.CASCADE, related_name='obuna_tolovlari')
     tarif = models.ForeignKey(Tarif, on_delete=models.PROTECT)
@@ -106,3 +110,28 @@ class ObunaTolov(models.Model):
 
     def __str__(self):
         return f"OB-{self.id}: {self.dokon} — {self.tarif.nomi} × {self.oylar} oy ({self.get_holat_display()})"
+
+
+class Promokod(models.Model):
+    kod = models.CharField("Promokod", max_length=32, unique=True, db_index=True)
+    oylar = models.PositiveSmallIntegerField("Necha oylik bepul", default=1, choices=[(1, '1 oylik'), (3, '3 oylik')])
+    faol = models.BooleanField("Faolmi", default=True)
+    ishlatildi = models.BooleanField("Ishlatilganmi", default=False)
+    ishlatgan_dokon = models.ForeignKey(
+        'users.DokonEgasiProfil', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='ishlatilgan_promokodlar'
+    )
+    ishlatilgan_vaqt = models.DateTimeField("Ishlatilgan vaqti", null=True, blank=True)
+    yaratilgan = models.DateTimeField(auto_now_add=True)
+    amal_muddati = models.DateField("Amal qilish muddati", null=True, blank=True)
+    izoh = models.CharField("Izoh", max_length=200, blank=True)
+
+    class Meta:
+        ordering = ['-yaratilgan']
+        verbose_name = 'Promokod'
+        verbose_name_plural = 'Promokodlar'
+
+    def __str__(self):
+        holat = f"ishlatildi: {self.ishlatgan_dokon}" if self.ishlatildi else ("Faol" if self.faol else "Nofaol")
+        return f"{self.kod} ({self.oylar} oy) — {holat}"
+

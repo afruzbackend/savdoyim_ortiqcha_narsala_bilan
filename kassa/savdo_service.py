@@ -332,6 +332,7 @@ def chek_buyurtmadan(buyurtma, sotuvchi=None, tolash_turi='naqd'):
             SavdoChekMahsulot.objects.create(
                 chek=chek, mahsulot=it.mahsulot, mahsulot_nomi=it.mahsulot_nomi,
                 ikpu=(it.mahsulot.ikpu if it.mahsulot_id else '') or '',
+                sotib_olish_narxi=(it.mahsulot.sotib_olish_narxi if it.mahsulot_id else Decimal('0')) or Decimal('0'),
                 soni=it.soni, narx=it.narx, jami=it.narx * it.soni,
             )
         if tolash_turi != 'qarz':
@@ -447,7 +448,9 @@ def savdo_yarat(dokon, sotuvchi, mahsulotlar_data, tolash_turi='naqd',
                         raise _OmborYetarliEmas(mahsulot.nomi)
                 SavdoChekMahsulot.objects.create(
                     chek=chek, mahsulot=mahsulot, mahsulot_nomi=mahsulot.nomi,
-                    ikpu=mahsulot.ikpu or '', soni=soni, narx=narx, jami=satr,
+                    ikpu=mahsulot.ikpu or '',
+                    sotib_olish_narxi=mahsulot.sotib_olish_narxi or Decimal('0'),
+                    soni=soni, narx=narx, jami=satr,
                 )
             if tolash_turi != 'qarz':
                 Kassa.objects.get_or_create(dokon=dokon)

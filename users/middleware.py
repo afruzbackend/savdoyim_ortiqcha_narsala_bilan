@@ -1,5 +1,7 @@
 """Umumiy middleware: so'rov hajmi chegarasi va qo'shimcha xavfsizlik sarlavhalari."""
 from django.conf import settings
+from django.http import JsonResponse
+from django.shortcuts import render
 
 
 _LOOPBACK = ('127.0.0.1', '::1')
@@ -96,3 +98,45 @@ class XavfsizlikSarlavhalari:
         if getattr(getattr(request, '_cached_user', None), 'is_authenticated', False):
             resp.headers.setdefault('Cache-Control', 'private')
         return resp
+
+
+class TasdiqKutilmoqda:
+    """O'zini "zavod" yoki "distribyutor" qilib ro'yxatdan o'tkazgan, lekin hali
+    administrator tasdiqlamagan hisob faqat kutish sahifasini ko'radi.
+
+    Ilgari ro'yxatdan o'tishda `tasdiqlangan=True` avtomatik qo'yilardi — istalgan
+    odam bir daqiqada "distribyutor" bo'lib B2B bozorida ko'rinardi. Endi profil
+    `tasdiqlangan=False` bilan yaratiladi (admin panelda tasdiqlanadi).
+    """
+
+    RUXSAT = ('/user/logout/', '/user/login/', '/user/register/', '/user/about/',
+              '/user/maxfiylik/', '/user/shartlar/', '/user/forgot-password/',
+              '/user/profil/', '/user/malumotlarim/',
+              '/static/', '/media/', '/healthz', '/favicon', '/manifest.webmanifest', '/sw.js')
+
+    @staticmethod
+    def _tasdiqlangan(user):
+        from .services import tasdiqlanganmi
+        return tasdiqlanganmi(user)
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not getattr(settings, 'TASDIQ_TALAB_QILINSIN', True):
+            return self.get_response(request)
+        user = getattr(request, 'user', None)
+        if (user is not None and user.is_authenticated
+                and getattr(user, 'rol', None) in ('zavod', 'distribyutor')
+                and not self._tasdiqlangan(user)
+                and not user.is_staff):
+            admin_url = '/' + (getattr(settings, 'ADMIN_URL', '') or '').strip('/')
+            if not request.path.startswith(self.RUXSAT + (admin_url + '/',)):
+                if (request.path.startswith('/api/')
+                        or 'application/json' in request.headers.get('Accept', '')):
+                    return JsonResponse(
+                        {'success': False,
+                         'error': "Hisobingiz administrator tasdiqini kutmoqda.",
+                         'tasdiq_kutilmoqda': True}, status=403)
+                return render(request, 'users/kutilmoqda.html', status=403)
+        return self.get_response(request)

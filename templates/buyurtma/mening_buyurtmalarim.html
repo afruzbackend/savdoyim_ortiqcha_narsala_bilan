@@ -87,7 +87,7 @@
         </span>
       </span>
       <span style="display:flex;align-items:center;gap:10px;">
-        <b>{{ it.jami|floatformat:0 }} so'm</b>
+        <b>{{ it.jami|pul }} so'm</b>
         {% if b.holat == 'olib_ketildi' and it.mahsulot_id and it.mahsulot_id not in sharh_yozilgan %}
         <a href="{% url 'mahsulot_detail' it.mahsulot_id %}" class="btn btn-outline btn-sm"><i class="fas fa-star" style="color:#fbbf24;"></i> Baholash</a>
         {% endif %}
@@ -95,7 +95,7 @@
     </div>
     {% endfor %}
     <div style="display:flex;justify-content:space-between;font-weight:800;margin-top:8px;">
-      <span>Jami · {{ b.item_soni }} dona</span><span>{{ b.jami|floatformat:0 }} so'm</span>
+      <span>Jami · {{ b.item_soni }} dona</span><span>{{ b.jami|pul }} so'm</span>
     </div>
   </div>
 

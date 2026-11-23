@@ -44,7 +44,7 @@ if [ -f .env ]; then
     S3=$(grep -E '^ZAXIRA_S3=' .env | cut -d= -f2- | tr -d '"'"'"' \r' || true)
     if [ -n "${S3:-}" ]; then
         command -v aws >/dev/null || { echo "[XATO] ZAXIRA_S3 berilgan, lekin aws CLI o'rnatilmagan (sudo apt install awscli)"; exit 1; }
-        aws s3 sync backups/ "${S3%/}/" --exclude '*' --include '*.sql' --include 'media_*.tar.gz' \
+        aws s3 sync backups/ "${S3%/}/" --exclude '*' --include '*.sql' --include '*.sqlite3' --include '*.enc' --include 'media_*.tar.gz' \
             --sse AES256 --only-show-errors
         echo "[OK] S3 nusxa: $S3"
     fi

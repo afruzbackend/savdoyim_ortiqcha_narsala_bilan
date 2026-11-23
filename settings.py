@@ -23,8 +23,12 @@ def env_bool(name, default=False):
     return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
 
 
-# `manage.py test` — test muhiti (production tekshiruvlari o'chadi)
+# `manage.py test` - test muhiti (production tekshiruvlari o'chadi)
 RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == 'test'
+
+# Zavod/distribyutor hisobi admin tasdiqlamaguncha ishlamaydi (users.middleware.TasdiqKutilmoqda).
+# Testlarda o'chirilgan — mavjud testlar foydalanuvchini to'g'ridan-to'g'ri yaratadi.
+TASDIQ_TALAB_QILINSIN = not RUNNING_TESTS
 
 # Standart — PRODUCTION (xavfsiz). Lokal ishlab chiqishda .env da DJANGO_DEBUG=True qiling.
 DEBUG = env_bool('DJANGO_DEBUG', False)
@@ -78,6 +82,9 @@ def _mahalliy_iplar():
 # Productionda qo'shilmaydi.
 if DEBUG:
     for _ip in _mahalliy_iplar():
+        # Host sarlavhasi tekshiruvi `*` bilan o'chirilmasin: lokal IP'lar aniq qo'shiladi.
+        if _ip not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_ip)
         for _port in ('8000', '8010'):
             CSRF_TRUSTED_ORIGINS.append(f'https://{_ip}:{_port}')
             CSRF_TRUSTED_ORIGINS.append(f'http://{_ip}:{_port}')
@@ -132,6 +139,9 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # O'zini zavod/distribyutor qilib ro'yxatdan o'tkazgan, hali tasdiqlanmagan hisob —
+    # faqat kutish sahifasi (testlarda o'chirilgan: TASDIQ_TALAB_QILINSIN).
+    'users.middleware.TasdiqKutilmoqda',
     # Do'kon egasi obunani boshlamaguncha (tarif + karta) faqat obuna oynasini ko'radi
     'obuna.middleware.ObunaTanlash',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -269,8 +279,23 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # fayl bo'lmagan POST tanasi (JSO
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 20000          # inventarizatsiya: har mahsulotga 2 maydon (bo'shlari yuborilmaydi)
 FILE_UPLOAD_PERMISSIONS = 0o644
 
-# CORS: faqat lokal (DEBUG) rejimda hammasiga ochiq; productionda .env CORS_ALLOW_ALL bilan.
-CORS_ALLOW_ALL_ORIGINS = DEBUG
+# CORS: standart — YOPIQ (faqat bir xil origin). Flutter ilova dart:http orqali ishlaydi va CORS
+# tekshiruvidan o'tmaydi, shuning uchun unga ochiq CORS kerak emas. Brauzerdan boshqa domendan
+# API chaqirish kerak bo'lsa — .env CORS_ALLOWED_ORIGINS (vergul bilan) yoki ongli ravishda
+# CORS_ALLOW_ALL=True (tavsiya etilmaydi: cookie'li sessiyani begona sayt o'qiy oladi).
+CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL', False) and not _DEV
+CORS_ALLOWED_ORIGINS = [
+    x.strip() for x in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') if x.strip()
+]
+if DEBUG:
+    # Lokal telefon/kompyuter testi: LAN IP'lari o'z-o'zidan ruxsat etiladi (productionga ta'sir qilmaydi).
+    for _ip in _mahalliy_iplar():
+        for _port in ('8000', '8010'):
+            for _sxema in ('http', 'https'):
+                _origin = f'{_sxema}://{_ip}:{_port}'
+                if _origin not in CORS_ALLOWED_ORIGINS:
+                    CORS_ALLOWED_ORIGINS.append(_origin)
+CORS_ALLOW_CREDENTIALS = False
 
 # Kesh: login/kod cheklovlari barcha gunicorn worker'larda umumiy bo'lishi uchun.
 # REDIS_URL bo'lsa Redis, aks holda fayl kesh (bitta serverda umumiy). Testda — xotira.
@@ -335,11 +360,8 @@ if not _DEV:
         # Subdomenlarga ham qo'llash (va brauzerlarning preload ro'yxati) — alohida: HTTPS'siz bitta subdomen
         # bo'lsa, u bir yilga ochilmay qoladi. Barcha subdomenlar HTTPS'da bo'lsa: HSTS_SUBDOMENLAR=True
         SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_PRELOAD = env_bool('HSTS_SUBDOMENLAR', False)
-    # Productionda CORS'ni cheklash (kerak bo'lsa .env orqali kengaytiriladi)
-    CORS_ALLOW_ALL_ORIGINS = env_bool('CORS_ALLOW_ALL', False)
     # Sessiya 7 kun (standart 2 hafta o'rniga)
     SESSION_COOKIE_AGE = 7 * 24 * 3600
-    SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
     # Admin manzili standart 'admin/' qolsa — ogohlantiramiz (bot'lar aynan shuni qidiradi)
     if os.environ.get('ADMIN_URL', 'admin/').strip('/') == 'admin':
         import warnings
@@ -349,6 +371,17 @@ if not _DEV:
 # Har doim (DEBUG'da ham). Django standarti 'same-origin' boshqa saytlarga Referer yubormaydi —
 # OpenStreetMap esa Referer'siz xarita so'rovlarini 403 bilan bloklaydi ("osm.wiki/Blocked").
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+# ── Har doim yoqilgan (DEBUG'da ham) brauzer himoyasi ──
+# DEBUG'da o'chirib qo'yilsa, lokal tarmoqdagi begona qurilma saytni iframe'ga solib
+# clickjacking qilishi mumkin edi (telefon testi LAN orqali ishlaydi).
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = False   # JS fetch ba'zi sahifalarda token'ni cookie'dan o'qiydi
 
 # Content-Security-Policy — XSS'ga qarshi ikkinchi himoya qatlami: skript/uslub/shrift faqat o'z sayt va
 # ishlatiladigan CDN'lardan (ular SRI bilan), ma'lumot faqat o'z saytga va xarita xizmatlariga yuboriladi,

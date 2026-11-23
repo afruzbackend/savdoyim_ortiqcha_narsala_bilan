@@ -18,7 +18,7 @@
     </div>
     <div style="font-size:20px;font-weight:800;">{{ profil_user.first_name|default:profil_user.username }}</div>
     <div style="margin-top:6px;">
-      <span class="status status-blue">{{ rol_display }}</span>
+      {% if rol_display %}<span class="status status-blue">{{ rol_display }}</span>{% endif %}
       {% if profil_user.tasdiqlangan %}
         <span class="status status-green"><i class="fas fa-check-circle"></i> Tasdiqlangan</span>
       {% else %}

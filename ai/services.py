@@ -86,15 +86,22 @@ def _davr_oralig(davr):
 # ═══════════════════════════════════════════════════════════
 def _tan_narx(dokon, boshi, oxiri):
     """Sotilgan mahsulotlarning TAN NARXI (sotib olish narxi bo'yicha).
-    Mahsulot o'chirilgan bo'lsa (mahsulot=None) — hisobga olinmaydi."""
+    Sotuv paytida muhrlangan sotib_olish_narxi ishlatiladi. Agar u 0 bo'lsa (eski cheklar),
+    fallback sifatida mahsulotning hozirgi sotib_olish_narxi olinadi."""
     from kassa.models import SavdoChekMahsulot
+    from django.db.models import Case, When
+    tan_narx_expr = Case(
+        When(sotib_olish_narxi__gt=0, then=F('sotib_olish_narxi')),
+        default=F('mahsulot__sotib_olish_narxi'),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
     agg = (
         SavdoChekMahsulot.objects
         .filter(chek__dokon=dokon, mahsulot__isnull=False,
                 chek__yaratilgan__gte=boshi, chek__yaratilgan__lt=oxiri)
         .aggregate(
             s=Coalesce(
-                Sum(F('soni') * F('mahsulot__sotib_olish_narxi'),
+                Sum(F('soni') * tan_narx_expr,
                     output_field=DecimalField(max_digits=18, decimal_places=2)),
                 Decimal('0'),
             )

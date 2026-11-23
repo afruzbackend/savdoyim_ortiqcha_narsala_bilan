@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load savdo_extras %}
 {% block title %}Soliq Hisobi{% endblock %}
 {% block page_title %}Soliq Hisobi{% endblock %}
 {% block page_sub %}Avtomatik hisoblash{% endblock %}
@@ -7,23 +8,23 @@
 <div class="stats-grid">
   <div class="stat-card blue">
     <div class="stat-label"><i class="fas fa-sun"></i> Kunlik Savdo</div>
-    <div class="stat-value">{{ kunlik.savdo|floatformat:0 }}</div>
-    <div class="stat-sub">Soliq: {{ kunlik.soliq|floatformat:0 }} UZS</div>
+    <div class="stat-value">{{ kunlik.savdo|pul }}</div>
+    <div class="stat-sub">Soliq: {{ kunlik.soliq|pul }} UZS</div>
   </div>
   <div class="stat-card green">
     <div class="stat-label"><i class="fas fa-calendar-week"></i> Haftalik Savdo</div>
-    <div class="stat-value">{{ haftalik.savdo|floatformat:0 }}</div>
-    <div class="stat-sub">Soliq: {{ haftalik.soliq|floatformat:0 }} UZS</div>
+    <div class="stat-value">{{ haftalik.savdo|pul }}</div>
+    <div class="stat-sub">Soliq: {{ haftalik.soliq|pul }} UZS</div>
   </div>
   <div class="stat-card warn">
     <div class="stat-label"><i class="fas fa-calendar-alt"></i> Oylik Savdo</div>
-    <div class="stat-value">{{ oylik.savdo|floatformat:0 }}</div>
-    <div class="stat-sub">Soliq: {{ oylik.soliq|floatformat:0 }} UZS</div>
+    <div class="stat-value">{{ oylik.savdo|pul }}</div>
+    <div class="stat-sub">Soliq: {{ oylik.soliq|pul }} UZS</div>
   </div>
   <div class="stat-card purple">
     <div class="stat-label"><i class="fas fa-calendar"></i> Yillik Savdo</div>
-    <div class="stat-value">{{ yillik.savdo|floatformat:0 }}</div>
-    <div class="stat-sub">Soliq: {{ yillik.soliq|floatformat:0 }} UZS</div>
+    <div class="stat-value">{{ yillik.savdo|pul }}</div>
+    <div class="stat-sub">Soliq: {{ yillik.soliq|pul }} UZS</div>
   </div>
 </div>
 

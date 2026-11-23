@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load savdo_extras %}
 {% block title %}Inventarizatsiya{% endblock %}
 {% block page_title %}Inventarizatsiya{% endblock %}
 {% block page_sub %}Ombor sanog'i — tizim soni bilan real sonni solishtiring{% endblock %}
@@ -76,7 +77,7 @@
           {% else %}<span style="color:var(--text3);">0</span>{% endif %}
         </td>
         <td style="text-align:right;font-weight:600;{% if s.kamomad_qiymat %}color:var(--danger);{% else %}color:var(--text3);{% endif %}">
-          {% if s.kamomad_qiymat %}−{{ s.kamomad_qiymat|floatformat:0 }} UZS{% else %}—{% endif %}
+          {% if s.kamomad_qiymat %}−{{ s.kamomad_qiymat|pul }} UZS{% else %}—{% endif %}
         </td>
         <td style="text-align:right;">
           <a href="{% url 'inventarizatsiya_detail' s.id %}" class="btn btn-outline btn-sm">

@@ -276,6 +276,19 @@ class ParolTiklashKirganTest(Asos):
         r = self.client.get(reverse('forgot_password'))
         self.assertEqual(r.status_code, 302)
 
+    def test_sozlamadan_chiqib_tiklashga_otadi(self):
+        """Sozlamalardagi "Eski parolni unutdingizmi?": chiqadi va tiklash sahifasiga o'tadi."""
+        self.client.force_login(self.egasi)
+        r = self.client.post(reverse('logout'), {'keyin': 'parol'})
+        self.assertRedirects(r, reverse('forgot_password'), fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(self.client.get(reverse('forgot_password')).status_code, 200)
+
+    def test_chiqish_boshqa_manzilga_yonaltirmaydi(self):
+        self.client.force_login(self.egasi)
+        r = self.client.post(reverse('logout'), {'keyin': 'https://yomon.example'})
+        self.assertRedirects(r, reverse('login'), fetch_redirect_response=False)
+
 
 class AdminYopiqTest(TestCase):
     """Django admin internetdan yopiq: nginx orqali kelgan so'rov (X-Forwarded-For bor yoki unix-soket —

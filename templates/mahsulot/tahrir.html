@@ -174,20 +174,20 @@
         <td style="white-space:nowrap;color:var(--text3);font-size:13px;">{{ t.sana|date:"d.m.Y H:i" }}</td>
         <td>
           {% if t.narx_ozgardi %}
-            <span style="color:var(--text3);">{{ t.eski_narx|floatformat:0 }}</span>
+            <span style="color:var(--text3);">{{ t.eski_narx|pul }}</span>
             <i class="fas fa-arrow-right" style="font-size:10px;color:var(--text3);"></i>
-            <span class="{% if t.yangi_narx > t.eski_narx %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_narx|floatformat:0 }}</span>
+            <span class="{% if t.yangi_narx > t.eski_narx %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_narx|pul }}</span>
           {% else %}
-            <span style="color:var(--text3);">{{ t.yangi_narx|floatformat:0 }}</span>
+            <span style="color:var(--text3);">{{ t.yangi_narx|pul }}</span>
           {% endif %}
         </td>
         <td>
           {% if t.sotib_ozgardi %}
-            <span style="color:var(--text3);">{{ t.eski_sotib|floatformat:0 }}</span>
+            <span style="color:var(--text3);">{{ t.eski_sotib|pul }}</span>
             <i class="fas fa-arrow-right" style="font-size:10px;color:var(--text3);"></i>
-            <span class="{% if t.yangi_sotib > t.eski_sotib %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_sotib|floatformat:0 }}</span>
+            <span class="{% if t.yangi_sotib > t.eski_sotib %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_sotib|pul }}</span>
           {% else %}
-            <span style="color:var(--text3);">{{ t.yangi_sotib|floatformat:0 }}</span>
+            <span style="color:var(--text3);">{{ t.yangi_sotib|pul }}</span>
           {% endif %}
         </td>
         <td style="font-size:13px;color:var(--text2);">{% if t.kim %}{{ t.kim.first_name|default:t.kim.username }}{% else %}—{% endif %}</td>

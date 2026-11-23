@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load savdo_extras %}
 {% block title %}Smena natijasi{% endblock %}
 {% block page_title %}Smena yopildi{% endblock %}
 {% block page_sub %}Sizning smena natijangiz{% endblock %}
@@ -18,20 +19,20 @@
   <div class="stats-grid" style="margin-bottom:16px;">
     <div class="stat-card blue">
       <div class="stat-label"><i class="fas fa-coins"></i> Jami savdo</div>
-      <div class="stat-value" style="font-size:20px;">{{ natija.jami_savdo|floatformat:0 }}</div>
+      <div class="stat-value" style="font-size:20px;">{{ natija.jami_savdo|pul }}</div>
       <div class="stat-sub">so'm</div>
     </div>
     <div class="stat-card green">
       <div class="stat-label"><i class="fas fa-cash-register"></i> Kassaga tushgan</div>
-      <div class="stat-value" style="font-size:20px;">{{ natija.kassaga_tushgan|floatformat:0 }}</div>
+      <div class="stat-value" style="font-size:20px;">{{ natija.kassaga_tushgan|pul }}</div>
       <div class="stat-sub">{{ natija.chek_soni }} ta chek</div>
     </div>
   </div>
 
   <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;padding:12px;border-radius:10px;background:var(--bg3);margin-bottom:16px;">
-    <span>💵 Naqd: <b>{{ natija.naqd|floatformat:0 }}</b></span>
-    <span>💳 Karta: <b>{{ natija.karta|floatformat:0 }}</b></span>
-    <span>📋 Qarz: <b>{{ natija.qarz|floatformat:0 }}</b></span>
+    <span>💵 Naqd: <b>{{ natija.naqd|pul }}</b></span>
+    <span>💳 Karta: <b>{{ natija.karta|pul }}</b></span>
+    <span>📋 Qarz: <b>{{ natija.qarz|pul }}</b></span>
   </div>
 
   {% if natija.verka_holati != 'yoq' %}
@@ -43,19 +44,19 @@
       🧮 Naqd verka (Z-hisobot)
     </div>
     <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;">
-      <span style="color:var(--text3);">Boshlang'ich naqd</span><b>{{ natija.boshlangich_naqd|floatformat:0 }}</b></div>
+      <span style="color:var(--text3);">Boshlang'ich naqd</span><b>{{ natija.boshlangich_naqd|pul }}</b></div>
     <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;">
-      <span style="color:var(--text3);">Tizim kutgan naqd</span><b>{{ natija.kutilgan_naqd|floatformat:0 }}</b></div>
+      <span style="color:var(--text3);">Tizim kutgan naqd</span><b>{{ natija.kutilgan_naqd|pul }}</b></div>
     <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;">
-      <span style="color:var(--text3);">Siz sanagan naqd</span><b>{{ natija.real_naqd|floatformat:0 }}</b></div>
+      <span style="color:var(--text3);">Siz sanagan naqd</span><b>{{ natija.real_naqd|pul }}</b></div>
     <div style="display:flex;justify-content:space-between;font-size:15px;padding:8px 0 0;margin-top:6px;border-top:1px dashed var(--border);">
       <span style="font-weight:700;">Farq</span>
       {% if natija.verka_holati == 'mos' %}
         <b style="color:var(--accent3);">✅ 0 · to'g'ri</b>
       {% elif natija.verka_holati == 'kamomad' %}
-        <b style="color:var(--danger);">⛔ Kamomad {{ natija.naqd_farq|floatformat:0 }}</b>
+        <b style="color:var(--danger);">⛔ Kamomad {{ natija.naqd_farq|pul }}</b>
       {% else %}
-        <b style="color:var(--warn);">⚠️ Ortiqcha +{{ natija.naqd_farq|floatformat:0 }}</b>
+        <b style="color:var(--warn);">⚠️ Ortiqcha +{{ natija.naqd_farq|pul }}</b>
       {% endif %}
     </div>
   </div>
@@ -67,7 +68,7 @@
     {% for m in natija.top %}
     <div style="display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid var(--border);">
       <span>{{ forloop.counter }}. {{ m.mahsulot_nomi }}</span>
-      <span style="color:var(--text2);">{{ m.jami_soni }} dona · {{ m.summa|floatformat:0 }} so'm</span>
+      <span style="color:var(--text2);">{{ m.jami_soni }} dona · {{ m.summa|pul }} so'm</span>
     </div>
     {% endfor %}
   </div>

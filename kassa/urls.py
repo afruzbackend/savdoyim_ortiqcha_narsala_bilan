@@ -6,6 +6,7 @@ urlpatterns = [
     path('kassa/savat/', views.savat_action, name='kassa_savat'),
     path('kassa/savdo/', views.savdo_qilish, name='savdo_qilish'),
     path('kassa/skan/', views.kassa_skan, name='kassa_skan'),
+    path('kassa/tezkor-mahsulot/', views.kassa_tezkor_mahsulot, name='kassa_tezkor_mahsulot'),
     path('kassa/oflayn-sinx/', views.kassa_oflayn_sinx, name='kassa_oflayn_sinx'),
     path('kassa/smena/ochish/', views.smena_ochish, name='smena_ochish'),
     path('kassa/smena/yopish/', views.smena_yopish, name='smena_yopish'),

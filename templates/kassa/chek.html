@@ -121,9 +121,15 @@
     <button type="button" data-en="80" onclick="chekEn(80)">80 mm</button>
   </div>
 
-  <div class="actions">
-    <button class="btn btn-p" onclick="window.print()">🖨 Chop etish</button>
-    <a class="btn btn-o" href="{% url 'kassa' %}">Yangi savdo</a>
+  <div class="actions" style="display:flex;flex-direction:column;gap:8px;">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-p" onclick="window.print()"><i class="fas fa-print"></i> Chop etish</button>
+      <button class="btn" style="background:#2563eb;color:#fff;" onclick="bluetoothChopEt()"><i class="fas fa-bluetooth"></i> Bluetooth</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-o" onclick="chekUlash()"><i class="fas fa-share-nodes"></i> Chekni ulashish (Telegram)</button>
+      <a class="btn btn-o" href="{% url 'kassa' %}">Yangi savdo</a>
+    </div>
   </div>
 
   <div class="foot">© 2026 Savdoyim · raqamli chek</div>
@@ -171,6 +177,82 @@ function chekEn(en){
 let _en = 80;
 try { _en = Number(localStorage.getItem('chek_en')) || 80; } catch(e) {}
 chekEn(_en);
+
+// Chekni Telegram yoki boshqa ilovalarga matn sifatida ulashish (bepul)
+function chekUlash(){
+  const matn = `🧾 SAVDOYIM CHEK #{{ chek.id }}
+🏪 {{ chek.dokon.dokon_nomi|default:"Do'kon" }}
+📅 {{ chek.yaratilgan|date:"d.m.Y H:i" }}
+--------------------------------
+{% for item in items %}• {{ item.mahsulot_nomi }}: {{ item.soni|son }} x {{ item.narx|pul }} = {{ item.jami|pul }} so'm
+{% endfor %}--------------------------------
+JAMI: {{ chek.jami|pul }} so'm
+To'lov: {{ chek.get_tolash_turi_display }}
+{% if chek.qaytim %}Qaytim: {{ chek.qaytim|pul }} so'm
+{% endif %}
+Xaridingiz uchun rahmat!`;
+
+  if(navigator.share){
+    navigator.share({title: "Chek #{{ chek.id }}", text: matn}).catch(() => {});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(matn).then(() => alert("Chek matni nusxalandi! Telegramga qo'yishingiz mumkin."));
+  } else {
+    alert("Chek:\n" + matn);
+  }
+}
+
+// Bluetooth termal printerga to'g'ridan-to'g'ri chop etish (ESC/POS)
+async function bluetoothChopEt(){
+  if(!navigator.bluetooth){
+    alert("Ushbu brauzerda to'g'ridan-to'g'ri Bluetooth qo'llab-quvvatlanmaydi. Tepadagi 'Chop etish' tugmasidan foydalaning.");
+    window.print();
+    return;
+  }
+  try{
+    const qurilma = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [
+        '000018f0-0000-1000-8000-00805f9b34fb', // Standard POS printer service
+        'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+      ]
+    });
+    const server = await qurilma.gatt.connect();
+    // Hizmatlarni olish
+    let service, char;
+    for(const sId of ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '49535343-fe7d-4ae5-8fa9-9fafd205e455']){
+      try{ service = await server.getPrimaryService(sId); if(service) break; }catch(_){}
+    }
+    if(service){
+      const chars = await service.getCharacteristics();
+      char = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+    }
+    if(!char){
+      alert("Bluetooth printer xizmati topilmadi. Tizim orqali chop etilmoqda.");
+      window.print();
+      return;
+    }
+    // ESC/POS buyruqlarini yig'ish (UTF-8)
+    const enc = new TextEncoder();
+    const init = new Uint8Array([0x1B, 0x40, 0x1B, 0x61, 0x01]); // Reset + Center
+    const cut = new Uint8Array([0x1D, 0x56, 0x41, 0x03]);        // Cut paper
+    const matnBytes = enc.encode("\n" + "{{ chek.dokon.dokon_nomi|default:'Savdoyim' }}\n" +
+                                 "Chek #{{ chek.id }} · {{ chek.yaratilgan|date:'d.m.Y H:i' }}\n" +
+                                 "--------------------------------\n" +
+                                 "{% for item in items %}{{ item.mahsulot_nomi }}\n  {{ item.soni|son }} x {{ item.narx|pul }} = {{ item.jami|pul }}\n{% endfor %}" +
+                                 "--------------------------------\n" +
+                                 "JAMI: {{ chek.jami|pul }} UZS\n\n\n");
+    await char.writeValue(init);
+    await char.writeValue(matnBytes);
+    await char.writeValue(cut);
+    alert("Chek Bluetooth printerga yuborildi!");
+  }catch(e){
+    if(e.name !== 'NotFoundError'){
+      alert("Bluetooth xatosi: " + e.message + "\nTizim orqali chop etiladi.");
+      window.print();
+    }
+  }
+}
 // ?print=1 bo'lsa darhol chop etish oynasi (kassadan avtomatik chop uchun)
 if (new URLSearchParams(location.search).get('print') === '1') window.addEventListener('load', () => setTimeout(() => window.print(), 300));
 </script>

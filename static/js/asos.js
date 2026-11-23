@@ -406,3 +406,13 @@ async function apiGet(url) {
     inp.dispatchEvent(new Event('change', { bubbles: true }));
   }, true);
 })();
+
+/* ── Telefonda tepadagi panel tugmalari faqat ikonka bo'lib qoladi — yozuvi aria-label/title'ga o'tadi ── */
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.topbar-right > .btn').forEach(b => {
+    const matn = b.textContent.replace(/\s+/g, ' ').trim();
+    if (!matn) return;
+    if (!b.hasAttribute('aria-label')) b.setAttribute('aria-label', matn);
+    if (!b.hasAttribute('title')) b.setAttribute('title', matn);
+  });
+});

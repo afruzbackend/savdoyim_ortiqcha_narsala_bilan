@@ -81,7 +81,7 @@
 <div class="stats-grid" style="margin-bottom:20px;">
   <div class="stat-card blue">
     <div class="stat-label"><i class="fas fa-coins"></i> Jami savdo</div>
-    <div class="stat-value" style="font-size:22px;">{{ jami_summa|floatformat:0 }}</div>
+    <div class="stat-value" style="font-size:22px;">{{ jami_summa|pul }}</div>
     <div class="stat-sub">so'm (bekorlarsiz)</div>
   </div>
   <div class="stat-card green">
@@ -119,7 +119,7 @@
         <td style="font-weight:800;">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</td>
         <td style="font-weight:700;">{{ d.dokon__dokon_nomi|default:"—" }}</td>
         <td>{{ d.soni }} ta</td>
-        <td style="color:var(--accent);font-weight:800;">{{ d.summa|floatformat:0 }} so'm</td>
+        <td style="color:var(--accent);font-weight:800;">{{ d.summa|pul }} so'm</td>
       </tr>
       {% endfor %}
     </table>

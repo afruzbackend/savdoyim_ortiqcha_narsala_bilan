@@ -150,6 +150,10 @@ class SavdoChekMahsulot(models.Model):
     )
     mahsulot_nomi = models.CharField(max_length=200)
     ikpu = models.CharField(max_length=17, blank=True, default='')   # sotuv paytidagi IKPU (o'zgarmaydi)
+    sotib_olish_narxi = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text="Sotuv paytidagi tan narx (aniq foyda hisobi uchun muhrlanadi)"
+    )
     soni = models.DecimalField(max_digits=12, decimal_places=3)
     narx = models.DecimalField(max_digits=12, decimal_places=2)
     jami = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -341,13 +345,14 @@ class KassaOnlaynTolov(models.Model):
     (eski yozuvlarda — TezCheck). To'langach sotuv (SavdoChek) shu yozuvga bog'lanadi.
 
     Karta (P2P) holatlari: kutilmoqda -> (mijoz «To'ladim» bosdi) tekshirilmoqda -> (egasi SMS'ni ko'rib) tolandi | bekor."""
-    HOLAT = [('kutilmoqda', "To'lov kutilmoqda"), ('tekshirilmoqda', "Mijoz to'ladi — tekshirilmoqda"),
-             ('tolandi', "To'landi"), ('bekor', 'Bekor')]
+    HOLAT = [('kutilmoqda', "To'lov kutilmoqda"), ('tekshirilmoqda', "Mijoz to'ladi - tekshirilmoqda"),
+             ('tolandi', "To'landi"), ('bekor', 'Bekor'),
+             ('qaytarish_kutilmoqda', "Qaytarish kutilmoqda (qo'lda)")]
     PROVAYDER = [('tezcheck', 'TezCheck'), ('payme', "Payme (to'g'ridan-to'g'ri)"), ('karta', "Karta (P2P)")]
     KANAL_NOMI = {'payme': 'Payme', 'click': 'Click', 'uzum': 'Uzum', 'karta': 'Karta'}
     dokon = models.ForeignKey(DokonEgasiProfil, on_delete=models.CASCADE, related_name='kassa_onlayn_tolovlar')
     summa = models.DecimalField(max_digits=15, decimal_places=2)
-    holat = models.CharField(max_length=16, choices=HOLAT, default='kutilmoqda')
+    holat = models.CharField(max_length=24, choices=HOLAT, default='kutilmoqda')
     provayder = models.CharField(max_length=10, choices=PROVAYDER, default='payme')
     tashqi_id = models.CharField(max_length=64, blank=True, db_index=True,
                                  help_text="Payme tranzaksiya id")
@@ -363,6 +368,8 @@ class KassaOnlaynTolov(models.Model):
     payme_bajarildi = models.BigIntegerField(null=True, blank=True)
     payme_bekor = models.BigIntegerField(null=True, blank=True)
     bekor_sabab = models.SmallIntegerField(null=True, blank=True)
+    # Qo'lda tekshirish kerak bo'lgan holatlar (refund bajarilmadi, savat summasi mos emas) izohi
+    izoh = models.CharField(max_length=255, blank=True)
     # ── Karta (P2P) ──
     # Ochiq to'lov sahifasi kaliti (/checkout/tolov/<token>/) — QR shu sahifaga olib boradi. Payme yozuvlarida bo'sh.
     token = models.UUIDField(null=True, blank=True, unique=True, editable=False)

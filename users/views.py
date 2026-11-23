@@ -542,8 +542,8 @@ def register_view(request):
                 messages.success(request, "So'rov yuborildi! Dokon egasi tasdiqlashini kuting.")
 
             elif rol == 'zavod':
-                user.tasdiqlangan = True
-                user.save()
+                # O'zini zavod deb ro'yxatdan o'tkazish — administrator tasdiqlamaguncha
+                # B2B bozorda ko'rinmaydi va panelga kirmaydi (users.middleware.TasdiqKutilmoqda).
                 ZavodProfil.objects.create(
                     foydalanuvchi=user,
                     kompaniya_nomi=data.get('kompaniya_nomi', '').strip(),
@@ -551,20 +551,20 @@ def register_view(request):
                     mahsulot_turi=data.get('mahsulot_turi', ''),
                     manzil=data.get('manzil', ''),
                     telefon=telefon,
+                    tasdiqlangan=False,
                 )
-                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                messages.info(request, "Arizangiz qabul qilindi. Administrator tasdiqlagach panel ochiladi.")
                 login(request, user)
                 return _redirect_by_role(user)
 
             elif rol == 'distribyutor':
-                user.tasdiqlangan = True
-                user.save()
                 zp = DistribyutorProfil.objects.create(
                     foydalanuvchi=user,
                     kompaniya_nomi=data.get('kompaniya_nomi', ''),
                     soliq_raqami=data.get('soliq_raqami', ''),
                     mchj_nomi=data.get('mchj_nomi', ''),
                     mahsulot_turi=data.get('mahsulot_turi', ''),
+                    tasdiqlangan=False,
                 )
                 if 'hujjat' in request.FILES:
                     from .validators import hujjat_kengaytma, hujjat_hajmi
@@ -576,7 +576,7 @@ def register_view(request):
                         zp.save()
                     except ValidationError as e:
                         messages.warning(request, "Hujjat qabul qilinmadi: " + " ".join(e.messages))
-                messages.success(request, "Muvaffaqiyatli ro'yxatdan o'tdingiz!")
+                messages.info(request, "Arizangiz qabul qilindi. Administrator tasdiqlagach panel ochiladi.")
                 login(request, user)
                 return _redirect_by_role(user)
 
@@ -614,6 +614,9 @@ def logout_view(request):
     if request.method != 'POST':
         return redirect('home')
     logout(request)
+    # Sozlamalardagi "Eski parolni unutdingizmi?" — chiqib, parolni tiklash sahifasiga (manzil qat'iy, ochiq redirect yo'q)
+    if request.POST.get('keyin') == 'parol':
+        return redirect('forgot_password')
     return redirect('login')
 
 
@@ -781,36 +784,43 @@ def dokon_egasi_dashboard(request):
     from mahsulot.models import Mahsulot
 
     kassa = Kassa.objects.filter(dokon=profil).first()
-    mahsulotlar = list(Mahsulot.objects.filter(dokon=profil))
+    # Butun katalogни xotiraga yuklamaymiz: 5 000+ mahsulotli do'konda har sahifa ochilishida
+    # o'nlab MB Python obyekti yaratilardi. Faqat SONI va "tugayotgan" RO'YXATI (15 ta) kerak.
+    from django.db.models import F
+    _mahsulot = Mahsulot.objects.filter(dokon=profil)
+    mahsulot_soni = _mahsulot.count()
     # "Tugayotgan" stat kartasi uchun — faqat FAOL (sotiladigan) mahsulotlar
     # (nofaol/yashirilgan mahsulot bejiz sanalmasligi uchun).
-    tugayotgan = [m for m in mahsulotlar if m.faol and m.soni <= m.minimum_son]
+    _tugayotgan = _mahsulot.filter(faol=True, soni__lte=F('minimum_son'))
+    tugayotgan = list(_tugayotgan.order_by('soni').only('id', 'nomi', 'soni', 'birlik', 'minimum_son')[:15])
+    tugayotgan_soni = _tugayotgan.count()
     qarzlar = QarzDaftar.objects.filter(dokon=profil, to_langan=False)
+    qarzlar_soni = qarzlar.count()
+    qarzlar = list(qarzlar.only('mijoz_ism', 'mijoz_telefon', 'summa', 'yaratilgan').order_by('-yaratilgan')[:8])
 
     kutilmoqda_soni = SotuvchiProfil.objects.filter(
         dokon=profil, sorov_holati='kutilmoqda'
     ).count()
 
     # Yillik savdo (12 oy) — trading chart uchun. 30 mln = to'la (100%).
+    # BITTA so'rov: 12 marta alohida SUM() yuborilmaydi (har biri jadvalni skanlaydi).
     from kassa.models import SavdoChek
     from django.db.models import Sum
+    from django.db.models.functions import TruncMonth
     from datetime import date
-    import calendar
     _OY = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
     bugun = timezone.localdate()
+    oylik = {}
+    for r in (SavdoChek.objects.filter(dokon=profil, yaratilgan__year=bugun.year)
+              .annotate(oy=TruncMonth('yaratilgan')).values('oy').annotate(s=Sum('jami'))):
+        if r['oy']:
+            oylik[r['oy'].month] = float(r['s'] or 0)
     yillik_data = []
     for oy in range(1, 13):
-        bosh = date(bugun.year, oy, 1)
-        _, oxir = calendar.monthrange(bugun.year, oy)
-        oxir_d = date(bugun.year, oy, oxir)
-        if bosh > bugun:
+        if date(bugun.year, oy, 1) > bugun:
             summa = None  # kelgusi oy
         else:
-            summa = float(SavdoChek.objects.filter(
-                dokon=profil,
-                yaratilgan__gte=kun_boshi(bosh),
-                yaratilgan__lt=kun_oxiri(min(oxir_d, bugun)),
-            ).aggregate(s=Sum('jami'))['s'] or 0)
+            summa = oylik.get(oy, 0.0)
         foiz = min(round(summa / 30_000_000 * 100, 1), 100) if summa else 0
         yillik_data.append({'nom': _OY[oy - 1], 'summa': summa, 'foiz': foiz})
 
@@ -833,7 +843,7 @@ def dokon_egasi_dashboard(request):
     # ── Onboarding checklist (yangi do'kon 5 daqiqada ishga tushsin) ──
     # Progress to'g'ridan-to'g'ri ma'lumotdan hisoblanadi — MIGRATSIYA KERAK EMAS.
     # Majburiy qadamlar (mahsulot + savdo) tugagach checklist o'zi yo'qoladi.
-    _mahsulot_bor = len(mahsulotlar) > 0
+    _mahsulot_bor = mahsulot_soni > 0
     _savdo_bor = SavdoChek.objects.filter(dokon=profil).exists()
     _manzil_bor = bool((profil.manzil or '').strip())
     _sotuvchi_bor = SotuvchiProfil.objects.filter(
@@ -862,9 +872,11 @@ def dokon_egasi_dashboard(request):
         'onboarding': onboarding,
         'profil': profil,
         'kassa': kassa,
-        'mahsulotlar': mahsulotlar,
+        'mahsulot_soni': mahsulot_soni,
         'tugayotgan': tugayotgan,
+        'tugayotgan_soni': tugayotgan_soni,
         'qarzlar': qarzlar,
+        'qarzlar_soni': qarzlar_soni,
         'kutilmoqda_soni': kutilmoqda_soni,
         'yillik_data': yillik_data,
         'ogohlantirishlar': ogohlantirishlar,
@@ -886,15 +898,22 @@ def sotuvchi_dashboard(request):
     from kassa.models import Kassa, QarzDaftar
 
     dokon = profil.dokon
-    mahsulotlar = list(Mahsulot.objects.filter(dokon=dokon)) if dokon else []
+    from django.db.models import F
+    _mahsulot = Mahsulot.objects.filter(dokon=dokon) if dokon else Mahsulot.objects.none()
+    mahsulot_soni = _mahsulot.count()
+    # Faqat KAM QOLGANLAR (butun katalog xotiraga yuklanmaydi)
+    kam_qoldilar = (list(_mahsulot.filter(faol=True, soni__lte=F('minimum_son'))
+                         .only('id', 'nomi', 'soni', 'birlik')[:20]) if dokon else [])
     kassa = Kassa.objects.filter(dokon=dokon).first() if dokon else None
-    qarzlar = QarzDaftar.objects.filter(dokon=dokon, to_langan=False) if dokon else []
+    _qarzlar = QarzDaftar.objects.filter(dokon=dokon, to_langan=False) if dokon else QarzDaftar.objects.none()
+    qarzlar_soni = _qarzlar.count()
 
     return render(request, 'sotuvchi/dashboard.html', {
         'profil': profil,
-        'mahsulotlar': mahsulotlar,
+        'mahsulot_soni': mahsulot_soni,
+        'kam_qoldilar': kam_qoldilar,
         'kassa': kassa,
-        'qarzlar': qarzlar,
+        'qarzlar_soni': qarzlar_soni,
     })
 
 
@@ -912,10 +931,12 @@ def distribyutor_dashboard(request):
     from yetkazib_beruvchi import services as hisob
 
     # Faqat o'z ombori (katalog) — do'konlarga o'tgan nusxalar emas
+    from django.db.models import F
     katalog = Mahsulot.objects.filter(distribyutor=profil, dokon__isnull=True)
     mahsulot_soni = katalog.count()
-    kam_mahsulotlar = [m for m in katalog.filter(faol=True).order_by('soni')[:200]
-                       if m.soni <= m.minimum_son][:15]
+    kam_mahsulotlar = list(katalog.filter(faol=True, soni__lte=F('minimum_son'))
+                           .order_by('soni')
+                           .only('id', 'nomi', 'soni', 'birlik', 'minimum_son')[:15])
     buyurtmalar = (Buyurtma.objects.filter(distribyutor=profil).select_related('dokon')
                    .order_by('-yaratilgan')[:15])
     yangi_buyurtmalar = Buyurtma.objects.filter(distribyutor=profil, holat='yangi').count()
@@ -1265,7 +1286,7 @@ def profil_view(request):
 
     return render(request, 'profil.html', {
         'profil_user': user,
-        'rol_display': user.get_rol_display(),
+        'rol_display': user.get_rol_display() if user.rol else ('Administrator' if user.is_staff else ''),
         'fields': fields,
     })
 
@@ -1380,10 +1401,11 @@ def settings_action(request):
             return JsonResponse({'ok': False, 'message': _parol_xatolari(e)}, status=400)
         user.set_password(yangi)
         user.save(update_fields=['password'])
+        # Boshqa qurilmalardagi sessiyalar, API token va Telegram bog'lanishi bekor qilinadi (yangi nonce),
+        # KEYIN joriy sessiya yangi hash bilan yangilanadi — aks holda o'zi ham tizimdan chiqib ketardi.
+        foydalanuvchi_kirishlarini_bekor_qil(user)
         from django.contrib.auth import update_session_auth_hash
         update_session_auth_hash(request, user)
-        # Boshqa qurilmalardagi sessiyalar, API token va Telegram bog'lanishi bekor qilinadi
-        foydalanuvchi_kirishlarini_bekor_qil(user, joriy_sessiya=request.session.session_key)
         return JsonResponse({'ok': True, 'message': 'Parol muvaffaqiyatli o\'zgartirildi.'})
 
     # ── Email o'zgartirish: 1) kod yuborish ──

@@ -165,7 +165,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Tizimga kirmagan": "Не авторизован",
 
       // Rollar
-      "Dokon Egasi": "Владелец магазина", "Do'kon egasining": "Владельца магазина",
+      "Do'kon Egasi": "Владелец магазина", "Do'kon tanlanmagan": "Магазин не выбран", "Administrator": "Администратор", "Do'kon egasining": "Владельца магазина",
       "Yetkazib Beruvchi": "Поставщик", "Distribyutor": "Дистрибьютор", "Distribyutorlar": "Дистрибьюторы",
       "Mijoz": "Клиент", 
 
@@ -222,8 +222,8 @@ window.SAVDOYIM_I18N_DICT = {
       "Kod muddati tugadi. Qayta kod yuboring.": "Срок кода истёк. Отправьте код заново.",
 
       // Do'kon / kompaniya ma'lumotlari
-      "Dokon ma'lumotlari": "Данные магазина", "Dokon nomi": "Название магазина",
-      "Dokon manzili": "Адрес магазина", "Distribyutor ma'lumotlari": "Данные дистрибьютора",
+      "Do'kon ma'lumotlari": "Данные магазина", "Do'kon nomi": "Название магазина",
+      "Do'kon manzili": "Адрес магазина", "Distribyutor ma'lumotlari": "Данные дистрибьютора",
       "Distribyutor nomi": "Название компании", "MCHJ nomi": "Название ООО",
       "Soliq raqami": "ИНН", "Soliq raqami (INN)": "ИНН",
       "Transport ma'lumotlari": "Данные транспорта", "Transport turi": "Тип транспорта",
@@ -356,7 +356,7 @@ window.SAVDOYIM_I18N_DICT = {
       // Platforma tavsifi (footer / about)
       "Biznes boshqaruv tizimi": "Система управления бизнесом",
       "Asoschi": "Основатель", "GPS yoqish": "Включить GPS", "GPS yoqing": "Включите GPS",
-      "GPS orqali eng yaqin dokondan toping": "Найдите ближайший магазин через GPS",
+      "GPS orqali eng yaqin do'kondan toping": "Найдите ближайший магазин через GPS",
       // ── 2026-10-23: kengaytirilgan lug'at (avto-yig'ilgan) ──
       // Navigatsiya (base.html) — yangi bo'limlar
       "Mahsulot qaytarish": "Возврат товара", "Haydovchilar kassasi": "Касса водителей", "Ta'minot": "Снабжение",
@@ -435,7 +435,7 @@ window.SAVDOYIM_I18N_DICT = {
       
       "Telefon raqami *": "Номер телефона *", "Telefon raqami": "Номер телефона", "Faqat raqamlar": "Только цифры",
       "Soliq raqami (STIR)": "ИНН (STIR)", "Toshkent, Yunusobod...": "Ташкент, Юнусабад...",
-      "Dokon joylashuvi": "Расположение магазина", "Hozirgi joylashuvim": "Моё текущее местоположение",
+      "Do'kon joylashuvi": "Расположение магазина", "Hozirgi joylashuvim": "Моё текущее местоположение",
       "Xaritadan tanlash": "Выбрать на карте", "masalan: dokonegasi01": "например: dokonegasi01",
       "Do'kon egasining username'ini kiriting": "Введите логин владельца магазина",
       "'ini kiriting. So'rovingizni u tasdiqlaydi.": ". Он подтвердит ваш запрос.",
@@ -791,9 +791,9 @@ window.SAVDOYIM_I18N_DICT = {
       "Sotuvchi ro'yxatdan o'tganda bu yerda ko'rinadi": "Продавец появится здесь после регистрации",
       "Tugayotgan Mahsulotlar": "Заканчивающиеся товары", "Barcha mahsulotlar yetarli": "Всех товаров достаточно",
       "Qarzlar yo'q": "Долгов нет", "Sotuvchi Dashboard": "Панель продавца", "Sotuvchi Panel": "Панель продавца",
-      "Dokon egasi so'rovingizni ko'rib chiqmoqda.": "Владелец магазина рассматривает ваш запрос.",
+      "Do'kon egasi so'rovingizni ko'rib chiqmoqda.": "Владелец магазина рассматривает ваш запрос.",
       "Tasdiqlangach kirish imkoniga ega bo'lasiz.": "После подтверждения вы получите доступ.",
-      "Afsuski, dokon egasi so'rovingizni rad etdi.": "К сожалению, владелец магазина отклонил ваш запрос.",
+      "Afsuski, do'kon egasi so'rovingizni rad etdi.": "К сожалению, владелец магазина отклонил ваш запрос.",
       "bajarildi": "выполнено",
       // Soliq
       "Soliq Hisobi": "Налоговый учёт", "Avtomatik hisoblash": "Автоматический расчёт",
@@ -960,7 +960,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Ombordan chiqarish faqat do'kon egasiga ruxsat etilgan": "Списание со склада доступно только владельцу магазина",
       "Soni noto'g'ri": "Неверное количество", "Soni 0 dan katta bo'lishi kerak": "Количество должно быть больше 0",
       // Mijoz dashboard (xarita, sevimlilar)
-      "Eng yaqin dokondan toping": "Найдите в ближайшем магазине", "Sevimlilar": "Избранное",
+      "Eng yaqin do'kondan toping": "Найдите в ближайшем магазине", "Sevimlilar": "Избранное",
       "ta mahsulot": "товаров", "ta natija": "результатов", "Sevimlilarga qo'shish": "Добавить в избранное",
       "\" topilmadi": "» не найдено", "muqobil yo'l": "альтернативный маршрут", "(eng qisqa)": "(самый короткий)",
       "GPS qo'llab-quvvatlanmaydi": "GPS не поддерживается", "✅ GPS yoqilgan": "✅ GPS включён",
@@ -1219,7 +1219,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Biz haqimizda &rarr;": "About us →", "Biz haqimizda →": "About us →", "Mehmon": "Guest",
       "Tizimga kirmagan": "Not logged in",
 
-      "Dokon Egasi": "Store owner", "Do'kon egasining": "Store owner's",
+      "Do'kon Egasi": "Store owner", "Do'kon tanlanmagan": "No store selected", "Do'kon egasining": "Store owner's",
       "Yetkazib Beruvchi": "Supplier", "Distribyutor": "Distributor", "Distribyutorlar": "Distributors",
       "Mijoz": "Customer", "Kompaniya": "Company",
 
@@ -1273,8 +1273,8 @@ window.SAVDOYIM_I18N_DICT = {
       "Kod yuborildi. Amal qilish muddati:": "Code sent. Valid for:",
       "Kod muddati tugadi. Qayta kod yuboring.": "Code expired. Send the code again.",
 
-      "Dokon ma'lumotlari": "Store details", "Dokon nomi": "Store name",
-      "Dokon manzili": "Store address", "Distribyutor ma'lumotlari": "Distributor details",
+      "Do'kon ma'lumotlari": "Store details", "Do'kon nomi": "Store name",
+      "Do'kon manzili": "Store address", "Distribyutor ma'lumotlari": "Distributor details",
       "Distribyutor nomi": "Company name", "MCHJ nomi": "LLC name",
       "Soliq raqami": "Tax ID", "Soliq raqami (INN)": "Tax ID (INN)",
       "Transport ma'lumotlari": "Vehicle details", "Transport turi": "Vehicle type",
@@ -1393,7 +1393,7 @@ window.SAVDOYIM_I18N_DICT = {
 
       "Biznes boshqaruv tizimi": "Business management system",
       "Asoschi": "Founder", "GPS yoqish": "Enable GPS", "GPS yoqing": "Enable GPS",
-      "GPS orqali eng yaqin dokondan toping": "Find the nearest store via GPS",
+      "GPS orqali eng yaqin do'kondan toping": "Find the nearest store via GPS",
       // ── 2026-10-23: extended dictionary (auto-collected) ──
       // Navigatsiya (base.html) — yangi bo'limlar
       "Mahsulot qaytarish": "Product return", "Haydovchilar kassasi": "Drivers' cash", "Ta'minot": "Procurement",
@@ -1471,7 +1471,7 @@ window.SAVDOYIM_I18N_DICT = {
       
       "Telefon raqami *": "Phone number *", "Telefon raqami": "Phone number", "Faqat raqamlar": "Digits only",
       "Soliq raqami (STIR)": "Tax ID (TIN)", "Toshkent, Yunusobod...": "Tashkent, Yunusabad...",
-      "Dokon joylashuvi": "Store location", "Hozirgi joylashuvim": "My current location",
+      "Do'kon joylashuvi": "Store location", "Hozirgi joylashuvim": "My current location",
       "Xaritadan tanlash": "Pick on map", "masalan: dokonegasi01": "e.g. dokonegasi01",
       "Do'kon egasining username'ini kiriting": "Enter the store owner's username",
       "'ini kiriting. So'rovingizni u tasdiqlaydi.": ". They will approve your request.",
@@ -1816,9 +1816,9 @@ window.SAVDOYIM_I18N_DICT = {
       "Sotuvchi ro'yxatdan o'tganda bu yerda ko'rinadi": "Sellers appear here once they sign up",
       "Tugayotgan Mahsulotlar": "Low-stock products", "Barcha mahsulotlar yetarli": "All products are in stock",
       "Qarzlar yo'q": "No debts", "Sotuvchi Dashboard": "Seller dashboard", "Sotuvchi Panel": "Seller panel",
-      "Dokon egasi so'rovingizni ko'rib chiqmoqda.": "The store owner is reviewing your request.",
+      "Do'kon egasi so'rovingizni ko'rib chiqmoqda.": "The store owner is reviewing your request.",
       "Tasdiqlangach kirish imkoniga ega bo'lasiz.": "You'll get access once approved.",
-      "Afsuski, dokon egasi so'rovingizni rad etdi.": "Unfortunately, the store owner rejected your request.",
+      "Afsuski, do'kon egasi so'rovingizni rad etdi.": "Unfortunately, the store owner rejected your request.",
       "bajarildi": "done",
       // Soliq
       "Soliq Hisobi": "Tax accounting", "Avtomatik hisoblash": "Automatic calculation", "Soliq rejimi": "Tax regime",
@@ -1985,7 +1985,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Ombordan chiqarish faqat do'kon egasiga ruxsat etilgan": "Only the store owner can write off stock",
       "Soni noto'g'ri": "Invalid quantity", "Soni 0 dan katta bo'lishi kerak": "Quantity must be greater than 0",
       // Mijoz dashboard (xarita, sevimlilar)
-      "Eng yaqin dokondan toping": "Find at the nearest store", "Sevimlilar": "Favourites",
+      "Eng yaqin do'kondan toping": "Find at the nearest store", "Sevimlilar": "Favourites",
       "ta mahsulot": "products", "ta natija": "results", "Sevimlilarga qo'shish": "Add to favourites",
       "\" topilmadi": "\" not found", "Google Maps": "Google Maps", "muqobil yo'l": "alternative route",
       "(eng qisqa)": "(shortest)", "GPS qo'llab-quvvatlanmaydi": "GPS isn't supported", "✅ GPS yoqilgan": "✅ GPS on",
