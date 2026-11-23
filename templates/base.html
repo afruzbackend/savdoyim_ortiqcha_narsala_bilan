@@ -302,8 +302,8 @@
     </a>
     {% endif %}
     {% block content %}{% endblock %}
-    <footer style="margin-top:32px;padding:18px 4px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--text3);line-height:1.7;">
-      &copy; 2026 <b style="color:var(--text2);">Savdoyim</b> &middot; Asoschi &amp; CEO: Abduraxmonov Afruz &middot; Piskent, Toshkent viloyati<br>
+    <footer class="sv-footer" style="margin-top:32px;padding:18px 4px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--text3);line-height:1.7;">
+      &copy; 2026 <b style="color:var(--text2);">Savdoyim</b><span class="sv-footer-asoschi"> &middot; Asoschi &amp; CEO: Abduraxmonov Afruz &middot; Piskent, Toshkent viloyati</span><br>
       <a href="{% url 'about' %}" style="color:var(--accent);text-decoration:none;font-weight:600;">Biz haqimizda</a> &middot;
       <a href="{% url 'maxfiylik' %}" style="color:var(--accent);text-decoration:none;font-weight:600;">Maxfiylik siyosati</a> &middot;
       <a href="{% url 'shartlar' %}" style="color:var(--accent);text-decoration:none;font-weight:600;">Foydalanish shartlari</a>
@@ -311,74 +311,7 @@
   </div>
 </main>
 
-{% if user.is_authenticated %}
-<nav class="mobile-bottom-nav" aria-label="Mobil navigatsiya">
-  {% if user.rol == 'dokon_egasi' or user.rol == 'sotuvchi' %}
-    <a href="{% if user.rol == 'dokon_egasi' %}{% url 'dokon_egasi_dashboard' %}{% else %}{% url 'sotuvchi_dashboard' %}{% endif %}" class="mbn-item {% if request.resolver_match.url_name in 'dokon_egasi_dashboard,sotuvchi_dashboard' %}active{% endif %}">
-      <i class="fas fa-home"></i>
-      <span>Bosh</span>
-    </a>
-    <a href="{% url 'kassa' %}" class="mbn-item {% if 'kassa' in request.path and 'hisobot' not in request.path and 'qarz' not in request.path %}active{% endif %}">
-      <i class="fas fa-cash-register"></i>
-      <span>Kassa</span>
-    </a>
-    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in request.path and 'skanner' not in request.path %}active{% endif %}">
-      <i class="fas fa-boxes"></i>
-      <span>Tovarlar</span>
-    </a>
-    <a href="{% url 'qarz_royxat' %}" class="mbn-item {% if 'qarzlar' in request.path %}active{% endif %}">
-      <i class="fas fa-file-invoice-dollar"></i>
-      <span>Qarzlar</span>
-    </a>
-    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
-      <i class="fas fa-bars"></i>
-      <span>Menyu</span>
-    </button>
-  {% elif user.rol == 'distribyutor' %}
-    <a href="{% url 'distribyutor_dashboard' %}" class="mbn-item {% if 'dashboard' in request.path %}active{% endif %}">
-      <i class="fas fa-warehouse"></i>
-      <span>Bosh</span>
-    </a>
-    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in request.path %}active{% endif %}">
-      <i class="fas fa-boxes"></i>
-      <span>Tovarlar</span>
-    </a>
-    <a href="{% url 'buyurtmalar' %}" class="mbn-item {% if 'buyurtma' in request.path %}active{% endif %}">
-      <i class="fas fa-shopping-cart"></i>
-      <span>Buyurtma</span>
-    </a>
-    <a href="{% url 'distribyutor_hisob' %}" class="mbn-item {% if '/hisob' in request.path %}active{% endif %}">
-      <i class="fas fa-file-invoice-dollar"></i>
-      <span>Hisob</span>
-    </a>
-    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
-      <i class="fas fa-bars"></i>
-      <span>Menyu</span>
-    </button>
-  {% elif user.rol == 'mijoz' %}
-    <a href="{% url 'mijoz_dashboard' %}" class="mbn-item {% if 'mijoz/' in request.path %}active{% endif %}">
-      <i class="fas fa-search"></i>
-      <span>Qidiruv</span>
-    </a>
-    <a href="{% url 'savat' %}" class="mbn-item {% if 'savat' in request.path %}active{% endif %}">
-      <i class="fas fa-cart-shopping"></i>
-      <span>Savat</span>
-    </a>
-    <a href="{% url 'mijoz_buyurtmalarim' %}" class="mbn-item {% if 'mening-buyurtmalarim' in request.path %}active{% endif %}">
-      <i class="fas fa-bag-shopping"></i>
-      <span>Buyurtma</span>
-    </a>
-    <a href="{% url 'sodiqlik' %}" class="mbn-item {% if 'sodiqlik' in request.path %}active{% endif %}">
-      <i class="fas fa-gift"></i>
-      <span>Ballar</span>
-    </a>
-    <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
-      <i class="fas fa-bars"></i>
-      <span>Menyu</span>
-    </button>
-  {% endif %}
-</nav>
-{% endif %}
+{% include 'partials/pastki_menyu.html' %}
 {% endif %}
 
 <script src="{% statik 'js/asos.js' %}"></script>

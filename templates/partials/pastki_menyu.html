@@ -1,0 +1,73 @@
+{# Telefondagi pastki menyu: har rolning eng ko'p ishlatiladigan 4 bo'limi + "Menyu" (qolgan hammasi). #}
+{% with p=request.path un=request.resolver_match.url_name %}
+<nav class="mobile-bottom-nav" aria-label="Asosiy bo'limlar">
+{% if user.is_authenticated %}
+  {% if user.rol == 'dokon_egasi' or user.rol == 'sotuvchi' %}
+    <a href="{% if user.rol == 'dokon_egasi' %}{% url 'dokon_egasi_dashboard' %}{% else %}{% url 'sotuvchi_dashboard' %}{% endif %}" class="mbn-item {% if un == 'dokon_egasi_dashboard' or un == 'sotuvchi_dashboard' %}active{% endif %}">
+      <i class="fas fa-house"></i><span>Bosh</span></a>
+    <a href="{% url 'kassa' %}" class="mbn-item {% if un == 'kassa' %}active{% endif %}">
+      <i class="fas fa-cash-register"></i><span>Kassa</span></a>
+    {% if user.rol == 'dokon_egasi' %}
+    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in p and 'jonatma-qabul' not in p %}active{% endif %}">
+      <i class="fas fa-boxes-stacked"></i><span>Tovarlar</span></a>
+    {% else %}
+    <a href="{% url 'qaytarish' %}" class="mbn-item {% if 'qaytarish' in p %}active{% endif %}">
+      <i class="fas fa-rotate-left"></i><span>Qaytarish</span></a>
+    {% endif %}
+    <a href="{% url 'qarz_royxat' %}" class="mbn-item {% if 'qarzlar' in p %}active{% endif %}">
+      <i class="fas fa-book"></i><span>Qarzlar</span></a>
+  {% elif user.rol == 'distribyutor' %}
+    <a href="{% url 'distribyutor_dashboard' %}" class="mbn-item {% if un == 'distribyutor_dashboard' %}active{% endif %}">
+      <i class="fas fa-house"></i><span>Bosh</span></a>
+    <a href="{% url 'buyurtmalar' %}" class="mbn-item {% if 'buyurtma' in p and 'zavod' not in p %}active{% endif %}">
+      <i class="fas fa-cart-shopping"></i><span>Buyurtma</span></a>
+    <a href="{% url 'yetkazuvchi_jonatmalar' %}" class="mbn-item {% if 'jonatma' in p or 'jonatish' in p %}active{% endif %}">
+      <i class="fas fa-truck-fast"></i><span>Jo'natma</span></a>
+    <a href="{% url 'distribyutor_hisob' %}" class="mbn-item {% if '/hisob' in p %}active{% endif %}">
+      <i class="fas fa-wallet"></i><span>Hisob</span></a>
+  {% elif user.rol == 'zavod' %}
+    <a href="{% url 'zavod_dashboard' %}" class="mbn-item {% if un == 'zavod_dashboard' %}active{% endif %}">
+      <i class="fas fa-house"></i><span>Bosh</span></a>
+    <a href="{% url 'zavod_buyurtmalar' %}" class="mbn-item {% if 'zavod/buyurtma' in p %}active{% endif %}">
+      <i class="fas fa-inbox"></i><span>Buyurtma</span></a>
+    <a href="{% url 'mahsulot_royxat' %}" class="mbn-item {% if 'mahsulot' in p and 'import' not in p %}active{% endif %}">
+      <i class="fas fa-boxes-stacked"></i><span>Katalog</span></a>
+    <a href="{% url 'chat_royxat' %}" class="mbn-item {% if '/chat' in p %}active{% endif %}">
+      <i class="fas fa-comments"></i><span>Chat</span></a>
+  {% elif user.rol == 'yetkazib_beruvchi' %}
+    <a href="{% url 'yetkazuvchi_dashboard' %}" class="mbn-item {% if un == 'yetkazuvchi_dashboard' %}active{% endif %}">
+      <i class="fas fa-truck"></i><span>Yetkazish</span></a>
+    <a href="{% url 'buyurtmalar' %}" class="mbn-item {% if 'buyurtma' in p %}active{% endif %}">
+      <i class="fas fa-list-check"></i><span>Buyurtma</span></a>
+    <a href="{% url 'skanner' %}" class="mbn-item {% if 'skanner' in p %}active{% endif %}">
+      <i class="fas fa-barcode"></i><span>Skaner</span></a>
+    <a href="{% url 'chat_royxat' %}" class="mbn-item {% if '/chat' in p %}active{% endif %}">
+      <i class="fas fa-comments"></i><span>Chat</span></a>
+  {% elif user.rol == 'mijoz' %}
+    <a href="{% url 'mijoz_dashboard' %}" class="mbn-item {% if 'mijoz/' in p %}active{% endif %}">
+      <i class="fas fa-magnifying-glass"></i><span>Qidiruv</span></a>
+    <a href="{% url 'savat' %}" class="mbn-item {% if 'savat' in p %}active{% endif %}">
+      <i class="fas fa-cart-shopping"></i><span>Savat</span>{% if savat_soni %}<b class="mbn-belgi">{{ savat_soni }}</b>{% endif %}</a>
+    <a href="{% url 'mijoz_buyurtmalarim' %}" class="mbn-item {% if 'mening-buyurtmalarim' in p %}active{% endif %}">
+      <i class="fas fa-bag-shopping"></i><span>Buyurtmalar</span></a>
+    <a href="{% url 'sodiqlik' %}" class="mbn-item {% if 'sodiqlik' in p %}active{% endif %}">
+      <i class="fas fa-gift"></i><span>Ballar</span></a>
+  {% else %}
+    <a href="{% url 'home' %}" class="mbn-item"><i class="fas fa-house"></i><span>Bosh</span></a>
+    <a href="{% url 'bildirishnomalar' %}" class="mbn-item {% if 'bildirishnomalar' in p %}active{% endif %}"><i class="fas fa-bell"></i><span>Xabarlar</span></a>
+    <a href="{% url 'settings' %}" class="mbn-item {% if 'settings' in p %}active{% endif %}"><i class="fas fa-gear"></i><span>Sozlamalar</span></a>
+  {% endif %}
+  <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
+    <i class="fas fa-bars"></i><span>Menyu</span>{% if oqilmagan_bildirishnoma %}<b class="mbn-belgi">{{ oqilmagan_bildirishnoma }}</b>{% endif %}</button>
+{% else %}
+  <a href="{% url 'mehmon_dashboard' %}" class="mbn-item {% if 'mehmon' in p %}active{% endif %}">
+    <i class="fas fa-magnifying-glass"></i><span>Qidiruv</span></a>
+  <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="mbn-item">
+    <i class="fas fa-right-to-bracket"></i><span>Kirish</span></a>
+  <a href="{% url 'register' %}" class="mbn-item">
+    <i class="fas fa-user-plus"></i><span>Ro'yxatdan o'tish</span></a>
+  <button type="button" class="mbn-item" onclick="toggleSidebar()" aria-label="Barcha bo'limlar">
+    <i class="fas fa-bars"></i><span>Menyu</span></button>
+{% endif %}
+</nav>
+{% endwith %}

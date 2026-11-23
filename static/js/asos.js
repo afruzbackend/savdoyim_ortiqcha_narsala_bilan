@@ -416,3 +416,61 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!b.hasAttribute('title')) b.setAttribute('title', matn);
   });
 });
+
+/* ── Telefonda jadval → kartochka (CSS: table.sv-kj, asos.css) ──
+   Har katakka ustun nomi (data-label) yoziladi; birinchi ustun kartochka sarlavhasi bo'ladi.
+   Jadval JS bilan qayta chizilsa ham (tbody.innerHTML) qayta belgilanadi.
+   Istisno: <table class="no-karta"> yoki chek (chop etiladigan) jadvallar. */
+(function () {
+  // Sarlavha qatori: <thead> ning oxirgi qatori yoki (thead yo'q bo'lsa) faqat <th> lardan iborat birinchi qator
+  function sarlavhaQatori(t) {
+    if (t.tHead && t.tHead.rows.length) return t.tHead.rows[t.tHead.rows.length - 1];
+    const birinchi = t.rows[0];
+    if (birinchi && birinchi.cells.length && [...birinchi.cells].every(c => c.tagName === 'TH')) {
+      birinchi.classList.add('sv-kj-sarlavha');
+      return birinchi;
+    }
+    return null;
+  }
+  function sarlavhalar(t) {
+    const qator = sarlavhaQatori(t);
+    if (!qator) return null;
+    const nomlar = [];
+    for (const th of qator.cells) {
+      const n = (th.textContent || '').replace(/\s+/g, ' ').trim();
+      for (let i = 0; i < (th.colSpan || 1); i++) nomlar.push(n);
+    }
+    return nomlar;
+  }
+  function belgila(t) {
+    if (t.classList.contains('no-karta') || t.closest('.no-karta, .chek-print, .sidebar')) return;
+    const nomlar = sarlavhalar(t);
+    if (!nomlar || nomlar.length < 2) return;
+    t.classList.add('sv-kj');
+    for (const tb of [...t.tBodies, t.tFoot].filter(Boolean)) {
+      for (const tr of tb.rows) {
+        if (tr.classList.contains('sv-kj-sarlavha')) continue;
+        let ust = 0;
+        [...tr.cells].forEach((td, i) => {
+          if (!td.hasAttribute('data-label')) td.setAttribute('data-label', td.colSpan > 1 ? '' : (nomlar[ust] || ''));
+          if (i === 0 && tr.cells.length > 1) td.classList.add('sv-kj-bosh');
+          ust += td.colSpan || 1;
+        });
+      }
+    }
+  }
+  function hammasi(ildiz) {
+    (ildiz || document).querySelectorAll('.content table, .main table').forEach(belgila);
+  }
+  window.svJadvalKarta = hammasi;
+  document.addEventListener('DOMContentLoaded', () => {
+    hammasi();
+    let kutish = null;
+    const kuz = new MutationObserver(() => {
+      clearTimeout(kutish);
+      kutish = setTimeout(() => hammasi(), 60);
+    });
+    const c = document.querySelector('.content') || document.body;
+    kuz.observe(c, { childList: true, subtree: true });
+  });
+})();

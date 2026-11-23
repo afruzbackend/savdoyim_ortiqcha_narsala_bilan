@@ -719,119 +719,172 @@ tr:last-child td { border-bottom: none; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ═══════════════════════════════════════
-   RESPONSIVE (MOBILE-FIRST COMPACT UX/UI)
+   TELEFON (≤768px) — barmoq bilan ishlash uchun.
+   Qoida: telefonda hech narsa kompyuterdagidan MAYDA bo'lmaydi.
+     • matn ≥ 13px (asosiy 15px), input 16px (iPhone bosganda ekranni kattalashtirmasin);
+     • har bosiladigan narsa ≥ 44px (kichik tugma 40px);
+     • oynalar pastdan chiqadi (bosh barmoq yetadi), jadvallar kartochka bo'ladi (asos.js svJadvalKarta);
+     • pastda doimiy menyu (base.html .mobile-bottom-nav).
 ═══════════════════════════════════════ */
 @media (max-width: 768px) {
-  .sidebar { transform: translateX(-100%); width: 260px; }
+  :root { --mob-nav: calc(62px + env(safe-area-inset-bottom)); }
+  .sidebar { transform: translateX(-100%); width: min(86vw, 320px); }
   .sidebar.open { transform: translateX(0); }
   .overlay.open { display: block; }
   .main { margin-left: 0; min-height: 100vh; }
   .hamburger { display: block; }
 
-  /* ── Ixchamlashgan umumiy maket (Mobile Compact) ── */
-  body { font-size: 13.5px; }
-  .content { padding: 10px 10px 76px 10px; }
-  .topbar { padding: 8px 10px; min-height: 48px; }
-  .page-title { font-size: 15px; font-weight: 700; }
-  .page-sub { font-size: 11px; }
+  /* Aylantirish/fokus elementni tepadagi panel yoki pastki menyu ostiga yashirmasin */
+  html { scroll-padding-top: 68px; scroll-padding-bottom: calc(var(--mob-nav) + 12px); }
+  body { font-size: 15px; line-height: 1.45; }
+  .content { padding: 14px 14px calc(var(--mob-nav) + 24px); }
+  .topbar { padding: 10px 14px; min-height: 56px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .page-title { font-size: 17px; font-weight: 700; }
+  .page-sub { font-size: 12.5px; }
 
-  /* ── Kartochkalar ixcham va oraliqlari zich ── */
-  .card { padding: 12px 10px; border-radius: 12px; margin-bottom: 10px; }
-  .card-title { font-size: 13px; margin-bottom: 10px; gap: 6px; }
+  /* ── Menyu (chapdan chiqadi) — katta qatorlar ── */
+  .sidebar .nav-item, .sidebar .nav-group-btn { min-height: 48px; font-size: 15px; padding-top: 11px; padding-bottom: 11px; }
+  .sidebar .nav-item i, .sidebar .nav-group-btn i { font-size: 17px; }
+  .sidebar .nav-label { font-size: 12px; }
 
-  /* ── Statistika bloklari (stats-grid) ── */
-  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .stat-card { padding: 10px 10px; border-radius: 12px; }
-  .stat-label { font-size: 10.5px; margin-bottom: 3px; }
-  .stat-value { font-size: 18px !important; line-height: 1.1; }
-  .stat-sub { font-size: 10px; margin-top: 2px; }
+  /* ── Kartochkalar ── */
+  .card { padding: 16px 14px; border-radius: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 16px; margin-bottom: 12px; gap: 8px; }
 
-  /* ── Gridlar ── */
-  .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 8px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card { padding: 14px 12px; border-radius: 16px; }
+  .stat-label { font-size: 13px; margin-bottom: 4px; }
+  .stat-value { font-size: 21px !important; line-height: 1.15; }
+  .stat-sub { font-size: 12.5px; margin-top: 3px; }
+
+  .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 12px; }
 
   /* ── Tugmalar ── */
-  .btn { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; gap: 6px; min-height: 36px; }
-  .btn-lg { padding: 9px 16px; font-size: 13.5px; border-radius: 10px; min-height: 42px; }
-  .btn-sm { padding: 5px 8px; font-size: 11.5px; border-radius: 7px; min-height: 30px; }
+  .btn { min-height: 44px; padding: 10px 16px; font-size: 15px; border-radius: 12px; gap: 8px; }
+  .btn-lg { min-height: 52px; padding: 12px 20px; font-size: 16px; border-radius: 14px; }
+  .btn-sm { min-height: 40px; padding: 8px 12px; font-size: 13.5px; border-radius: 10px; }
 
-  /* ── Formalar va inputlar ── */
-  .form-control { padding: 7px 10px; font-size: 13px; border-radius: 8px; min-height: 36px; }
-  .form-label, label { font-size: 11.5px; margin-bottom: 3px; }
-  .form-group { margin-bottom: 10px; }
+  /* ── Formalar ── */
+  .form-control, .sv-sel.form-control, .sv-sel:not(.form-control) { min-height: 48px; padding: 11px 14px; font-size: 16px; border-radius: 12px; }
+  textarea.form-control { min-height: 96px; }
+  .form-label, label { font-size: 13.5px; margin-bottom: 6px; }
+  .form-group { margin-bottom: 14px; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
+  .sv-sel-opt { padding: 13px 14px; font-size: 15.5px; }
+  .sv-sel-panel { font-size: 15.5px; }
 
-  /* ── Jadvallar (Tables) — zich va ixcham ── */
-  .table-responsive, .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 8px; border-radius: 10px; }
-  .table, table { font-size: 12px; }
-  .table th, table th { padding: 7px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-  .table td, table td { padding: 7px 8px; font-size: 12px; }
+  /* ── Kartochkaga aylanmagan jadval — ichida suriladi ── */
+  .table-responsive, .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 10px; border-radius: 12px; }
+  .table th, table th { padding: 10px; font-size: 13px; white-space: nowrap; }
+  .table td, table td { padding: 10px; font-size: 14px; }
 
-  /* ── Sarlavhalar va matnlar ── */
-  h1 { font-size: 19px !important; }
-  h2 { font-size: 17px !important; }
-  h3 { font-size: 15px !important; }
-  h4 { font-size: 13.5px !important; }
+  h1 { font-size: 22px !important; }
+  h2 { font-size: 19px !important; }
+  h3 { font-size: 17px !important; }
+  h4 { font-size: 15.5px !important; }
 
-  /* ── Dialog va bildirishnomalar ── */
-  .sv-dlg { padding: 16px 14px; border-radius: 16px; }
-  .sv-dlg-ikon { width: 42px; height: 42px; font-size: 18px; margin-bottom: 10px; border-radius: 12px; }
-  .sv-dlg-sarlavha { font-size: 16px; margin-bottom: 4px; }
-  .sv-dlg-matn { font-size: 12.5px; line-height: 1.45; }
-  .sv-dlg-tugmalar { margin-top: 14px; gap: 8px; }
-  .sv-dlg-tugmalar .btn { padding: 8px 12px; min-width: 80px; font-size: 12px; }
+  .alert { padding: 12px 14px; font-size: 14px; border-radius: 12px; margin-bottom: 12px; }
+  .status { font-size: 12.5px; padding: 4px 10px; }
 
-  /* ── Boshqa bannerlar ── */
-  .alert { padding: 8px 10px; font-size: 12px; border-radius: 9px; margin-bottom: 8px; }
+  /* ── Tasdiq/so'rov oynalari — pastdan chiqadigan varaq ── */
+  .sv-dlg-fon { align-items: flex-end; padding: 0; }
+  .sv-dlg { max-width: none; border-radius: 22px 22px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+    animation: svVaraq .26s cubic-bezier(.2,.9,.3,1); max-height: 92vh; overflow-y: auto; }
+  .sv-dlg::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--border2);
+    margin: -10px auto 14px; }
+  .sv-dlg-sarlavha { font-size: 18px; }
+  .sv-dlg-matn { font-size: 15px; }
+  .sv-dlg-tugmalar { flex-direction: column-reverse; gap: 10px; }
+  .sv-dlg-tugmalar .btn { width: 100%; min-height: 50px; font-size: 16px; }
+
+  /* Sahifalarning o'z oynalari (QR to'lov, skaner, barkod, tarozi) ham pastdan chiqadi */
+  .qr-fon, .bb-modal, .skan-modal, .vz-modal { align-items: flex-end !important; justify-content: stretch !important; padding: 0 !important; }
+  .qr-oyna, .bb-oyna, .skan-box, .vz-box { width: 100% !important; max-width: none !important; border-radius: 22px 22px 0 0 !important;
+    max-height: 92vh; overflow-y: auto; padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+    animation: svVaraq .26s cubic-bezier(.2,.9,.3,1); }
+
+  /* Pastki menyu va xabarlar bir-birini yopmasin: xabar menyu ustida chiqadi */
+  #toast-container { top: auto; bottom: calc(var(--mob-nav) + 12px); }
+  .toast { min-width: 0; width: calc(100vw - 24px); font-size: 15px; animation-name: toastPastdan; }
+  .toast.ketyapti { animation-name: toastPastgaKet; }
+
+  /* Sahifalardagi inline mayda shriftlar (style="font-size:11px") — telefonda o'qiladigan o'lchamga */
+  .content [style*="font-size:9px"], .content [style*="font-size:9.5px"], .content [style*="font-size:10px"],
+  .content [style*="font-size:10.5px"], .content [style*="font-size: 10px"] { font-size: 12px !important; }
+  .content [style*="font-size:11px"], .content [style*="font-size:11.5px"],
+  .content [style*="font-size: 11px"], .content [style*="font-size: 11.5px"] { font-size: 13px !important; }
+  .content [style*="font-size:12px"], .content [style*="font-size:12.5px"],
+  .content [style*="font-size: 12px"], .content [style*="font-size: 12.5px"] { font-size: 13.5px !important; }
+
+  /* Tepadagi panel tugmalari — barmoq bilan bosiladigan o'lcham */
+  .hamburger { width: 44px; height: 44px; display: flex !important; align-items: center; justify-content: center; }
+  .theme-toggle { height: 36px; }
+  .theme-toggle .knob { top: 5px; }
+
+  /* Pastdagi rekvizitlar — qisqa */
+  .sv-footer { margin-top: 24px; font-size: 13px; }
+  .sv-footer a { display: inline-block; padding: 11px 2px; }
+
+  /* Filtr/tanlov "chip"lari va tugmalar guruhi — barmoq uchun kamida 40px */
+  .hajm-chip, .kat-chip, .gps-chip, .mode-pill { min-height: 40px; display: inline-flex; align-items: center; }
+  .hajm-chip { padding: 8px 14px; font-size: 14px; }
+  .content .fav-btn { width: 40px; height: 40px; }
+  body .auth-tab { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  body .auth-theme-btn { width: 42px; height: 42px; }
+  .content .btn.btn-sm[style*="padding:4px"], .content .btn.btn-sm[style*="padding: 4px"] { min-width: 44px; justify-content: center; }
+  .sv-footer .sv-footer-asoschi { display: none; }
+}
+@keyframes svVaraq { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes toastPastdan { from { transform: translateY(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toastPastgaKet { to { transform: translateY(120%); opacity: 0; } }
+
+/* ── Jadval → kartochka (asos.js belgilaydi: table.sv-kj, har td[data-label]) ── */
+@media (max-width: 640px) {
+  table.sv-kj, table.sv-kj tbody, table.sv-kj tfoot, table.sv-kj tr, table.sv-kj td, table.sv-kj tfoot th { display: block; width: 100%; }
+  table.sv-kj { border: 0; background: none; min-width: 0 !important; }
+  table.sv-kj thead, table.sv-kj tr.sv-kj-sarlavha { display: none; }
+  table.sv-kj tr { background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 8px 14px; margin-bottom: 10px; }
+  table.sv-kj tr:hover, table.sv-kj tr:hover td { background: var(--card); }
+  table.sv-kj td, table.sv-kj tfoot th { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 8px 0 !important; border: 0 !important; text-align: right !important; font-size: 15px; white-space: normal; min-height: 0; }
+  table.sv-kj td + td { border-top: 1px dashed var(--border) !important; }
+  table.sv-kj td::before { content: attr(data-label); color: var(--text3); font-size: 13.5px; font-weight: 600;
+    text-align: left; flex-shrink: 0; max-width: 45%; }
+  table.sv-kj td[data-label=""]::before { display: none; }
+  table.sv-kj td.sv-kj-bosh { justify-content: flex-start; text-align: left !important; font-size: 16px; font-weight: 700; }
+  table.sv-kj td.sv-kj-bosh::before { display: none; }
+  table.sv-kj td[colspan] { justify-content: center; text-align: center !important; }
+  table.sv-kj td[colspan]::before { display: none; }
+  table.sv-kj td input.form-control, table.sv-kj td .sv-sel { max-width: 60%; }
+  .table-responsive:has(> table.sv-kj), .table-wrap:has(> table.sv-kj) { overflow: visible; border: 0; background: none; }
 }
 
-/* ── Mobil Pastki Navigatsiya Paneli (Bottom Nav Bar) ── */
-.mobile-bottom-nav {
-  display: none;
-}
+/* ── Pastki menyu ── */
+.mobile-bottom-nav { display: none; }
 @media (max-width: 768px) {
   .mobile-bottom-nav {
-    display: flex;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: calc(54px + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
-    background: var(--sidebar-glass);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-top: 1px solid var(--border);
-    z-index: 99;
-    align-items: center;
-    justify-content: space-around;
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--mob-nav); padding: 0 6px env(safe-area-inset-bottom);
+    background: var(--sidebar-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border); z-index: 99; align-items: stretch; justify-content: space-around;
   }
   .mbn-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    flex: 1;
-    height: 100%;
-    color: var(--text3);
-    text-decoration: none;
-    font-size: 10px;
-    font-weight: 600;
-    transition: color 0.15s, transform 0.15s;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: inherit;
-    padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    flex: 1; min-width: 0; color: var(--text3); text-decoration: none; font-size: 11.5px; font-weight: 600;
+    background: none; border: none; cursor: pointer; font-family: inherit; padding: 6px 0 4px;
+    -webkit-tap-highlight-color: transparent; position: relative;
   }
-  .mbn-item i {
-    font-size: 17px;
-  }
-  .mbn-item.active {
-    color: var(--accent);
-  }
-  .mbn-item:active {
-    transform: scale(0.92);
-  }
+  .mbn-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mbn-item i { font-size: 20px; height: 28px; width: 56px; display: flex; align-items: center; justify-content: center;
+    border-radius: 14px; transition: background .2s, color .2s, transform .15s; }
+  .mbn-item.active { color: var(--accent); }
+  .mbn-item.active i { background: rgba(var(--accent-rgb), .16); }
+  .mbn-item:active i { transform: scale(.92); }
+  .mbn-belgi { position: absolute; top: 3px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+  /* Sahifa ichidagi pastga yopishgan panellar menyu USTIDA tursin */
+  .mob-pastda { bottom: var(--mob-nav) !important; }
 }
 
 /* ═══════════════════════════════════════
@@ -987,7 +1040,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @media (max-width: 560px) {
   .lang-btn .lang-code { display: none; }
   /* Telefonda barmoq bilan bosiladi — kamida 32px (bayroq o'zi kichik bo'lsa ham) */
-  .lang-btn { padding: 5px 7px; min-height: 32px; min-width: 34px; justify-content: center; }
+  .lang-btn { padding: 6px 8px; min-height: 40px; min-width: 40px; justify-content: center; }
+  /* Sahifa sarlavhasi tugmalar orasida kesilib qolmasin: kunduzgi/tungi rejim telefonda
+     Sozlamalar → Ko'rinish'da (u yerda Avto/Kunduzgi/Tungi), tepadagi panelda emas */
+  .topbar .theme-toggle { display: none; }
+  /* Kirish/ro'yxat sahifalarida til tanlagich chapda — o'ngdagi mavzu tugmasini yopmasin */
+  .lang-switch-floating { left: 12px; right: auto; top: 12px; }
   /* Tepadagi panelda faqat tanlangan til bayrog'i — bosilsa qolganlari ochiladi (i18n.js) */
   .topbar .lang-switch:not(.ochiq) .lang-btn:not(.active) { display: none; }
 }
@@ -1004,9 +1062,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   .topbar-right { gap: 6px; flex-shrink: 0; }
   .topbar-right > .btn {
     font-size: 0; gap: 0; padding: 0;
-    width: 34px; height: 34px; border-radius: 10px;
+    width: 40px; height: 40px; border-radius: 12px; min-height: 40px;
   }
-  .topbar-right > .btn i { font-size: 14px; }
+  .topbar-right > .btn i { font-size: 16px; }
   .theme-toggle { width: 54px; }
   .theme-toggle .tt-track { padding: 0 6px; font-size: 11px; }
   .theme-toggle .knob { transform: translateX(24px); }

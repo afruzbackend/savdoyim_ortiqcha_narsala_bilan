@@ -214,6 +214,39 @@
   color: var(--text3, #7b8ca7) !important; opacity:.35;
 }
 .qaytarish-sana-alt{ cursor:pointer; background: var(--bg2, #0b1220); }
+/* ── Telefon: tovar va savat barmoq bilan bosiladigan o'lchamda; Chek paneli pastda doim ko'rinadi ── */
+.kassa-mob-bar{display:none;}
+@media(max-width:900px){
+  .prod-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .pc{padding:12px;border-radius:14px;min-height:84px;}
+  .tz-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;}
+  .tz{min-height:88px;padding:10px;border-radius:14px;}
+  .tz-plu{font-size:20px;}
+  .chek-box{padding:14px;border-radius:16px;}
+  .ci{gap:8px;padding:10px 0;flex-wrap:wrap;}
+  .ci-name{flex:1 1 100%;font-size:15px;font-weight:600;}
+  .qty-btn{width:44px;height:44px;border-radius:12px;font-size:20px;}
+  .qty-inp{width:60px;height:44px;font-size:17px;border-radius:12px;}
+  .qty-num{font-size:16px;min-width:60px;text-align:center;}
+  .ci-price{flex:1;text-align:right;font-size:16px;font-weight:700;}
+  .ci-del{width:44px;height:44px;font-size:17px;border-radius:12px;}
+  .tol-tabs{gap:8px;}
+  .tol-tabs button, .tol-btn span{padding:12px 4px;font-size:14.5px;min-height:48px;display:flex;align-items:center;justify-content:center;}
+  .sum-big{font-size:22px;}
+  #savdoForm .btn-primary[type=submit]{min-height:56px;font-size:17px !important;border-radius:14px !important;}
+
+  .kassa-mob-bar{position:fixed;left:10px;right:10px;bottom:calc(var(--mob-nav, 0px) + 10px);z-index:98;
+    display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:18px;
+    background:var(--card);border:1px solid rgba(var(--accent-rgb),.45);
+    box-shadow:0 12px 32px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.9,.3,1),opacity .2s;}
+  .kassa-mob-bar[hidden]{display:flex;transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none;}
+  .kmb-matn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+  .kmb-soni{font-size:13px;color:var(--text2);}
+  .kmb-jami{font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kmb-tol{min-height:50px;padding:0 20px;font-size:16px;border-radius:14px;white-space:nowrap;}
+  body.kmb-bor .content{padding-bottom:calc(var(--mob-nav, 0px) + 100px);}
+}
+@media (prefers-reduced-motion:reduce){.kassa-mob-bar{transition:none;}}
 </style>
 {% endblock %}
 
@@ -524,6 +557,52 @@ function smenaYopishToggle(){
     </form>
   </div>
 </div>
+
+<!-- Telefon: pastdagi Chek paneli — savatda tovar bor va to'lov qismi ko'rinmayotganda chiqadi -->
+<div class="kassa-mob-bar" id="kassaMobBar" hidden>
+  <div class="kmb-matn">
+    <span class="kmb-soni" id="kmbSoni"></span>
+    <span class="kmb-jami" id="kmbJami"></span>
+  </div>
+  <button type="button" class="btn btn-primary kmb-tol" onclick="kassaTolovgaOt()"><i class="fas fa-receipt"></i> To'lov</button>
+</div>
+<script>
+(function(){
+  const bar = document.getElementById('kassaMobBar');
+  let tolovKorinadi = false;
+  function soni(){
+    return document.querySelectorAll('#cartItems .ci').length;
+  }
+  window.kassaMobBarYangila = function(){
+    const n = soni();
+    const jami = typeof CART_TOTAL === 'number' ? CART_TOTAL : 0;
+    document.getElementById('kmbSoni').textContent = n + " xil tovar";
+    document.getElementById('kmbJami').textContent = (typeof pul === 'function' ? pul(jami) : jami) + " so'm";
+    const kor = n > 0 && !tolovKorinadi;
+    bar.hidden = !kor;
+    document.body.classList.toggle('kmb-bor', kor);
+  };
+  window.kassaTolovgaOt = function(){
+    const f = document.getElementById('savdoForm');
+    if(f) f.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end'});
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    const f = document.getElementById('savdoForm');
+    if(f && 'IntersectionObserver' in window){
+      new IntersectionObserver(function(e){ tolovKorinadi = e[0].isIntersecting; kassaMobBarYangila(); },
+                               {threshold: 0.25}).observe(f);
+    }
+    // Savat har yangilanganda (onlayn ham, oflayn ham) panel ham yangilanadi
+    if(typeof renderCart === 'function'){
+      const asl = renderCart;
+      window.renderCart = renderCart = function(d){ asl(d); kassaMobBarYangila(); };
+    }
+    const qut = document.getElementById('cartItems');
+    if(qut) new MutationObserver(kassaMobBarYangila).observe(qut, {childList: true});
+    kassaMobBarYangila();
+  });
+})();
+</script>
 
 {% if qr_plitkalar %}
 {% load static %}
@@ -1168,6 +1247,30 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && VZ) vaznYop
 .skan-item.ok{background:rgba(var(--accent-rgb),0.12);color:var(--accent3);}
 .skan-item.err{background:rgba(239,68,68,0.12);color:var(--danger);}
 @media (max-width:560px){.kamera-txt{display:none;}}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .tz-hint { font-size: 13px; }
+  .tz-nomi { font-size: 13.5px; }
+  .tz-narx { font-size: 13.5px; }
+  .vz-narx { font-size: 13.5px; }
+  .pc-qty { font-size: 13px; }
+  .pc-badge { font-size: 12px; }
+  .ci-price { font-size: 13.5px; }
+  .qr-sarlavha { font-size: 13.5px; }
+  .qr-karta-info { font-size: 13.5px; }
+  .qr-karta-izoh { font-size: 13.5px; }
+  .kt-sozla { font-size: 13.5px; }
+  .pc-name { font-size: 13px; }
+  .pc-qty { font-size: 12px; }
+  .tz-nomi { font-size: 13px; }
+  .tz-narx { font-size: 13px; }
+  .ci { font-size: 13.5px; }
+  .ci-name { font-size: 13.5px; }
+  .ci-price { font-size: 13px; }
+  .tol-tabs button, .tol-btn span { font-size: 13px; }
+}
+/* /telefon */
 </style>
 
 <div id="skanModal" class="skan-modal" style="display:none;">

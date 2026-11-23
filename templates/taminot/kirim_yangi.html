@@ -18,6 +18,13 @@
 #topilma button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:10px 12px;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);font:inherit;cursor:pointer;}
 #topilma button:hover{background:var(--bg3);}
 .yangi-panel{margin-top:12px;padding:14px;border:1.5px dashed rgba(var(--accent-rgb),.5);border-radius:14px;background:rgba(var(--accent-rgb),.04);}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .kq-barkod { font-size: 13.5px; }
+  .kq-nomi small { font-size: 13px; }
+}
+/* /telefon */
 </style>
 {% endblock %}
 {% block content %}
