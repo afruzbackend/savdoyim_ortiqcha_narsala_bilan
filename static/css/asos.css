@@ -839,7 +839,6 @@ tr:last-child td { border-bottom: none; }
   body .auth-tab { min-height: 44px; display: flex; align-items: center; justify-content: center; }
   body .auth-theme-btn { width: 42px; height: 42px; }
   .content .btn.btn-sm[style*="padding:4px"], .content .btn.btn-sm[style*="padding: 4px"] { min-width: 44px; justify-content: center; }
-  .sv-footer .sv-footer-asoschi { display: none; }
 }
 @keyframes svVaraq { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes toastPastdan { from { transform: translateY(120%); opacity: 0; } to { transform: none; opacity: 1; } }

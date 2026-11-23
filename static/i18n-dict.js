@@ -213,11 +213,6 @@ window.SAVDOYIM_I18N_DICT = {
       // Biz haqimizda (about) — loyiha nomi "Savdoyim" tarjima qilinmaydi
       "Kichik biznesni boshqarish uchun yagona raqamli ekotizim — savdo, ombor, kassa, buyurtma, soliq va yetkazib berish bitta platformada.": "Единая цифровая экосистема для управления малым бизнесом — продажи, склад, касса, заказы, налоги и доставка на одной платформе.",
       
-      "Savdoyim platformasini boshidan oxirigacha ishlab chiqqan asoschi — arxitektura, backend va barcha modullar.": "Основатель, разработавший платформу Savdoyim от начала до конца — архитектура, бэкенд и все модули.",
-      
-      
-      "Piskent tumani, Toshkent viloyati, O'zbekiston": "Пскентский район, Ташкентская область, Узбекистан",
-      
       
       
       
@@ -391,7 +386,6 @@ window.SAVDOYIM_I18N_DICT = {
       "Kirim (nakladnoy)": "Приход (накладная)", "Tahlil": "Анализ", "Analitika": "Аналитика",
       "Sodiqlik ballari": "Бонусные баллы", "Sozlamalar": "Настройки",
       "Kunduzgi / tungi rejim": "Светлая / тёмная тема",
-      "· Asoschi & CEO: Abduraxmonov Afruz · Piskent, Toshkent viloyati": "· Основатель и CEO: Abduraxmonov Afruz · Пскент, Ташкентская область",
       "Sessiya tugagan — qaytadan kiring.": "Сессия истекла — войдите снова.",
       "Ruxsat yo'q yoki sahifa eskirgan — sahifani yangilang.": "Нет доступа или страница устарела — обновите страницу.",
       "Fayl juda katta.": "Файл слишком большой.",
@@ -453,7 +447,6 @@ window.SAVDOYIM_I18N_DICT = {
       "Kirish — Savdoyim": "Вход — Savdoyim", "username": "логин",
       "Ro'yxatsiz ko'rish (mehmon)": "Смотреть без регистрации (гость)",
       "Savdoyim — kichik biznes uchun yagona raqamli ekotizim": "Savdoyim — единая цифровая экосистема для малого бизнеса",
-      "Asoschi & CEO:": "Основатель и CEO:", "· Piskent, Toshkent v.": "· Пскент, Ташкентская обл.",
       "1-qadam · Hisob": "Шаг 1 · Аккаунт", "2-qadam · Aloqa va tasdiqlash": "Шаг 2 · Контакты и подтверждение",
       "Rolingizni tanlang": "Выберите роль", "Kassa & savdo": "Касса и продажи",
       "Ulgurji savdo & yetkazish": "Оптовая торговля и доставка", "Zavod": "Завод",
@@ -1084,8 +1077,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Yetkazish manzilini tanlang (do'kon yoki xarita)": "Выберите адрес доставки (магазин или карта)",
       "Mahsulot topilmadi": "Товар не найден",
       // Biz haqimizda (about) / boshqa
-      "Biz haqimizda — Savdoyim": "О нас — Savdoyim", "CEO · Founder · CTO": "CEO · основатель · CTO",
-      "© 2026 Savdoyim · Asoschi: Abduraxmonov Afruz · Piskent, Toshkent viloyati": "© 2026 Savdoyim · Основатель: Abduraxmonov Afruz · Пскент, Ташкентская область",
+      "Biz haqimizda — Savdoyim": "О нас — Savdoyim",
     },
 
     en: {
@@ -1293,11 +1285,6 @@ window.SAVDOYIM_I18N_DICT = {
       // Biz haqimizda (about) — loyiha nomi "Savdoyim" tarjima qilinmaydi
       "Kichik biznesni boshqarish uchun yagona raqamli ekotizim — savdo, ombor, kassa, buyurtma, soliq va yetkazib berish bitta platformada.": "A single digital ecosystem for managing a small business — sales, inventory, POS, orders, tax and delivery on one platform.",
       
-      "Savdoyim platformasini boshidan oxirigacha ishlab chiqqan asoschi — arxitektura, backend va barcha modullar.": "The founder who built the Savdoyim platform end to end — architecture, backend and all modules.",
-      
-      
-      "Piskent tumani, Toshkent viloyati, O'zbekiston": "Piskent district, Tashkent region, Uzbekistan",
-      
       
       
       
@@ -1455,7 +1442,6 @@ window.SAVDOYIM_I18N_DICT = {
       "Kirim (nakladnoy)": "Stock receipt (invoice)", "Tahlil": "Analysis", "Analitika": "Analytics",
       "Sodiqlik ballari": "Loyalty points", "Sozlamalar": "Settings",
       "Kunduzgi / tungi rejim": "Light / dark mode",
-      "· Asoschi & CEO: Abduraxmonov Afruz · Piskent, Toshkent viloyati": "· Founder & CEO: Abduraxmonov Afruz · Piskent, Tashkent region",
       "Sessiya tugagan — qaytadan kiring.": "Session expired — please log in again.",
       "Ruxsat yo'q yoki sahifa eskirgan — sahifani yangilang.": "No access or the page is outdated — please refresh.",
       "Fayl juda katta.": "File is too large.",
@@ -1516,7 +1502,6 @@ window.SAVDOYIM_I18N_DICT = {
       "Kirish — Savdoyim": "Log in — Savdoyim", "username": "username",
       "Ro'yxatsiz ko'rish (mehmon)": "Browse without signing up (guest)",
       "Savdoyim — kichik biznes uchun yagona raqamli ekotizim": "Savdoyim — a single digital ecosystem for small business",
-      "Asoschi & CEO:": "Founder & CEO:", "· Piskent, Toshkent v.": "· Piskent, Tashkent reg.",
       "1-qadam · Hisob": "Step 1 · Account", "2-qadam · Aloqa va tasdiqlash": "Step 2 · Contact & verification",
       "Rolingizni tanlang": "Choose your role", "Kassa & savdo": "POS & sales",
       "Ulgurji savdo & yetkazish": "Wholesale & delivery", "Zavod": "Factory",
@@ -2134,8 +2119,7 @@ window.SAVDOYIM_I18N_DICT = {
       "Yetkazish manzilini tanlang (do'kon yoki xarita)": "Choose a delivery address (store or map)",
       "Mahsulot topilmadi": "Product not found",
       // Biz haqimizda (about) / boshqa
-      "Biz haqimizda — Savdoyim": "About us — Savdoyim", "CEO · Founder · CTO": "CEO · Founder · CTO",
-      "© 2026 Savdoyim · Asoschi: Abduraxmonov Afruz · Piskent, Toshkent viloyati": "© 2026 Savdoyim · Founder: Abduraxmonov Afruz · Piskent, Tashkent region",
+      "Biz haqimizda — Savdoyim": "About us — Savdoyim",
       "Qaytarish (refund)": "Return (refund)",
     }
 };

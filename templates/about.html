@@ -22,13 +22,13 @@
   :root,[data-theme="dark"]{
     --bg:#0a1326; --card:#13233f; --card2:#182b4c; --border:#213759; --border2:#2c4672;
     --text:#f4f7fc; --text2:#b3c1d9; --text3:#7d8eab;
-    --accent:#f07c1e; --accent2:#c06318; --accent3:var(--accent);
+    --accent:#f07c1e; --accent2:#c06318; --accent3:var(--accent); --accent-rgb:240,124,30; --accent-matn:var(--accent);
     --shadow:0 8px 30px rgba(0,0,0,.35); --shadow-sm:0 1px 3px rgba(0,0,0,.30); --ring:rgba(240,124,30,.30);
   }
   [data-theme="light"]{
     --bg:#f5f6f8; --card:#ffffff; --card2:#f7f8fa; --border:#e6e8ec; --border2:#d6dae1;
     --text:#111827; --text2:#4b5563; --text3:#8a94a3;
-    --accent:#f07c1e; --accent2:#c06318; --accent3:var(--accent2);
+    --accent:#f07c1e; --accent2:#c06318; --accent3:var(--accent2); --accent-rgb:240,124,30; --accent-matn:#a6520f;
     --shadow:0 6px 22px rgba(20,33,66,.09); --shadow-sm:0 1px 3px rgba(20,33,66,.06); --ring:rgba(240,124,30,.22);
   }
   *{margin:0;padding:0;box-sizing:border-box}
@@ -74,14 +74,10 @@
   .card:hover{box-shadow:var(--shadow)}
   .card:nth-of-type(1){animation-delay:.10s}.card:nth-of-type(2){animation-delay:.16s}.card:nth-of-type(3){animation-delay:.22s}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent-matn, var(--accent));margin-bottom:16px}
-  .founder{display:flex;align-items:center;gap:18px}
   .ava{width:84px;height:84px;border-radius:22px;flex-shrink:0;position:relative;overflow:hidden;
     background:linear-gradient(140deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;
     color:#fff;font-size:30px;font-weight:800;box-shadow:0 8px 22px var(--ring)}
   .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .founder .nm{font-size:20px;font-weight:800}
-  .founder .ro{font-size:14px;color:var(--accent-matn, var(--accent));font-weight:700;margin-top:3px}
-  .founder .bio{font-size:13.5px;color:var(--text2);margin-top:7px;line-height:1.55}
   .rows{display:flex;flex-direction:column;gap:2px}
   .row{display:flex;align-items:center;gap:14px;padding:14px 2px;border-bottom:1px solid var(--border)}
   .row:last-child{border-bottom:none}
@@ -126,27 +122,11 @@ img.emj{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.24em;obj
     </div>
     <div class="tagline">Kichik biznesni boshqarish uchun yagona raqamli ekotizim — savdo, ombor, kassa, buyurtma, soliq va yetkazib berish bitta platformada.</div>
 
-    <div class="card">
-      <h2>Asoschi</h2>
-      <div class="founder">
-        <div class="ava">
-          <img src="{% static 'afruz.jpg' %}" alt="Abduraxmonov Afruz" onerror="this.remove();">
-          AA
-        </div>
-        <div>
-          <div class="nm">Abduraxmonov Afruz</div>
-          <div class="ro">CEO · Founder · CTO</div>
-          <div class="bio">Savdoyim platformasini boshidan oxirigacha ishlab chiqqan asoschi — arxitektura, backend va barcha modullar.</div>
-        </div>
-      </div>
-    </div>
 
     <div class="card">
       <h2>Ma'lumot</h2>
       <div class="rows">
         <div class="row"><div class="ic"><i class="fas fa-building"></i></div><div><div class="k">Kompaniya</div><div class="v">Savdoyim</div></div></div>
-        <div class="row"><div class="ic"><i class="fas fa-map-marker-alt"></i></div><div><div class="k">Joylashuv</div><div class="v">Piskent tumani, Toshkent viloyati, O'zbekiston</div></div></div>
-        <div class="row"><div class="ic"><i class="fas fa-envelope"></i></div><div><div class="k">Email</div><div class="v">phytonbackend@gmail.com</div></div></div>
         <div class="row"><div class="ic"><i class="fas fa-flag"></i></div><div><div class="k">Bosqich</div><div class="v" data-i18n-skip>MVP · Pre-seed</div></div></div>
       </div>
     </div>
@@ -163,7 +143,7 @@ img.emj{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.24em;obj
       </div>
     </div>
 
-    <div class="foot">© 2026 Savdoyim · Asoschi: Abduraxmonov Afruz · Piskent, Toshkent viloyati</div>
+    <div class="foot">© 2026 Savdoyim</div>
   </div>
 
 <script>
