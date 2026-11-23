@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saytning yangi dizayni bilan bir xil ranglar (static/css/asos.css). Tungi variant — values-night/colors.xml -->
+<resources>
+    <color name="sv_fon">#F5F6F8</color>
+    <color name="sv_ikonka_fon">#0F1628</color>
+</resources>

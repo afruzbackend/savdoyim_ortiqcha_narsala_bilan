@@ -1,11 +1,30 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release imzo kaliti: android/key.properties (git'ga tushmaydi, .gitignore'da).
+// Namuna: android/key.properties.example. Fayl bo'lmasa release YIG'IB BO'LMAYDI:
+// ilgari jimgina debug kalit bilan imzolanardi — bunday APK Google Play'ga chiqmaydi
+// va yangilanishlarni boshqa kalit bilan imzolab bo'lmay qolardi.
+val kalitFayl = rootProject.file("key.properties")
+val kalit = Properties().apply {
+    if (kalitFayl.exists()) kalitFayl.inputStream().use { load(it) }
+}
+val releaseVazifasi = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+if (releaseVazifasi && !kalitFayl.exists()) {
+    throw GradleException(
+        "Release build uchun android/key.properties topilmadi. " +
+            "key.properties.example'ni nusxalab to'ldiring (kalit: keytool -genkey ...). " +
+            "Sinov uchun debug build ishlating: flutter build apk --debug"
+    )
+}
+
 android {
-    namespace = "com.example.savdoyim_mobile"
+    namespace = "uz.savdoyim.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,25 +34,37 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.savdoyim_mobile"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "uz.savdoyim.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // pubspec.yaml dagi `version: 1.0.0+1` dan olinadi
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (kalitFayl.exists()) {
+            create("release") {
+                keyAlias = kalit.getProperty("keyAlias")
+                keyPassword = kalit.getProperty("keyPassword")
+                storeFile = file(kalit.getProperty("storeFile"))
+                storePassword = kalit.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (kalitFayl.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            // Kod va resurslarni siqish (APK kichikroq, string/nomlar ochiq qolmaydi).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }

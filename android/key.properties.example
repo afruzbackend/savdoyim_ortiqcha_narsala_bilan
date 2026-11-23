@@ -1,0 +1,11 @@
+# Release imzo kaliti — shu faylni `key.properties` nomi bilan nusxalab, qiymatlarni yozing.
+# key.properties va .jks fayli git'ga TUSHMAYDI (.gitignore). Kalitni yo'qotsangiz Google Play'da
+# ilovani yangilab bo'lmaydi — xavfsiz joyda zaxira saqlang.
+#
+# Kalit yaratish (bir marta):
+#   keytool -genkey -v -keystore savdoyim-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias savdoyim
+#
+storeFile=../savdoyim-release.jks
+storePassword=
+keyAlias=savdoyim
+keyPassword=

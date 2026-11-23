@@ -146,7 +146,7 @@ class _QaytarishScreenState extends State<QaytarishScreen> {
                   }),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _sabab,
+                    initialValue: _sabab,
                     decoration: const InputDecoration(
                         labelText: 'Sabab', border: OutlineInputBorder()),
                     items: _sabablar.entries

@@ -34,7 +34,7 @@ class AppRang {
 }
 
 ThemeData savdoyimTheme() {
-  final scheme = const ColorScheme.dark(
+  const scheme = ColorScheme.dark(
     primary: AppRang.accent,
     secondary: AppRang.accent3,
     surface: AppRang.card,

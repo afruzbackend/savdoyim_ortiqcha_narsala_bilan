@@ -326,7 +326,7 @@ class _BuyurtmalarimTabState extends State<_BuyurtmalarimTab> {
         ),
       ),
     );
-    if (natija != true) return;
+    if (natija != true || !mounted) return;
     try {
       await context.read<AuthState>().api.post(
           '/mahsulot/$mahsulotId/sharh/', {'yulduz': yulduz, 'izoh': izoh.text.trim()});
@@ -354,7 +354,7 @@ class _BuyurtmalarimTabState extends State<_BuyurtmalarimTab> {
         ],
       ),
     );
-    if (ha != true) return;
+    if (ha != true || !mounted) return;
     try {
       await context.read<AuthState>().api.post('/mijoz/buyurtma/$id/bekor/', {});
       qaytaYukla();

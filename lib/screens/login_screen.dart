@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../state/auth_state.dart';
 import '../api/api_service.dart';
 import '../theme.dart';
+import '../main.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -154,6 +155,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2, color: Colors.white))
                                 : const Text('Kirish'),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => Navigator.push(context,
+                                MaterialPageRoute(builder: (_) => const SiteWebView())),
+                            icon: const Icon(Icons.language_rounded, size: 16),
+                            label: const Text('Veb sayt orqali kirish'),
                           ),
                         ],
                       ),

@@ -1,3 +1,5 @@
+library;
+
 /// Pul va son formatlash (tashqi kutubxonasiz — sof Dart).
 
 /// 1250000 -> "1 250 000 so'm"

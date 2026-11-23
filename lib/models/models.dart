@@ -1,3 +1,5 @@
+library;
+
 /// Server JSON'ini Dart obyektiga aylantiradigan modellar.
 
 double _toDouble(dynamic v) => double.tryParse('${v ?? 0}') ?? 0;

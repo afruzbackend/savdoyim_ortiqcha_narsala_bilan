@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../api/api_service.dart';
 import '../utils/format.dart';
 import '../theme.dart';
+import '../main.dart';
 import 'skaner_screen.dart';
 import 'qaytarish_screen.dart';
 
@@ -35,6 +36,17 @@ class _SotuvchiHomeState extends State<SotuvchiHome> {
         title: Text(auth.user?.dokonNomi ?? 'Do\'kon'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.card_giftcard_rounded, color: AppRang.warn),
+            tooltip: 'Promokod kiritish (Bepul obuna)',
+            onPressed: _promokodDialog,
+          ),
+          IconButton(
+            icon: const Icon(Icons.language_rounded),
+            tooltip: 'Web Portal / To\'liq hisobotlar',
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SiteWebView())),
+          ),
+          IconButton(
             icon: const Icon(Icons.assignment_return_outlined),
             tooltip: 'Qaytarish',
             onPressed: () => Navigator.push(context,
@@ -58,6 +70,72 @@ class _SotuvchiHomeState extends State<SotuvchiHome> {
         ],
       ),
     );
+  }
+
+  Future<void> _promokodDialog() async {
+    final controller = TextEditingController();
+    final ha = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.card_giftcard_rounded, color: AppRang.warn),
+            SizedBox(width: 8),
+            Text('Promokod kiritish', style: TextStyle(fontSize: 18)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '1 yoki 3 oylik bepul obuna promokodingizni kiriting:',
+              style: TextStyle(fontSize: 13.5, color: AppRang.text2),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: controller,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                hintText: 'SAVDO3-XXXXXX',
+                labelText: 'Promokod',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Faollashtirish')),
+        ],
+      ),
+    );
+
+    if (ha != true || !mounted) return;
+    final kod = controller.text.trim();
+    if (kod.isEmpty) return;
+
+    try {
+      final res = await context.read<AuthState>().api.post('/obuna/promokod/', {'kod': kod}) as Map<String, dynamic>;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['xabar'] ?? 'Promokod muvaffaqiyatli faollashtirildi! 🎁'),
+          backgroundColor: AppRang.success,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message), backgroundColor: AppRang.danger),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Xatolik yuz berdi. Qayta urinib ko\'ring.'), backgroundColor: AppRang.danger),
+      );
+    }
   }
 }
 
@@ -282,7 +360,7 @@ class _PosTabState extends State<_PosTab> {
                       subtitle: Text('${son(m.soni)} ${m.birlik} · ${pul(m.narx)}'),
                       trailing: savatda > 0
                           ? Chip(
-                              label: Text('${son(savatda)}',
+                              label: Text(son(savatda),
                                   style: const TextStyle(color: AppRang.accent)),
                               backgroundColor: AppRang.accent.withValues(alpha: 0.18),
                               side: BorderSide.none,
@@ -495,7 +573,7 @@ class _QarzlarTabState extends State<_QarzlarTab> {
         ],
       ),
     );
-    if (ha != true) return;
+    if (ha != true || !mounted) return;
     try {
       await context.read<AuthState>().api.post('/qarz/${q.id}/tolash/', {});
       if (mounted) setState(() => _future = _yukla());
