@@ -1,0 +1,3 @@
+B qatorlari: 54
+  anon: o'qish nomzodlari 11, yozish nomzodlari 1
+  egasi: o'qish nomzodlari 26, yozish nomzodlari 2

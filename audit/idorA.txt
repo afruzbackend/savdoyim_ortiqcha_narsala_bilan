@@ -1,0 +1,65 @@
+B qatorlari: 54
+  anon: o'qish nomzodlari 11, yozish nomzodlari 1
+  egasi: o'qish nomzodlari 26, yozish nomzodlari 2
+  sotuvchi: o'qish nomzodlari 39, yozish nomzodlari 3
+  dist: o'qish nomzodlari 52, yozish nomzodlari 4
+
+=== O'QISH: A foydalanuvchisi javobida B belgisi ===
+anon      about                            /user/about/                                     +qs []
+anon      api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+anon      chek_korish                      /checkout/chek/4f4a9245-f09c-4e8e-a7fd-838f20afb     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+anon      dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+anon      kassa_karta_sahifa               /checkout/tolov/3da6943a-fa3a-4da6-9aba-c35aa2a0     ['ZZBDOKON', 'ZZBKARTAEGA']
+anon      mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+anon      mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+anon      maxfiylik                        /user/maxfiylik/                                 +qs []
+anon      mehmon_dashboard                 /user/mehmon/                                        ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+anon      settings                         /user/settings/                                  +qs []
+anon      shartlar                         /user/shartlar/                                  +qs []
+dist      about                            /user/about/                                     +qs []
+dist      api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+dist      api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+dist      chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBmijoz', 'ZZBsotuvchi', 'ZZBzavod']
+dist      chek_korish                      /checkout/chek/4f4a9245-f09c-4e8e-a7fd-838f20afb     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+dist      dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+dist      kassa_karta_sahifa               /checkout/tolov/3da6943a-fa3a-4da6-9aba-c35aa2a0     ['ZZBDOKON', 'ZZBKARTAEGA']
+dist      mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+dist      mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+dist      mahsulot_royxat                  /product/mahsulot/                               +qs []
+dist      reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+dist      taminot_zavod_katalog            /taminot/zavod/2/katalog/                            ['ZZBZAVMAH']
+dist      taminot_zavodlar                 /taminot/zavodlar/                                   ['ZZBZAVOD']
+egasi     about                            /user/about/                                     +qs []
+egasi     api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+egasi     api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+egasi     buyurtma_berish                  /order/buyurtma/berish/                              ['ZZBDIST']
+egasi     chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBmijoz', 'ZZBsotuvchi', 'ZZBzavod']
+egasi     chek_korish                      /checkout/chek/4f4a9245-f09c-4e8e-a7fd-838f20afb     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+egasi     distribyutor_katalog             /order/buyurtma/katalog/2/                           ['ZZBKATALOG']
+egasi     dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+egasi     kassa_karta_sahifa               /checkout/tolov/3da6943a-fa3a-4da6-9aba-c35aa2a0     ['ZZBDOKON', 'ZZBKARTAEGA']
+egasi     mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+egasi     mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+egasi     mahsulot_royxat                  /product/mahsulot/                               +qs []
+egasi     qarz_royxat                      /checkout/kassa/qarzlar/                         +qs []
+egasi     qaytarish                        /checkout/kassa/qaytarish/                       +qs []
+egasi     reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+sotuvchi  about                            /user/about/                                     +qs []
+sotuvchi  api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+sotuvchi  api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+sotuvchi  chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBmijoz', 'ZZBsotuvchi', 'ZZBzavod']
+sotuvchi  chek_korish                      /checkout/chek/4f4a9245-f09c-4e8e-a7fd-838f20afb     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+sotuvchi  dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+sotuvchi  kassa_karta_sahifa               /checkout/tolov/3da6943a-fa3a-4da6-9aba-c35aa2a0     ['ZZBDOKON', 'ZZBKARTAEGA']
+sotuvchi  mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+sotuvchi  mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+sotuvchi  mahsulot_royxat                  /product/mahsulot/                               +qs []
+sotuvchi  qarz_royxat                      /checkout/kassa/qarzlar/                         +qs []
+sotuvchi  qaytarish                        /checkout/kassa/qaytarish/                       +qs []
+sotuvchi  reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+
+=== YOZISH: A foydalanuvchisi B qatorini o'zgartirdi / B ga bog'liq qator yaratdi ===
+anon      kassa_karta_sahifa             [200] B.kassa.KassaOnlaynTolov#2                              {'holat': ('kutilmoqda', 'tekshirilmoqda'), 'mijoz_toladi': ('None', '2026-11-10 15:18:08.247994+00:00')}
+egasi     savatga_qoshish                [200] YANGI buyurtma.SavatItem#3 -> B.mahsulot                {'id': '3', 'savat': '3', 'mahsulot': '5', 'soni': '1.000'}
+sotuvchi  savatga_qoshish                [200] YANGI buyurtma.SavatItem#4 -> B.mahsulot                {'id': '4', 'savat': '4', 'mahsulot': '5', 'soni': '1.000'}
+dist      savatga_qoshish                [200] YANGI buyurtma.SavatItem#5 -> B.mahsulot                {'id': '5', 'savat': '5', 'mahsulot': '5', 'soni': '1.000'}

@@ -1,0 +1,9 @@
+URL: 187, kalitlar: 192, rollar: 4
+  anon: jami 8416 so'rov, 0 xil 500, 42s
+  egasi: jami 16832 so'rov, 0 xil 500, 84s
+  sotuvchi: jami 25248 so'rov, 0 xil 500, 118s
+  dist: jami 33664 so'rov, 0 xil 500, 152s
+
+STATUSLAR: {200: 8244, 301: 176, 302: 12614, 400: 2464, 401: 1248, 403: 3330, 404: 2155, 405: 3356, 409: 77}
+
+=== 0 XIL 500 ===

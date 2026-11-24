@@ -1,0 +1,9 @@
+URL: 187, kalitlar: 192, rollar: 4
+  zavod: jami 8416 so'rov, 0 xil 500, 32s
+  hayd: jami 16832 so'rov, 0 xil 500, 63s
+  mijoz: jami 25248 so'rov, 0 xil 500, 93s
+  admin: jami 33664 so'rov, 0 xil 500, 122s
+
+STATUSLAR: {200: 6834, 201: 1, 301: 176, 302: 10765, 400: 1874, 401: 244, 403: 6797, 404: 2562, 405: 4368, 409: 43}
+
+=== 0 XIL 500 ===

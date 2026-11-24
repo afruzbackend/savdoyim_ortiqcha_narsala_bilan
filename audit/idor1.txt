@@ -1,0 +1,7 @@
+B qatorlari: 54
+  anon: o'qish nomzodlari 11, yozish nomzodlari 1
+  egasi: o'qish nomzodlari 26, yozish nomzodlari 2
+  sotuvchi: o'qish nomzodlari 39, yozish nomzodlari 3
+  dist: o'qish nomzodlari 52, yozish nomzodlari 4
+  zavod: o'qish nomzodlari 63, yozish nomzodlari 5
+  hayd: o'qish nomzodlari 76, yozish nomzodlari 7

@@ -1,0 +1,26 @@
+﻿[OK ] B1: Sotuv: ombor 100->93->83, kassa +85 000, qaytim 15 000  -> soni=83.000 kassa_farq=85000.00 qaytim=15000.0
+[OK ] B2: Qoldiqdan ko'p sotish rad etiladi (400), ombor o'zgarmaydi  -> 400 soni=83.000
+[OK ] B3: Poyga: eskirgan qoldiq bilan sotuv 409 beradi, chek yozilmaydi, ombor 5 da qoladi  -> soni=5.000
+[OK ] B4: Takror qatorlar bilan ortiqcha sotish: rad, tranzaksiya to'liq qaytadi  -> 409 soni=83.000
+[BUG] B5: Chegirmali (80 000) qarz chekini qaytarish: qaytarish <= 80 000 va kassadan pul chiqmaydi  -> chek.jami=80000.00 qaytarildi=100000.00 kassa_farq=-20000.00
+[BUG] B6: 3 marta qisman qaytarish: jami == chek summasi (14 000), qarz 0 ga tushadi  -> chek=14000.00 qaytarilgan_jami=15000.00 qolgan_qarz=0.00
+[OK ] B7: Bir chekni ikki marta to'liq qaytarish: faqat bir marta (ombor +2)  -> ombor_farq=2.000
+[OK ] B8: Qarz: qisman 200, ortiqcha 400, manfiy 400, to'liq 200, takror 404; qoldiq 0  -> [200, 400, 400, 200, 404] tolangan=15000.00
+[OK ] B9: Smena yopiq: sotuv 400; qayta yopish xatosiz  -> 400/302
+[OK ] B9b: Ikki marta smena ochish: bitta ochiq smena
+[BUG] B10: Hisobot sahifasi jami savdosi = sof savdo (qaytarishlarsiz)  -> sahifa=214000 sof=89000
+[BUG] B11: Soliq bazasi (kunlik) = sof savdo  -> soliq=214000.0 sof=89000
+[BUG] B12: Register lat='abc': 500 emas va profilsiz (yetim) user yaratilmaydi  -> status=500 user=bor profil=yoq
+[BUG] B13: Profilsiz do'kon egasi: redirect halqasi yo'q  -> oxirgi=302 zanjir=['/user/dokon-egasi/', '/user/login/', '/user/dokon-egasi/', '/user/login/', '/user/dokon-egasi/']
+[BUG] B14: Qarzdor ismi `...${...}...` shablon-satri ichiga kod bo'lib tushmaydi
+[BUG] B15: 1600 qatorli sanoq saqlanadi (3200 maydon)  -> status=400
+[BUG] B16: Bashorat: 50 000 qoldiq / 0.001 kunlik talab — OverflowError yo'q
+[BUG] B17: update_location NaN/Infinity ni rad etadi  -> status=200 lat=None
+[BUG] B17b: update_location 500/-900 ni rad etadi  -> status=200
+[BUG] B18: Mahsulot qo'shish: bo'sh nom va manfiy narx rad etiladi  -> 200/200
+[BUG] B19: Obuna: ketma-ket ikki 'kartadan to'lash' — bitta yechish  -> yechishlar=2
+[BUG] B20: Kutilayotgan obuna to'lovi /obuna/ ochilganda tekshiriladi (webhook'siz)  -> holat=kutilmoqda
+[BUG] B21: Hujumchi 30 marta xato kiritgandan keyin ham egasi (toza IP'dan) kira oladi  -> status=200
+[BUG] B22: /api/cheklar/ bitta javobda ko'pi bilan 200 ta yozuv  -> qaytdi=607
+[BUG] B23: Bot: chat boshqa foydalanuvchiga qayta bog'lanadi (IntegrityError yo'q)
+JAMI: 8 OK, 17 BUG

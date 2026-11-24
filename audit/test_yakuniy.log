@@ -1,0 +1,57 @@
+Creating test database for alias 'default'...
+.......2026-11-10 20:19:18,600 WARNING savdoyim.xavfsizlik: Login xato: user='egasi1' manba=127.0.0.1
+.............................................................................................................................2026-11-10 20:20:49,141 WARNING obuna.services: Obuna avto-yechish xato (dokon=1): Kartada mablag' yetarli emas
+.........................2026-11-10 20:21:11,052 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+.2026-11-10 20:21:12,002 ERROR obuna.services: Obuna: summa mos emas OB-1: 100 != 297000.00
+......................................................2026-11-10 20:22:04,912 WARNING users.views: Profilsiz foydalanuvchi tizimdan chiqarildi: id=2 rol=dokon_egasi
+.....................................................................2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.0
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.1
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.2
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.3
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.4
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.5
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.6
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.7
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.8
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.9
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.10
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.11
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.12
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.13
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.14
+2026-11-10 20:24:29,746 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.15
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.16
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.17
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.18
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.19
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.20
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.21
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.22
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.23
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.24
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.25
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.26
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.27
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.28
+2026-11-10 20:24:29,747 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.29
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.30
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.31
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.32
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.33
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.34
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.35
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.36
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.37
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.38
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.39
+2026-11-10 20:24:29,748 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=10.0.0.1
+.....................................2026-11-10 20:25:52,278 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=127.0.0.1
+2026-11-10 20:25:52,728 WARNING savdoyim.xavfsizlik: Login xato: user='egasi' manba=127.0.0.1
+......................................................
+----------------------------------------------------------------------
+Ran 372 tests in 525.495s
+
+OK
+Destroying test database for alias 'default'...
+Found 372 test(s).
+System check identified no issues (0 silenced).

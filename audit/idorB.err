@@ -1,0 +1,132 @@
+2026-11-10 20:17:04,378 WARNING mahsulot.views: mahsulot_barkod_info: xato e'tiborsiz qoldirildi (asosiy oqim davom etadi)
+Traceback (most recent call last):
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\savdoyim26.08\mahsulot\views.py", line 888, in mahsulot_barkod_info
+    r = requests.get(
+        ^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 87, in get
+    return request("get", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 71, in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\audit\muhit.py", line 42, in _tarmoq_yoq
+    raise requests.ConnectionError("audit: tashqi tarmoq bloklangan")
+requests.exceptions.ConnectionError: audit: tashqi tarmoq bloklangan
+2026-11-10 20:18:00,930 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,932 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,934 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,937 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,940 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,941 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,943 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,944 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,945 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,946 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,947 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,950 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,951 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,953 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,955 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,956 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,958 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,960 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,961 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,962 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,963 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,965 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,967 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,968 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,970 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,971 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,973 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,974 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,975 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:18:00,976 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:19:49,310 WARNING mahsulot.views: mahsulot_barkod_info: xato e'tiborsiz qoldirildi (asosiy oqim davom etadi)
+Traceback (most recent call last):
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\savdoyim26.08\mahsulot\views.py", line 888, in mahsulot_barkod_info
+    r = requests.get(
+        ^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 87, in get
+    return request("get", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 71, in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\audit\muhit.py", line 42, in _tarmoq_yoq
+    raise requests.ConnectionError("audit: tashqi tarmoq bloklangan")
+requests.exceptions.ConnectionError: audit: tashqi tarmoq bloklangan
+2026-11-10 20:21:11,277 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,279 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,280 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,282 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,283 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,285 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,286 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,288 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,289 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,290 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,291 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,293 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,294 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,296 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,296 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,298 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,298 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,300 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,302 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,303 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,304 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,306 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,308 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,309 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,311 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,312 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,313 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,315 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,316 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:21:11,318 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:23:19,719 WARNING mahsulot.views: mahsulot_barkod_info: xato e'tiborsiz qoldirildi (asosiy oqim davom etadi)
+Traceback (most recent call last):
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\savdoyim26.08\mahsulot\views.py", line 888, in mahsulot_barkod_info
+    r = requests.get(
+        ^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 87, in get
+    return request("get", url, params=params, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\.venv\Lib\site-packages\requests\api.py", line 71, in request
+    return session.request(method=method, url=url, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ISHONCH\PycharmProject\savdoyim\audit\muhit.py", line 42, in _tarmoq_yoq
+    raise requests.ConnectionError("audit: tashqi tarmoq bloklangan")
+requests.exceptions.ConnectionError: audit: tashqi tarmoq bloklangan
+2026-11-10 20:25:09,421 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,422 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,424 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,425 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,427 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,428 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,429 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,431 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,432 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,434 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,435 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,436 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,437 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,438 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,440 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,441 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,443 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,445 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,446 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,448 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,449 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,450 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,452 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,454 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,455 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,456 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,458 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,459 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,460 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-10 20:25:09,462 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan

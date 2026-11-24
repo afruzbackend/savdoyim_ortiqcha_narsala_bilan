@@ -1,0 +1,244 @@
+2026-11-13 17:20:04,445 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:20:04,975 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:20:05,511 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:20:06,024 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:20:06,611 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:20:07,146 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:20:07,712 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:20:08,215 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:20:08,728 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:20:09,229 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:20:09,735 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:20:10,225 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:20:10,722 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:20:11,215 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:20:11,721 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:20:12,223 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:20:12,719 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:20:13,274 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:20:13,774 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:20:14,264 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:20:14,797 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:20:15,367 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:20:17,972 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,973 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,975 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,976 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,976 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,982 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,984 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,985 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,987 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,989 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,989 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,992 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,993 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,995 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,997 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:17,998 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,001 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,003 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,004 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,006 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,009 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,011 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,013 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,015 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,016 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,018 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,021 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,022 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,024 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,025 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,025 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,026 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,029 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,030 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,031 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,033 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,034 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,036 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:18,037 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:35,802 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:20:36,291 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:20:36,786 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:20:37,293 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:20:37,800 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:20:38,291 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:20:38,784 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:20:39,275 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:20:39,786 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:20:40,281 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:20:40,779 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:20:41,279 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:20:41,915 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:20:42,405 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:20:42,928 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:20:43,421 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:20:43,919 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:20:44,435 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:20:44,957 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:20:45,451 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:20:45,952 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:20:46,448 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:20:48,960 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,961 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,962 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,963 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,965 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,969 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,970 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,972 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,974 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,975 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,976 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,978 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,980 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,981 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,983 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,984 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,986 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,987 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,989 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,992 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,995 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,998 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:48,999 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,003 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,005 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,007 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,009 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,011 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,012 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,014 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,016 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,017 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,018 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,019 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,021 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,022 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,023 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,025 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:20:49,026 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:06,350 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:21:06,837 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:21:07,325 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:21:07,816 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:21:08,317 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:21:08,807 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:21:09,309 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:21:09,835 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:21:10,341 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:21:10,827 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:21:11,324 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:21:11,813 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:21:12,318 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:21:12,938 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:21:13,523 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:21:14,023 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:21:14,519 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:21:15,008 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:21:15,507 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:21:15,998 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:21:16,487 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:21:16,977 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:21:19,459 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,460 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,462 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,463 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,464 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,468 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,469 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,471 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,473 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,475 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,476 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,478 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,479 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,481 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,482 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,484 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,485 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,487 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,489 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,491 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,494 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,496 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,497 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,499 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,500 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,502 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,504 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,505 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,507 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,508 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,509 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,510 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,512 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,513 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,514 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,516 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,517 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,519 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:19,519 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:35,600 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:21:36,093 WARNING savdoyim.xavfsizlik: Login xato: user='abc' manba=127.0.0.1
+2026-11-13 17:21:36,589 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:21:37,080 WARNING savdoyim.xavfsizlik: Login xato: user='-1' manba=127.0.0.1
+2026-11-13 17:21:37,575 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:21:38,128 WARNING savdoyim.xavfsizlik: Login xato: user='0' manba=127.0.0.1
+2026-11-13 17:21:38,623 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:21:39,117 WARNING savdoyim.xavfsizlik: Login xato: user='99999999999999999999999' manba=127.0.0.1
+2026-11-13 17:21:39,623 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:21:40,116 WARNING savdoyim.xavfsizlik: Login xato: user='NaN' manba=127.0.0.1
+2026-11-13 17:21:40,606 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:21:41,097 WARNING savdoyim.xavfsizlik: Login xato: user='Infinity' manba=127.0.0.1
+2026-11-13 17:21:41,589 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:21:42,088 WARNING savdoyim.xavfsizlik: Login xato: user='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' manba=127.0.0.1
+2026-11-13 17:21:42,575 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:21:43,071 WARNING savdoyim.xavfsizlik: Login xato: user='<script>alert(1)</script>${7*7}{{7*7}}' manba=127.0.0.1
+2026-11-13 17:21:43,572 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:21:44,061 WARNING savdoyim.xavfsizlik: Login xato: user="1' OR '1'='1" manba=127.0.0.1
+2026-11-13 17:21:44,559 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:21:45,052 WARNING savdoyim.xavfsizlik: Login xato: user='1.5' manba=127.0.0.1
+2026-11-13 17:21:45,546 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:21:46,031 WARNING savdoyim.xavfsizlik: Login xato: user='ʻoʻzbek\x00' manba=127.0.0.1
+2026-11-13 17:21:48,564 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,565 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,567 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,569 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,569 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,574 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,574 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,576 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,577 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,579 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,581 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,584 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,586 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,588 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,589 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,591 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,593 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,595 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,596 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,598 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,602 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,604 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,605 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,607 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,609 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,611 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,612 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,614 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,615 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,616 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,617 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,619 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,620 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,621 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,622 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,624 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,625 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,627 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan
+2026-11-13 17:21:48,628 WARNING obuna.services: Obuna webhook: imzo xato yoki sir berilmagan

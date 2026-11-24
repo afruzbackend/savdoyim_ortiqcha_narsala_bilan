@@ -1,0 +1,587 @@
+{
+ "oqish": [
+  [
+   "zavod",
+   "about",
+   "/user/about/",
+   true,
+   []
+  ],
+  [
+   "zavod",
+   "reytinglar",
+   "/user/reyting/7/",
+   false,
+   [
+    "ZZBDOKON"
+   ]
+  ],
+  [
+   "zavod",
+   "dokonlar_api",
+   "/dokon/api/dokonlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "zavod",
+   "mahsulot_royxat",
+   "/product/mahsulot/",
+   true,
+   []
+  ],
+  [
+   "zavod",
+   "mahsulot_qidirish",
+   "/product/mahsulot/qidirish/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "zavod",
+   "mahsulot_detail",
+   "/product/mahsulot/5/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHARH",
+    "ZZBmanzil",
+    "ZZBmijoz"
+   ]
+  ],
+  [
+   "zavod",
+   "kassa_karta_sahifa",
+   "/checkout/tolov/a13c0a7f-981a-44b7-86f3-b1a24d2cf6c8/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBKARTAEGA"
+   ]
+  ],
+  [
+   "zavod",
+   "chek_korish",
+   "/checkout/chek/7633f2a2-d09c-47b2-9fe2-73b235b131c6/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBmanzil",
+    "ZZBsotuvchi"
+   ]
+  ],
+  [
+   "zavod",
+   "chat_qidiruv",
+   "/chat/chat/qidiruv/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBMCHJ",
+    "ZZBdist",
+    "ZZBegasi",
+    "ZZBhayd",
+    "ZZBmijoz",
+    "ZZBsotuvchi",
+    "ZZBzavod"
+   ]
+  ],
+  [
+   "zavod",
+   "api-ommaviy-mahsulot",
+   "/api/ommaviy/mahsulotlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "zavod",
+   "api-mahsulot-sharh",
+   "/api/mahsulot/5/sharh/",
+   false,
+   [
+    "ZZBSHARH",
+    "ZZBmijoz"
+   ]
+  ],
+  [
+   "hayd",
+   "distribyutor_sorov_yuborish",
+   "/distribyutor/sorov/",
+   false,
+   [
+    "ZZBDIST"
+   ]
+  ],
+  [
+   "hayd",
+   "about",
+   "/user/about/",
+   true,
+   []
+  ],
+  [
+   "hayd",
+   "maxfiylik",
+   "/user/maxfiylik/",
+   false,
+   [
+    "ZZBDISTga"
+   ]
+  ],
+  [
+   "hayd",
+   "reytinglar",
+   "/user/reyting/7/",
+   false,
+   [
+    "ZZBDOKON"
+   ]
+  ],
+  [
+   "hayd",
+   "dokonlar_api",
+   "/dokon/api/dokonlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "hayd",
+   "mahsulot_royxat",
+   "/product/mahsulot/",
+   false,
+   [
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "hayd",
+   "mahsulot_qidirish",
+   "/product/mahsulot/qidirish/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "hayd",
+   "mahsulot_detail",
+   "/product/mahsulot/5/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHARH",
+    "ZZBmanzil",
+    "ZZBmijoz"
+   ]
+  ],
+  [
+   "hayd",
+   "kassa_karta_sahifa",
+   "/checkout/tolov/a13c0a7f-981a-44b7-86f3-b1a24d2cf6c8/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBKARTAEGA"
+   ]
+  ],
+  [
+   "hayd",
+   "chek_korish",
+   "/checkout/chek/7633f2a2-d09c-47b2-9fe2-73b235b131c6/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBmanzil",
+    "ZZBsotuvchi"
+   ]
+  ],
+  [
+   "hayd",
+   "chat_qidiruv",
+   "/chat/chat/qidiruv/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBMCHJ",
+    "ZZBdist",
+    "ZZBegasi",
+    "ZZBhayd",
+    "ZZBmijoz",
+    "ZZBsotuvchi",
+    "ZZBzavod"
+   ]
+  ],
+  [
+   "hayd",
+   "api-ommaviy-mahsulot",
+   "/api/ommaviy/mahsulotlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "hayd",
+   "api-mahsulot-sharh",
+   "/api/mahsulot/5/sharh/",
+   false,
+   [
+    "ZZBSHARH",
+    "ZZBmijoz"
+   ]
+  ],
+  [
+   "mijoz",
+   "about",
+   "/user/about/",
+   true,
+   []
+  ],
+  [
+   "mijoz",
+   "reytinglar",
+   "/user/reyting/7/",
+   false,
+   [
+    "ZZBDOKON"
+   ]
+  ],
+  [
+   "mijoz",
+   "mijoz_dashboard",
+   "/user/mijoz/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "mijoz",
+   "dokonlar_api",
+   "/dokon/api/dokonlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "mijoz",
+   "mahsulot_royxat",
+   "/product/mahsulot/",
+   false,
+   [
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "mijoz",
+   "mahsulot_qidirish",
+   "/product/mahsulot/qidirish/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR",
+    "ZZBmanzil"
+   ]
+  ],
+  [
+   "mijoz",
+   "mahsulot_detail",
+   "/product/mahsulot/5/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHARH",
+    "ZZBmanzil",
+    "ZZBmijoz"
+   ]
+  ],
+  [
+   "mijoz",
+   "kassa_karta_sahifa",
+   "/checkout/tolov/a13c0a7f-981a-44b7-86f3-b1a24d2cf6c8/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBKARTAEGA"
+   ]
+  ],
+  [
+   "mijoz",
+   "chek_korish",
+   "/checkout/chek/7633f2a2-d09c-47b2-9fe2-73b235b131c6/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBmanzil",
+    "ZZBsotuvchi"
+   ]
+  ],
+  [
+   "mijoz",
+   "mijoz_buyurtmalarim",
+   "/order/mening-buyurtmalarim/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON"
+   ]
+  ],
+  [
+   "mijoz",
+   "chat_qidiruv",
+   "/chat/chat/qidiruv/",
+   true,
+   [
+    "ZZBDOKON",
+    "ZZBMCHJ",
+    "ZZBdist",
+    "ZZBegasi",
+    "ZZBhayd",
+    "ZZBsotuvchi",
+    "ZZBzavod"
+   ]
+  ],
+  [
+   "mijoz",
+   "api-ommaviy-mahsulot",
+   "/api/ommaviy/mahsulotlar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON",
+    "ZZBSHAKAR"
+   ]
+  ],
+  [
+   "mijoz",
+   "api-mijoz-buyurtmalar",
+   "/api/mijoz/buyurtmalar/",
+   false,
+   [
+    "ZZBDOKON",
+    "ZZBNON"
+   ]
+  ],
+  [
+   "mijoz",
+   "api-mahsulot-sharh",
+   "/api/mahsulot/5/sharh/",
+   false,
+   [
+    "ZZBSHARH",
+    "ZZBmijoz"
+   ]
+  ]
+ ],
+ "yozish": [
+  [
+   "zavod",
+   "kassa_karta_sahifa",
+   "/checkout/tolov/a13c0a7f-981a-44b7-86f3-b1a24d2cf6c8/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   200,
+   "B.kassa.KassaOnlaynTolov#2",
+   "{'holat': ('kutilmoqda', 'tekshirilmoqda'), 'mijoz_toladi': ('None', '2026-11-13 12:21:02.256057+00:00')}"
+  ],
+  [
+   "zavod",
+   "savatga_qoshish",
+   "/order/savat/qoshish/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   200,
+   "YANGI buyurtma.SavatItem#3 -> B.mahsulot",
+   "{'id': '3', 'savat': '3', 'mahsulot': '5', 'soni': '1.000'}"
+  ],
+  [
+   "hayd",
+   "distribyutor_sorov_yuborish",
+   "/distribyutor/sorov/",
+   "forma",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   302,
+   "YANGI yetkazib_beruvchi.YetkazuvchiSorov#3 -> B.distribyutor",
+   "{'id': '3', 'yetkazuvchi': '1', 'distribyutor': '2', 'holat': 'kutilmoqda'}"
+  ],
+  [
+   "hayd",
+   "savatga_qoshish",
+   "/order/savat/qoshish/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   200,
+   "YANGI buyurtma.SavatItem#4 -> B.mahsulot",
+   "{'id': '4', 'savat': '4', 'mahsulot': '5', 'soni': '1.000'}"
+  ],
+  [
+   "mijoz",
+   "savatga_qoshish",
+   "/order/savat/qoshish/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   200,
+   "YANGI buyurtma.SavatItem#5 -> B.mahsulot",
+   "{'id': '5', 'savat': '1', 'mahsulot': '5', 'soni': '1.000'}"
+  ],
+  [
+   "mijoz",
+   "buyurtma_checkout",
+   "/order/savat/checkout/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "YANGI buyurtma.MijozBuyurtmaItem#6 -> B.mahsulot",
+   "{'id': '6', 'buyurtma': '6', 'mahsulot': '5', 'mahsulot_nomi': 'ZZBNON', 'soni': '30.000', 'narx': '5000.00'}"
+  ],
+  [
+   "mijoz",
+   "buyurtma_checkout",
+   "/order/savat/checkout/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "YANGI buyurtma.MijozBuyurtma#6 -> B.dokon",
+   "{'id': '6', 'is_deleted': 'False', 'deleted_at': 'None', 'mijoz': '6', 'dokon': '2', 'holat': 'yangi', 'topshirish_turi': 'olib_ketish', 'jami': '150000.00', 'izoh': ''}"
+  ],
+  [
+   "mijoz",
+   "buyurtma_checkout",
+   "/order/savat/checkout/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "B.mahsulot.Mahsulot#5",
+   "{'soni': ('100.000', '70.000')}"
+  ],
+  [
+   "mijoz",
+   "tez_buyurtma",
+   "/order/tez-buyurtma/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "YANGI buyurtma.MijozBuyurtma#7 -> B.dokon",
+   "{'id': '7', 'is_deleted': 'False', 'deleted_at': 'None', 'mijoz': '6', 'dokon': '2', 'holat': 'yangi', 'topshirish_turi': 'olib_ketish', 'jami': '5000.00', 'izoh': ''}"
+  ],
+  [
+   "mijoz",
+   "tez_buyurtma",
+   "/order/tez-buyurtma/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "B.mahsulot.Mahsulot#5",
+   "{'soni': ('70.000', '69.000')}"
+  ],
+  [
+   "mijoz",
+   "tez_buyurtma",
+   "/order/tez-buyurtma/",
+   "json",
+   {
+    "holat": "bekor",
+    "amal": "",
+    "action": "add",
+    "harakat": "qabul",
+    "natija": "tushdi"
+   },
+   201,
+   "YANGI buyurtma.MijozBuyurtmaItem#7 -> B.mahsulot",
+   "{'id': '7', 'buyurtma': '7', 'mahsulot': '5', 'mahsulot_nomi': 'ZZBNON', 'soni': '1.000', 'narx': '5000.00'}"
+  ]
+ ]
+}

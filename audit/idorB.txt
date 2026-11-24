@@ -1,0 +1,57 @@
+B qatorlari: 54
+  zavod: o'qish nomzodlari 11, yozish nomzodlari 2
+  hayd: o'qish nomzodlari 24, yozish nomzodlari 4
+  mijoz: o'qish nomzodlari 38, yozish nomzodlari 11
+
+=== O'QISH: A foydalanuvchisi javobida B belgisi ===
+hayd      about                            /user/about/                                     +qs []
+hayd      api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+hayd      api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+hayd      chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBmijoz', 'ZZBsotuvchi', 'ZZBzavod']
+hayd      chek_korish                      /checkout/chek/44dffc0e-ac29-44ad-a0ca-d0c65f1ad     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+hayd      distribyutor_sorov_yuborish      /distribyutor/sorov/                                 ['ZZBDIST']
+hayd      dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+hayd      kassa_karta_sahifa               /checkout/tolov/d5e81117-dfcb-4241-aa18-b090a3ec     ['ZZBDOKON', 'ZZBKARTAEGA']
+hayd      mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+hayd      mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+hayd      mahsulot_royxat                  /product/mahsulot/                                   ['ZZBNON', 'ZZBSHAKAR']
+hayd      maxfiylik                        /user/maxfiylik/                                     ['ZZBDISTga']
+hayd      reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+mijoz     about                            /user/about/                                     +qs []
+mijoz     api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+mijoz     api-mijoz-buyurtmalar            /api/mijoz/buyurtmalar/                              ['ZZBDOKON', 'ZZBNON']
+mijoz     api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+mijoz     chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBsotuvchi', 'ZZBzavod']
+mijoz     chek_korish                      /checkout/chek/44dffc0e-ac29-44ad-a0ca-d0c65f1ad     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+mijoz     dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+mijoz     kassa_karta_sahifa               /checkout/tolov/d5e81117-dfcb-4241-aa18-b090a3ec     ['ZZBDOKON', 'ZZBKARTAEGA']
+mijoz     mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+mijoz     mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+mijoz     mahsulot_royxat                  /product/mahsulot/                                   ['ZZBNON', 'ZZBSHAKAR']
+mijoz     mijoz_buyurtmalarim              /order/mening-buyurtmalarim/                         ['ZZBDOKON', 'ZZBNON']
+mijoz     mijoz_dashboard                  /user/mijoz/                                         ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+mijoz     reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+zavod     about                            /user/about/                                     +qs []
+zavod     api-mahsulot-sharh               /api/mahsulot/5/sharh/                               ['ZZBSHARH', 'ZZBmijoz']
+zavod     api-ommaviy-mahsulot             /api/ommaviy/mahsulotlar/                            ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR']
+zavod     chat_qidiruv                     /chat/chat/qidiruv/                              +qs ['ZZBDOKON', 'ZZBMCHJ', 'ZZBdist', 'ZZBegasi', 'ZZBhayd', 'ZZBmijoz', 'ZZBsotuvchi', 'ZZBzavod']
+zavod     chek_korish                      /checkout/chek/44dffc0e-ac29-44ad-a0ca-d0c65f1ad     ['ZZBDOKON', 'ZZBNON', 'ZZBmanzil', 'ZZBsotuvchi']
+zavod     dokonlar_api                     /dokon/api/dokonlar/                                 ['ZZBDOKON', 'ZZBmanzil']
+zavod     kassa_karta_sahifa               /checkout/tolov/d5e81117-dfcb-4241-aa18-b090a3ec     ['ZZBDOKON', 'ZZBKARTAEGA']
+zavod     mahsulot_detail                  /product/mahsulot/5/                                 ['ZZBDOKON', 'ZZBNON', 'ZZBSHARH', 'ZZBmanzil', 'ZZBmijoz']
+zavod     mahsulot_qidirish                /product/mahsulot/qidirish/                      +qs ['ZZBDOKON', 'ZZBNON', 'ZZBSHAKAR', 'ZZBmanzil']
+zavod     mahsulot_royxat                  /product/mahsulot/                               +qs []
+zavod     reytinglar                       /user/reyting/7/                                     ['ZZBDOKON']
+
+=== YOZISH: A foydalanuvchisi B qatorini o'zgartirdi / B ga bog'liq qator yaratdi ===
+zavod     kassa_karta_sahifa             [200] B.kassa.KassaOnlaynTolov#2                              {'holat': ('kutilmoqda', 'tekshirilmoqda'), 'mijoz_toladi': ('None', '2026-11-10 15:17:26.459068+00:00')}
+zavod     savatga_qoshish                [200] YANGI buyurtma.SavatItem#3 -> B.mahsulot                {'id': '3', 'savat': '3', 'mahsulot': '5', 'soni': '1.000'}
+hayd      distribyutor_sorov_yuborish    [302] YANGI yetkazib_beruvchi.YetkazuvchiSorov#3 -> B.distribyutor {'id': '3', 'yetkazuvchi': '1', 'distribyutor': '2', 'holat': 'kutilmoqda'}
+hayd      savatga_qoshish                [200] YANGI buyurtma.SavatItem#4 -> B.mahsulot                {'id': '4', 'savat': '4', 'mahsulot': '5', 'soni': '1.000'}
+mijoz     savatga_qoshish                [200] YANGI buyurtma.SavatItem#5 -> B.mahsulot                {'id': '5', 'savat': '1', 'mahsulot': '5', 'soni': '1.000'}
+mijoz     buyurtma_checkout              [201] B.mahsulot.Mahsulot#5                                   {'soni': ('100.000', '70.000')}
+mijoz     buyurtma_checkout              [201] YANGI buyurtma.MijozBuyurtma#6 -> B.dokon               {'id': '6', 'is_deleted': 'False', 'deleted_at': 'None', 'mijoz': '6', 'dokon': '2', 'holat': 'yangi', 'topshirish_turi': 'olib_ketish', 'jami': '1500
+mijoz     buyurtma_checkout              [201] YANGI buyurtma.MijozBuyurtmaItem#6 -> B.mahsulot        {'id': '6', 'buyurtma': '6', 'mahsulot': '5', 'mahsulot_nomi': 'ZZBNON', 'soni': '30.000', 'narx': '5000.00'}
+mijoz     tez_buyurtma                   [201] YANGI buyurtma.MijozBuyurtmaItem#7 -> B.mahsulot        {'id': '7', 'buyurtma': '7', 'mahsulot': '5', 'mahsulot_nomi': 'ZZBNON', 'soni': '1.000', 'narx': '5000.00'}
+mijoz     tez_buyurtma                   [201] B.mahsulot.Mahsulot#5                                   {'soni': ('70.000', '69.000')}
+mijoz     tez_buyurtma                   [201] YANGI buyurtma.MijozBuyurtma#7 -> B.dokon               {'id': '7', 'is_deleted': 'False', 'deleted_at': 'None', 'mijoz': '6', 'dokon': '2', 'holat': 'yangi', 'topshirish_turi': 'olib_ketish', 'jami': '5000
