@@ -1,0 +1,13 @@
+SAVDOYIM — SINOV AKKAUNTLARI (faqat shu kompyuter uchun; git'ga tushmaydi)
+Qayta yaratish / parollarni yangilash:  python manage.py test_akkauntlar
+Kirish: http://127.0.0.1:8000/user/login/
+
+test.admin           parol: bgSRtS29me   — Admin panel (/ADMIN_URL), barcha ma'lumotlar
+test.dokon           parol: TgZwhMGBme   — Do'kon egasi — kassa, ombor, hisobot, distribyutorga buyurtma
+test.kassir          parol: DMQvfASryL   — Kassir — test.dokon do'konida (tasdiqlangan)
+test.distribyutor    parol: PSx4zuaWXj   — Distribyutor — katalog, jo'natma, do'konlar qarzi
+test.zavod           parol: PE7rPZt8nu   — Zavod — distribyutorlardan buyurtma, katalog
+test.haydovchi       parol: jGqq8UzWPA   — Yetkazib beruvchi — test.distribyutor haydovchisi
+test.mijoz           parol: CPVYpewCG5   — Mijoz — do'konlardan buyurtma
+
+Admin panel: http://127.0.0.1:8000/boshqaruv-6956dfb3/

@@ -1,10 +1,4 @@
-# Maxfiy kalitlar va shaxsiy ma'lumotlar bu omborga ham tushmaydi
-.env
-*.env
-!.env.example
-db.sqlite3
-backups/
-TEST_AKKAUNTLAR.txt
+# Bu ombor — to'liq shaxsiy zaxira: .env, baza nusxalari va APK ham shu yerda (faqat private!)
 # Avtomatik yaratiladigan narsalar
 __pycache__/
 *.pyc
@@ -14,4 +8,3 @@ build/
 .cache/
 logs/
 staticfiles/
-*.apk
