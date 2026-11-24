@@ -1,0 +1,323 @@
+{% load static savdo_extras %}<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="UTF-8">
+{% include '_tema_bosh.html' %}
+<script>
+/* Asosiy rang sahifa chizilishidan OLDIN qo'llanadi — "lip" bo'lmaydi. Kunduzgi/tungi rejim — _tema_bosh.html.
+   Standart: sabzi rang. Tanlangan rang (sv-rang) saqlanadi.
+   Rang bitta hex'dan hisoblanadi: --accent, to'qroq --accent2 va shaffof soyalar uchun --accent-rgb. */
+(function(){
+  var STANDART = '#f07c1e';
+  function rgb(h){ var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function hex(c){ return '#' + c.map(function(x){ return ('0' + Math.max(0, Math.min(255, Math.round(x))).toString(16)).slice(-2); }).join(''); }
+  window.SV_STANDART_RANG = STANDART;
+  window.svRangQol = function(h){
+    if (!/^#[0-9a-f]{6}$/i.test(h || '')) h = STANDART;
+    h = h.toLowerCase();
+    var c = rgb(h), st = document.documentElement.style;
+    st.setProperty('--accent', h);
+    st.setProperty('--accent2', hex(c.map(function(x){ return x * 0.8; })));
+    st.setProperty('--accent-rgb', c.join(','));
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', h);
+    return h;
+  };
+  // Rasm topilmasa (fayl o'chgan/ko'chmagan) singan belgi o'rniga xira logotip.
+  // Sahifa boshida ulanadi — rasmlar skriptdan oldin xato bersa ham ushlanadi.
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG' || img.getAttribute('data-zaxira') || !/\/media\//.test(img.src)) return;
+    img.setAttribute('data-zaxira', '1');
+    img.src = '/static/favicon.png';
+    img.style.objectFit = 'contain'; img.style.opacity = '.35'; img.style.padding = '12%';
+  }, true);
+  try {
+    var r = localStorage.getItem('sv-rang');
+    if (r) svRangQol(r);
+    // RU/EN tanlangan bo'lsa — tarjima lug'atini darhol yuklay boshlaymiz (i18n.js uni sahifa oxirida ulaydi)
+    var til = localStorage.getItem('savdoyim-lang');
+    if (til && til !== 'uz') {
+      var pl = document.createElement('link');
+      pl.rel = 'preload'; pl.as = 'script'; pl.href = '{% static "i18n-dict.js" %}?v=20261124a';
+      document.head.appendChild(pl);
+    }
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Savdoyim{% endblock %}</title>
+<!-- PWA — telefonga o'rnatiladigan ilova + offline -->
+<meta name="theme-color" content="#f07c1e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+<link rel="apple-touch-icon" href="{% static 'logod.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Savdoyim">
+<script>function escHtml(s){return String(s==null?'':s).replace(/[&<>"'`]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c];});}</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwTkw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="{% statik 'css/asos.css' %}">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<div id="toast-container"></div>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+{% if user.is_authenticated %}
+<aside class="sidebar" id="sidebar">
+{% load static %}
+
+<div class="sidebar-logo">
+    <a href="/">
+        <div class="brand-logo-box">
+            <img src="{% static 'logol.png' %}" alt="Savdoyim" class="brand-logo-light">
+            <img src="{% static 'logod.png' %}" alt="Savdoyim" class="brand-logo-dark">
+        </div>
+    </a>
+</div>
+
+<nav class="sidebar-nav">
+    {% if user.rol == 'dokon_egasi' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'dokon_egasi_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dokon_egasi_dashboard' %}active{% endif %}"><i class="fas fa-home"></i> Bosh sahifa</a>
+      <a href="{% url 'kassa' %}" class="nav-item {% if 'kassa' in request.path and 'hisobot' not in request.path and 'qarz' not in request.path and 'qaytarish' not in request.path and '/onlayn/' not in request.path and '/terminal/' not in request.path %}active{% endif %}"><i class="fas fa-cash-register"></i> Kassa</a>
+      <a href="{% url 'mahsulot_royxat' %}" class="nav-item {% if 'mahsulot' in request.path and 'skanner' not in request.path and 'jonatma-qabul' not in request.path %}active{% endif %}"><i class="fas fa-boxes"></i> Mahsulotlar</a>
+      <a href="{% url 'inventarizatsiya_royxat' %}" class="nav-item {% if 'inventarizatsiya' in request.path %}active{% endif %}"><i class="fas fa-clipboard-check"></i> Inventarizatsiya</a>
+      <div class="nav-label">Moliya</div>
+      <a href="{% url 'qarz_royxat' %}" class="nav-item {% if 'qarzlar' in request.path %}active{% endif %}"><i class="fas fa-file-invoice-dollar"></i> Qarz Daftar</a>
+      <a href="{% url 'soliq_dashboard' %}" class="nav-item {% if 'soliq' in request.path %}active{% endif %}"><i class="fas fa-percent"></i> Soliq</a>
+      <a href="{% url 'hisobot' %}" class="nav-item {% if 'hisobot' in request.path %}active{% endif %}"><i class="fas fa-chart-bar"></i> Hisobotlar</a>
+      <a href="{% url 'kassa_terminal' %}" class="nav-item {% if 'kassa/terminal' in request.path %}active{% endif %}"><i class="fas fa-mobile-screen-button"></i> Karta terminal</a>
+      {% if ONLAYN_TOLOV %}<a href="{% url 'kassa_onlayn_sozlama' %}" class="nav-item {% if 'kassa/onlayn' in request.path %}active{% endif %}"><i class="fas fa-qrcode"></i> Onlayn to'lov (QR)</a>{% endif %}
+      <a href="{% url 'obuna' %}" class="nav-item {% if request.resolver_match.url_name == 'obuna' %}active{% endif %}"><i class="fas fa-crown"></i> Obuna{% if obuna_banner.tugagan %} <span style="margin-left:auto;width:8px;height:8px;border-radius:50%;background:#ef4444;" aria-label="muddati tugagan"></span>{% endif %}</a>
+      <div class="nav-label">Boshqaruv</div>
+
+      <div class="nav-group {% if 'jonatma-qabul' in request.path or 'order/buyurtma' in request.path or 'dokon-buyurtmalari' in request.path or 'qaytarish' in request.path or 'distribyutor-hisob' in request.path %}open{% endif %}">
+        <button type="button" class="nav-item nav-group-btn {% if 'jonatma-qabul' in request.path or 'order/buyurtma' in request.path or 'dokon-buyurtmalari' in request.path or 'qaytarish' in request.path or 'distribyutor-hisob' in request.path %}active{% endif %}" onclick="navGroupToggle(this)">
+          <i class="fas fa-box-open"></i> Buyurtmalar <i class="fas fa-chevron-down nav-caret"></i>
+        </button>
+        <div class="nav-sub">
+          <a href="{% url 'jonatma_qabul_dokon' %}" class="nav-item {% if 'jonatma-qabul' in request.path %}active{% endif %}"><i class="fas fa-qrcode"></i> Jo'natma qabul</a>
+          <a href="{% url 'kuzatuv' %}" class="nav-item {% if '/kuzatuv' in request.path %}active{% endif %}"><i class="fas fa-location-dot"></i> Jonli kuzatuv</a>
+          <a href="{% url 'qaytarish' %}" class="nav-item {% if 'qaytarish' in request.path %}active{% endif %}"><i class="fas fa-rotate-left"></i> Mahsulot qaytarish</a>
+          <a href="{% url 'buyurtmalar' %}" class="nav-item {% if 'order/buyurtma' in request.path %}active{% endif %}"><i class="fas fa-shopping-cart"></i> Distribyutorga buyurtma</a>
+          <a href="{% url 'dokon_distribyutor_hisob' %}" class="nav-item {% if 'distribyutor-hisob' in request.path %}active{% endif %}"><i class="fas fa-file-invoice-dollar"></i> Distribyutorlar hisobi</a>
+          <a href="{% url 'sotuvchi_mijoz_buyurtmalar' %}" class="nav-item {% if 'dokon-buyurtmalari' in request.path %}active{% endif %}"><i class="fas fa-receipt"></i> Mijoz buyurtmalari</a>
+        </div>
+      </div>
+
+      <div class="nav-group {% if 'sotuvchilar' in request.path %}open{% endif %}">
+        <button type="button" class="nav-item nav-group-btn {% if 'sotuvchilar' in request.path %}active{% endif %}" onclick="navGroupToggle(this)">
+          <i class="fas fa-users"></i> Sotuvchilar <i class="fas fa-chevron-down nav-caret"></i>
+        </button>
+        <div class="nav-sub">
+          <a href="{% url 'sotuvchi_ruxsat' %}" class="nav-item {% if 'sotuvchilar' in request.path and 'kassa' not in request.path %}active{% endif %}"><i class="fas fa-user-plus"></i> Xodimlar</a>
+          <a href="{% url 'sotuvchilar_kpi' %}" class="nav-item {% if 'kassa/sotuvchilar' in request.path %}active{% endif %}"><i class="fas fa-trophy"></i> Reyting</a>
+        </div>
+      </div>
+
+      <a href="{% url 'chat_royxat' %}" class="nav-item {% if 'chat' in request.path %}active{% endif %}"><i class="fas fa-comments"></i> Chat</a>
+
+    {% elif user.rol == 'sotuvchi' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'sotuvchi_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'sotuvchi_dashboard' %}active{% endif %}"><i class="fas fa-home"></i> Bosh sahifa</a>
+      <a href="{% url 'kassa' %}" class="nav-item {% if request.resolver_match.url_name == 'kassa' %}active{% endif %}"><i class="fas fa-cash-register"></i> Kassa</a>
+      <a href="{% url 'mahsulot_royxat' %}" class="nav-item {% if 'mahsulot' in request.path and 'skanner' not in request.path %}active{% endif %}"><i class="fas fa-boxes"></i> Mahsulotlar</a>
+      <a href="{% url 'qarz_royxat' %}" class="nav-item {% if 'qarzlar' in request.path %}active{% endif %}"><i class="fas fa-file-invoice-dollar"></i> Qarz Daftar</a>
+      <a href="{% url 'qaytarish' %}" class="nav-item {% if 'qaytarish' in request.path %}active{% endif %}"><i class="fas fa-rotate-left"></i> Qaytarish</a>
+      <a href="{% url 'sotuvchi_mijoz_buyurtmalar' %}" class="nav-item {% if 'dokon-buyurtmalari' in request.path %}active{% endif %}"><i class="fas fa-receipt"></i> Mijoz buyurtmalari</a>
+      <a href="{% url 'skanner' %}" class="nav-item {% if 'skanner' in request.path %}active{% endif %}"><i class="fas fa-barcode"></i> Skanner</a>
+      <a href="{% url 'jonatma_qabul_dokon' %}" class="nav-item {% if 'jonatma-qabul' in request.path %}active{% endif %}"><i class="fas fa-qrcode"></i> Jo'natma qabul</a>
+      <a href="{% url 'kuzatuv' %}" class="nav-item {% if '/kuzatuv' in request.path %}active{% endif %}"><i class="fas fa-location-dot"></i> Jonli kuzatuv</a>
+      <a href="{% url 'chat_royxat' %}" class="nav-item {% if 'chat' in request.path %}active{% endif %}"><i class="fas fa-comments"></i> Chat</a>
+
+    {% elif user.rol == 'distribyutor' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'distribyutor_dashboard' %}" class="nav-item {% if 'dashboard' in request.path %}active{% endif %}"><i class="fas fa-warehouse"></i> Bosh sahifa</a>
+      <a href="{% url 'mahsulot_royxat' %}" class="nav-item {% if 'mahsulot' in request.path and 'skanner' not in request.path %}active{% endif %}"><i class="fas fa-boxes"></i> Mahsulotlar</a>
+      <a href="{% url 'buyurtmalar' %}" class="nav-item {% if 'buyurtma' in request.path %}active{% endif %}"><i class="fas fa-shopping-cart"></i> Buyurtmalar</a>
+      <a href="{% url 'distribyutor_hisob' %}" class="nav-item {% if '/hisob' in request.path %}active{% endif %}"><i class="fas fa-file-invoice-dollar"></i> Do'konlar hisobi</a>
+      <a href="{% url 'yetkazuvchi_jonatmalar' %}" class="nav-item {% if 'jonatmalar' in request.path %}active{% endif %}"><i class="fas fa-truck-fast"></i> Jo'natmalar</a>
+      <a href="{% url 'kuzatuv' %}" class="nav-item {% if '/kuzatuv' in request.path %}active{% endif %}"><i class="fas fa-location-dot"></i> Jonli kuzatuv</a>
+      <a href="{% url 'haydovchi_kassa' %}" class="nav-item {% if 'haydovchi-kassa' in request.path %}active{% endif %}"><i class="fas fa-wallet"></i> Haydovchilar kassasi</a>
+      <a href="{% url 'distribyutor_onlayn_sozlama' %}" class="nav-item {% if '/onlayn/' in request.path %}active{% endif %}">{% if ONLAYN_TOLOV %}<i class="fas fa-bolt"></i> To'lov va rekvizitlar{% else %}<i class="fas fa-file-signature"></i> Rekvizitlar{% endif %}</a>
+      <div class="nav-label">Ta'minot</div>
+      <a href="{% url 'taminot_zavodlar' %}" class="nav-item {% if 'taminot/zavodlar' in request.path %}active{% endif %}"><i class="fas fa-industry"></i> Zavoddan buyurtma</a>
+      <a href="{% url 'zavod_buyurtmalarim' %}" class="nav-item {% if 'zavod-buyurtmalarim' in request.path %}active{% endif %}"><i class="fas fa-clipboard-list"></i> Zavod buyurtmalarim</a>
+      <a href="{% url 'taminot_kirimlar' %}" class="nav-item {% if 'taminot/kirim' in request.path %}active{% endif %}"><i class="fas fa-truck-ramp-box"></i> Kirim (nakladnoy)</a>
+      <div class="nav-label">Tahlil</div>
+      <a href="{% url 'distribyutor_analitika' %}" class="nav-item {% if 'analitika' in request.path %}active{% endif %}"><i class="fas fa-chart-line"></i> Analitika</a>
+      <a href="{% url 'skanner' %}" class="nav-item {% if 'skanner' in request.path %}active{% endif %}"><i class="fas fa-barcode"></i> Skanner</a>
+      <div class="nav-label">Boshqaruv</div>
+      <a href="{% url 'distribyutor_yetkazuvchilar' %}" class="nav-item {% if 'yetkazuvchilar' in request.path %}active{% endif %}"><i class="fas fa-user-tie"></i> Yetkazuvchilar</a>
+      <a href="{% url 'distribyutor_jonatma_yaratish' %}" class="nav-item {% if 'jonatish' in request.path %}active{% endif %}"><i class="fas fa-dolly"></i> Jo'natish</a>
+      <a href="{% url 'chat_royxat' %}" class="nav-item {% if 'chat' in request.path %}active{% endif %}"><i class="fas fa-comments"></i> Chat</a>
+
+    {% elif user.rol == 'zavod' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'zavod_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'zavod_dashboard' %}active{% endif %}"><i class="fas fa-industry"></i> Bosh sahifa</a>
+      <a href="{% url 'zavod_buyurtmalar' %}" class="nav-item {% if 'zavod/buyurtma' in request.path %}active{% endif %}"><i class="fas fa-inbox"></i> Distribyutor buyurtmalari</a>
+      <a href="{% url 'kuzatuv' %}" class="nav-item {% if '/kuzatuv' in request.path %}active{% endif %}"><i class="fas fa-location-dot"></i> Jonli kuzatuv</a>
+      <a href="{% url 'mahsulot_royxat' %}" class="nav-item {% if 'mahsulot' in request.path %}active{% endif %}"><i class="fas fa-boxes-stacked"></i> Katalog</a>
+      <a href="{% url 'mahsulot_import' %}" class="nav-item {% if 'import' in request.path %}active{% endif %}"><i class="fas fa-file-excel"></i> Excel import</a>
+      <a href="{% url 'chat_royxat' %}" class="nav-item {% if 'chat' in request.path %}active{% endif %}"><i class="fas fa-comments"></i> Chat</a>
+
+    {% elif user.rol == 'yetkazib_beruvchi' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'yetkazuvchi_dashboard' %}" class="nav-item {% if 'yetkazib' in request.path %}active{% endif %}"><i class="fas fa-truck"></i> Bosh sahifa</a>
+      <a href="{% url 'buyurtmalar' %}" class="nav-item {% if 'buyurtma' in request.path %}active{% endif %}"><i class="fas fa-list"></i> Buyurtmalar</a>
+      <a href="{% url 'skanner' %}" class="nav-item {% if 'skanner' in request.path %}active{% endif %}"><i class="fas fa-barcode"></i> Skanner</a>
+      <div class="nav-label">Distribyutor</div>
+      <a href="{% url 'distribyutor_sorov_yuborish' %}" class="nav-item {% if 'sorov' in request.path %}active{% endif %}"><i class="fas fa-paper-plane"></i> Distribyutorga so'rov</a>
+      <a href="{% url 'chat_royxat' %}" class="nav-item {% if 'chat' in request.path %}active{% endif %}"><i class="fas fa-comments"></i> Chat</a>
+
+    {% elif user.rol == 'mijoz' %}
+      <div class="nav-label">Asosiy</div>
+      <a href="{% url 'mijoz_dashboard' %}" class="nav-item {% if 'mijoz/' in request.path %}active{% endif %}"><i class="fas fa-search"></i> Mahsulot Qidirish</a>
+      <a href="{% url 'savat' %}" class="nav-item {% if 'savat' in request.path %}active{% endif %}">
+        <i class="fas fa-cart-shopping"></i> Savat
+        {% if savat_soni %}<span style="margin-left:auto;background:var(--accent);color:#fff;border-radius:20px;font-size:10px;font-weight:700;padding:1px 7px;">{{ savat_soni }}</span>{% endif %}
+      </a>
+      <a href="{% url 'mijoz_buyurtmalarim' %}" class="nav-item {% if 'mening-buyurtmalarim' in request.path %}active{% endif %}"><i class="fas fa-bag-shopping"></i> Buyurtmalarim</a>
+      <a href="{% url 'sodiqlik' %}" class="nav-item {% if 'sodiqlik' in request.path %}active{% endif %}"><i class="fas fa-gift"></i> Sodiqlik ballari</a>
+    {% endif %}
+
+    {% if user.is_staff %}
+      <div class="nav-label">Admin</div>
+      <a href="{% url 'barkod_bazasi' %}" class="nav-item"><i class="fas fa-barcode"></i> Barkod bazasi</a>
+      {% if request.admin_ichki %}<a href="{% url 'admin:index' %}" class="nav-item"><i class="fas fa-screwdriver-wrench"></i> Boshqaruv paneli</a>{% endif %}
+    {% endif %}
+
+    <div class="nav-label">Boshqa</div>
+    <a href="{% url 'bildirishnomalar' %}" class="nav-item {% if 'bildirishnomalar' in request.path %}active{% endif %}">
+      <i class="fas fa-bell"></i> Bildirishnomalar
+      {% if oqilmagan_bildirishnoma %}<span style="margin-left:auto;background:var(--danger);color:#fff;border-radius:20px;font-size:10px;font-weight:700;padding:1px 7px;">{{ oqilmagan_bildirishnoma }}</span>{% endif %}
+    </a>
+    <a href="{% url 'settings' %}" class="nav-item {% if 'settings' in request.path %}active{% endif %}">
+      <i class="fas fa-gear"></i> Sozlamalar
+    </a>
+</nav>
+
+<div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">{{ user.first_name|first|default:user.username|first|upper }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user.first_name|default:user.username }}</div>
+        <div class="user-rol">{% if user.rol %}{{ user.get_rol_display }}{% elif user.is_staff %}Administrator{% endif %}</div>
+      </div>
+      <a href="{% url 'profil' %}" class="profile-btn" title="Profil"><i class="fas fa-user"></i></a>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">{% csrf_token %}
+        <button type="submit" class="logout-btn" title="Chiqish" aria-label="Chiqish"><i class="fas fa-sign-out-alt"></i></button>
+      </form>
+    </div>
+</div>
+</aside>
+
+{% elif mehmon %}
+{# ═══════ MEHMON (GUEST) CHROME — tizimga kirmagan foydalanuvchi ═══════ #}
+{% load static %}
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <a href="{% url 'mehmon_dashboard' %}">
+      <div class="brand-logo-box">
+        <img src="{% static 'logol.png' %}" alt="Savdoyim" class="brand-logo-light">
+        <img src="{% static 'logod.png' %}" alt="Savdoyim" class="brand-logo-dark">
+      </div>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Do'kon</div>
+    <a href="{% url 'mehmon_dashboard' %}" class="nav-item {% if 'mehmon' in request.path %}active{% endif %}"><i class="fas fa-search"></i> Mahsulot qidirish</a>
+    <div class="nav-label">Hisob</div>
+    <a href="{% url 'login' %}" class="nav-item"><i class="fas fa-right-to-bracket"></i> Kirish</a>
+    <a href="{% url 'register' %}" class="nav-item"><i class="fas fa-user-plus"></i> Ro'yxatdan o'tish</a>
+    <a href="{% url 'about' %}" class="nav-item {% if 'about' in request.path %}active{% endif %}"><i class="fas fa-circle-info"></i> Biz haqimizda</a>
+    <div class="nav-label">Boshqa</div>
+    <a href="{% url 'settings' %}" class="nav-item"><i class="fas fa-gear"></i> Sozlamalar</a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card" style="flex-wrap:wrap;gap:8px;">
+      <div class="avatar"><i class="fas fa-user"></i></div>
+      <div class="user-info">
+        <div class="user-name">Mehmon</div>
+        <div class="user-rol">Tizimga kirmagan</div>
+      </div>
+      <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm" style="width:100%;justify-content:center;"><i class="fas fa-right-to-bracket"></i> Kirish</a>
+    </div>
+  </div>
+</aside>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+{# ═══════ UMUMIY MAIN — kirgan foydalanuvchi va mehmon uchun bir xil ═══════ #}
+{% if user.is_authenticated or mehmon %}
+<main class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div>
+        <div class="page-title">{% block page_title %}Savdoyim{% endblock %}</div>
+        <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      {% if user.is_authenticated %}{% block topbar_actions %}{% endblock %}{% endif %}
+      {% if mehmon %}<a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-outline btn-sm"><i class="fas fa-right-to-bracket"></i> Kirish</a>{% endif %}
+      <!-- DARK / LIGHT MODE TOGGLE -->
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Mavzuni almashtirish" aria-label="Kunduzgi / tungi rejim">
+        <span class="tt-track">
+          <span class="tt-sun emoji">☀️</span>
+          <span class="tt-moon emoji">🌙</span>
+        </span>
+        <span class="knob"></span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    {% if messages %}
+    {# Server xabarlari (qo'shildi, o'chirildi, saqlandi...) — sahifa ichida emas, tepada qalqib chiqadi #}
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      {% for m in messages %}showToast("{{ m|escapejs }}", "{% if m.tags == 'error' or m.tags == 'warning' %}error{% elif m.tags == 'success' %}success{% else %}info{% endif %}");
+      {% endfor %}
+    });
+    </script>
+    {% endif %}
+    {% if obuna_banner.korsat and request.resolver_match.url_name != 'obuna' %}
+    {# Obuna tugayapti/tugagan — faqat do'kon egasiga (obuna.context_processors) #}
+    <a href="{% url 'obuna' %}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:16px;border-radius:12px;text-decoration:none;font-size:13.5px;line-height:1.45;{% if obuna_banner.tugagan %}background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);color:#b91c1c;{% else %}background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);color:#b45309;{% endif %}">
+      <i class="fas {% if obuna_banner.tugagan %}fa-lock{% else %}fa-hourglass-half{% endif %}" style="font-size:16px;"></i>
+      <span style="flex:1;">
+        {% if obuna_banner.tugagan %}<b>Obuna muddati tugagan.</b> Hisobotlar, distribyutorga buyurtma va mijozlar uchun vitrina to'xtatildi — kassa ishlashda davom etadi.
+        {% elif obuna_banner.sinov %}<b>Bepul sinov muddati {{ obuna_banner.kun }} kundan keyin tugaydi.</b> Ishni to'xtatmaslik uchun to'lang yoki karta bog'lang.
+        {% else %}<b>Obuna {{ obuna_banner.kun }} kundan keyin tugaydi.</b> Oldindan uzaytirib qo'ying.{% endif %}
+      </span>
+      <span style="font-weight:800;white-space:nowrap;">{% if obuna_banner.tugagan %}Yangilash{% else %}Tarif tanlash{% endif %} <i class="fas fa-arrow-right"></i></span>
+    </a>
+    {% endif %}
+    {% block content %}{% endblock %}
+    <footer class="sv-footer" style="margin-top:32px;padding:18px 4px;border-top:1px solid var(--border);text-align:center;font-size:12px;color:var(--text3);line-height:1.7;">
+      &copy; 2026 <b style="color:var(--text2);">Savdoyim</b><br>
+      <a href="{% url 'about' %}" style="color:var(--accent-matn, var(--accent));text-decoration:none;font-weight:600;">Biz haqimizda</a> &middot;
+      <a href="{% url 'maxfiylik' %}" style="color:var(--accent-matn, var(--accent));text-decoration:none;font-weight:600;">Maxfiylik siyosati</a> &middot;
+      <a href="{% url 'shartlar' %}" style="color:var(--accent-matn, var(--accent));text-decoration:none;font-weight:600;">Foydalanish shartlari</a>
+    </footer>
+  </div>
+</main>
+
+{% include 'partials/pastki_menyu.html' %}
+{% endif %}
+
+<script src="{% statik 'js/asos.js' %}"></script>
+<script src="{% statik 'js/emoji.js' %}"></script>
+{% block extra_js %}{% endblock %}
+<script src="{% static 'i18n.js' %}?v=20261124a"></script>
+<script src="{% static 'sv-select.js' %}?v=20261024a"></script>
+</body>
+</html>

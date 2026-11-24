@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}Zavoddan buyurtma{% endblock %}
+{% block page_title %}Zavoddan buyurtma{% endblock %}
+{% block page_sub %}Zavod katalogidan tanlang — kelganda omboringizga kirim bo'ladi{% endblock %}
+{% block extra_css %}
+<style>
+.d-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;cursor:pointer;border:2px solid var(--border);margin-bottom:8px;transition:border-color .2s,background .2s;}
+.d-item:hover{border-color:var(--accent);}
+.d-item.tanlangan{border-color:var(--accent2);background:rgba(var(--accent-rgb),0.06);}
+.d-ikon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent2),#5b21b6);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+.kat-qator{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.kat-qator:last-child{border-bottom:none;}
+.kat-nomi{flex:1;min-width:0;}
+.kat-nomi b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kat-nomi small{color:var(--text3);font-size:11px;}
+.kat-narx{font-weight:700;color:var(--accent-matn, var(--accent));white-space:nowrap;font-size:13px;}
+.son-inp{width:58px;padding:6px;text-align:center;}
+.son-boshq{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.son-boshq .btn{padding:6px 8px;}
+.savat-jami{display:flex;justify-content:space-between;font-weight:800;font-size:16px;padding-top:10px;margin-top:6px;border-top:2px solid var(--border);}
+#katalogList{max-height:430px;overflow:auto;}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .kat-nomi small { font-size: 13px; }
+}
+/* /telefon */
+</style>
+{% endblock %}
+{% block content %}
+<a href="{% url 'zavod_buyurtmalarim' %}" class="btn btn-outline btn-sm" style="margin-bottom:14px;">
+  <i class="fas fa-arrow-left"></i> Zavod buyurtmalarim
+</a>
+<div class="grid-2">
+  <div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title"><i class="fas fa-industry"></i> Zavod tanlang</div>
+      {% for d in zavodlar %}
+      <div class="d-item" id="d{{ d.id }}" data-id="{{ d.id }}" data-nomi="{{ d.kompaniya_nomi }}" onclick="distribyutorTanla(this)">
+        <div class="d-ikon" style="background:linear-gradient(135deg,var(--accent),var(--accent2));"><i class="fas fa-industry"></i></div>
+        <div style="min-width:0;">
+          <div style="font-weight:700;">{{ d.kompaniya_nomi }}</div>
+          {% if d.mahsulot_turi %}<div style="font-size:12px;color:var(--text2);">{{ d.mahsulot_turi|truncatechars:60 }}</div>{% endif %}
+          {% if d.manzil %}<div style="font-size:11px;color:var(--text3);"><i class="fas fa-location-dot"></i> {{ d.manzil|truncatechars:50 }}</div>{% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:40px;color:var(--text3);">
+        <i class="fas fa-warehouse" style="font-size:36px;margin-bottom:12px;display:block;opacity:0.3;"></i>
+        Hozircha zavod ro'yxatdan o'tmagan
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card" id="katalogCard" style="display:none;">
+      <div class="card-title"><i class="fas fa-book-open"></i> Katalog</div>
+      <input type="search" id="katQidir" class="form-control" placeholder="Mahsulot qidirish..." oninput="katalogFiltr()" style="margin-bottom:10px;">
+      <div id="katalogList"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title"><i class="fas fa-list"></i> Buyurtma tarkibi</div>
+      <div id="tanHint" style="text-align:center;padding:40px;color:var(--text3);">
+        <i class="fas fa-hand-pointer" style="font-size:28px;margin-bottom:10px;display:block;opacity:0.3;"></i>
+        Avval zavodni tanlang
+      </div>
+      <div id="addForm" style="display:none;">
+        <div id="selNomi" style="background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.2);border-radius:8px;padding:10px;margin-bottom:14px;font-weight:700;color:var(--accent2);"></div>
+        <div id="items"></div>
+
+        <div class="form-group">
+          <label class="form-label" for="izohInp">Izoh</label>
+          <textarea id="izohInp" class="form-control" rows="2" maxlength="1000" placeholder="Yetkazish vaqti, qo'shimcha ma'lumot..."></textarea>
+        </div>
+        <button id="yuborBtn" onclick="yuborish()" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">
+          <i class="fas fa-paper-plane"></i> Buyurtma yuborish
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selId = null, katalog = [], savat = [];   // savat: {id|null, nomi, soni, narx, birlik}
+const fmt = n => Number(n || 0).toLocaleString('ru-RU', {maximumFractionDigits: 2});
+
+async function distribyutorTanla(el) {
+  document.querySelectorAll('.d-item').forEach(x => x.classList.remove('tanlangan'));
+  el.classList.add('tanlangan');
+  if (selId !== el.dataset.id) savat = [];
+  selId = el.dataset.id;
+  document.getElementById('selNomi').textContent = el.dataset.nomi;
+  document.getElementById('addForm').style.display = 'block';
+  document.getElementById('tanHint').style.display = 'none';
+  document.getElementById('katalogCard').style.display = 'block';
+  const list = document.getElementById('katalogList');
+  list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3);"><i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...</div>';
+  const res = await apiGet(`/taminot/zavod/${encodeURIComponent(selId)}/katalog/`);
+  katalog = (res && res.mahsulotlar) || [];
+  if (res && res.error) showToast(res.error, 'error');
+  katalogFiltr();
+  renderItems();
+}
+
+function katalogFiltr() {
+  const q = document.getElementById('katQidir').value.trim().toLowerCase();
+  const list = document.getElementById('katalogList');
+  const rows = katalog.filter(m => !q || svMos(m.nomi, q));   // aqlli qidiruv: lotin/kirill, "0,5" = "0.5"
+  if (!rows.length) {
+    list.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text3);">${katalog.length ? 'Topilmadi' : "Bu zavod hali katalog qo'shmagan"}</div>`;
+    return;
+  }
+  list.innerHTML = rows.map(m => `
+    <div class="kat-qator">
+      <div class="kat-nomi"><b>${escHtml(m.nomi)}</b><small>${m.bor ? 'Mavjud' : 'Hozir tugagan'} · ${escHtml(m.birlik)}</small></div>
+      <div class="kat-narx">${escHtml(fmt(m.narx))}</div>
+      <button type="button" class="btn btn-primary btn-sm" data-id="${escHtml(m.id)}" onclick="katalogQosh(this.dataset.id)" aria-label="Savatga qo'shish"><i class="fas fa-plus"></i></button>
+    </div>`).join('');
+}
+
+function katalogQosh(id) {
+  const m = katalog.find(x => String(x.id) === String(id));
+  if (!m) return;
+  const bor = savat.find(x => String(x.id) === String(id));
+  if (bor) bor.soni = Number(bor.soni) + 1;
+  else savat.push({id: m.id, nomi: m.nomi, soni: 1, narx: Number(m.narx), birlik: m.birlik});
+  renderItems();
+}
+
+// Bo'sh qoldirilsa (o'chirib yangisini yozmoqchi edi) — eski son qoladi; o'chirish faqat × tugmasi bilan.
+function sonOzgar(i, v) {
+  if (String(v).trim() === '') { renderItems(); return; }
+  const s = parseFloat(String(v).replace(',', '.'));
+  if (!(s > 0)) { savat.splice(i, 1); } else { savat[i].soni = s; }
+  renderItems();
+}
+
+function sonQadam(i, d) {
+  const s = Math.round((Number(savat[i].soni) + d) * 1000) / 1000;
+  if (s <= 0) savat.splice(i, 1); else savat[i].soni = s;
+  renderItems();
+}
+
+function renderItems() {
+  const el = document.getElementById('items');
+  if (!savat.length) {
+    el.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px;">Katalogdan mahsulot qo\'shing</div>';
+    return;
+  }
+  const jami = savat.reduce((a, m) => a + m.narx * m.soni, 0);
+  el.innerHTML = savat.map((m, i) => `
+    <div class="kat-qator">
+      <div class="kat-nomi"><b>${escHtml(m.nomi)}</b><small>${m.id ? escHtml(fmt(m.narx)) + ' × ' : 'narx keyin belgilanadi'}</small></div>
+      <div class="son-boshq">
+        <button type="button" class="btn btn-outline btn-sm" onclick="sonQadam(${i}, -1)" aria-label="Kamaytirish"><i class="fas fa-minus"></i></button>
+        <input type="text" class="form-control son-inp" inputmode="decimal" autocomplete="off" value="${escHtml(m.soni)}" onchange="sonOzgar(${i}, this.value)" aria-label="Soni">
+        <button type="button" class="btn btn-outline btn-sm" onclick="sonQadam(${i}, 1)" aria-label="Ko'paytirish"><i class="fas fa-plus"></i></button>
+      </div>
+      <div class="kat-narx" style="min-width:80px;text-align:right;">${m.id ? escHtml(fmt(m.narx * m.soni)) : '—'}</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="sonOzgar(${i}, 0)" aria-label="O'chirish"><i class="fas fa-times"></i></button>
+    </div>`).join('') + `<div class="savat-jami"><span>Jami</span><span>${escHtml(fmt(jami))} so'm</span></div>`;
+}
+
+async function yuborish() {
+  if (!selId) { showToast('Zavod tanlang!', 'error'); return; }
+  if (!savat.length) { showToast("Mahsulot qo'shing!", 'error'); return; }
+  const btn = document.getElementById('yuborBtn');
+  btn.disabled = true;
+  const res = await apiPost('/taminot/zavod-buyurtma/', {
+    zavod_id: selId,
+    mahsulotlar: savat.filter(m => m.id).map(m => ({id: m.id, soni: m.soni})),
+    izoh: document.getElementById('izohInp').value
+  });
+  btn.disabled = false;
+  if (res.status === 'ok') {
+    showToast('Buyurtma yuborildi!', 'success');
+    setTimeout(() => location.href = '/taminot/zavod-buyurtmalarim/', 1000);
+  } else {
+    showToast(res.error || 'Xatolik!', 'error');
+  }
+}
+
+{% if tanlangan %}
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('d{{ tanlangan|escapejs }}');
+  if (el) distribyutorTanla(el);
+});
+{% endif %}
+</script>
+{% endblock %}

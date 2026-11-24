@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Zavod buyurtmalarim{% endblock %}
+{% block page_title %}Zavod buyurtmalarim{% endblock %}
+{% block page_sub %}Tovar kelganda "Qabul qildim" bosing — omboringizga kirim bo'ladi{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'taminot_zavodlar' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Yangi buyurtma</a>
+{% endblock %}
+{% block content %}
+{% for b in buyurtmalar %}
+<div class="card" style="margin-bottom:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:800;font-size:15px;"><i class="fas fa-industry" style="color:var(--warn);"></i> #{{ b.id }} · {{ b.zavod.kompaniya_nomi }}</div>
+      <div style="font-size:12px;color:var(--text3);">{{ b.yaratilgan|date:"d.m.Y H:i" }}{% if b.izoh %} · {{ b.izoh }}{% endif %}</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-weight:800;color:var(--accent-matn, var(--accent));">{{ b.jami|pul }} so'm</div>
+      <span class="status {% if b.holat == 'yangi' %}status-blue{% elif b.holat == 'qabul_qilindi' %}status-warn{% elif b.holat == 'jonatildi' %}status-purple{% elif b.holat == 'yetkazildi' %}status-green{% else %}status-red{% endif %}">{{ b.get_holat_display }}</span>
+      {% if b.tolov_usuli %}<div style="font-size:12px;color:var(--text2);margin-top:4px;"><i class="fas fa-wallet"></i> {{ b.get_tolov_usuli_display }}</div>{% endif %}
+    </div>
+  </div>
+  <details style="margin-top:8px;">
+    <summary style="cursor:pointer;font-size:13px;color:var(--text2);">{{ b.qatorlar.all|length }} ta mahsulot</summary>
+    <div class="table-wrap" style="margin-top:8px;">
+      <table>
+        <tr><th>Mahsulot</th><th>Soni</th><th>Narx</th><th>Summa</th></tr>
+        {% for q in b.qatorlar.all %}
+        <tr><td>{{ q.mahsulot_nomi }}</td><td>{{ q.soni|son }} {{ q.birlik }}</td><td>{{ q.narx|pul }}</td><td>{{ q.summa|pul }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </details>
+  {% if b.holat == 'jonatildi' %}
+  <button class="btn btn-success" style="margin-top:12px;" onclick="amal({{ b.id }}, 'qabul', this)"><i class="fas fa-box-open"></i> Qabul qildim — omborga qo'shish</button>
+  {% elif b.holat == 'yangi' %}
+  <button class="btn btn-outline btn-sm" style="margin-top:12px;color:var(--danger);" onclick="const t=this; svTasdiq('Zavodga bekor qilingani haqida xabar boradi.', {sarlavha: 'Buyurtmani bekor qilasizmi?', ha: 'Ha, bekor qilish', yoq: 'Yo\'q', xavfli: true}).then(ok => ok && amal({{ b.id }}, 'bekor', t))"><i class="fas fa-times"></i> Bekor qilish</button>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card" style="text-align:center;padding:60px;color:var(--text3);">
+  <i class="fas fa-industry" style="font-size:40px;display:block;margin-bottom:12px;opacity:.3;"></i>
+  Hali zavodga buyurtma bermagansiz.
+  <div style="margin-top:12px;"><a href="{% url 'taminot_zavodlar' %}" class="btn btn-primary btn-sm">Zavod katalogini ko'rish</a></div>
+</div>
+{% endfor %}
+<script>
+async function amal(id, tur, btn) {
+  btn.disabled = true;
+  const res = await apiPost(`/taminot/zavod-buyurtma/${id}/${tur}/`, {});
+  if (res.status === 'ok') {
+    showToast(tur === 'qabul' ? "Omborga qo'shildi! Sotuv narxini katalogda tekshiring." : 'Bekor qilindi', 'success');
+    setTimeout(() => location.reload(), 900);
+  } else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
+}
+</script>
+{% endblock %}

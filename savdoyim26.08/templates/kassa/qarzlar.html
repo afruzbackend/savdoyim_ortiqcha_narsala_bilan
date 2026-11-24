@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Qarz Daftar{% endblock %}
+{% block page_title %}Qarz Daftar{% endblock %}
+{% block page_sub %}Mijozlar bo'yicha — kim qancha qarz{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card warn">
+    <div class="stat-label"><i class="fas fa-hand-holding-dollar"></i> Jami nasiya</div>
+    <div class="stat-value">{{ jami_qarz|pul }}</div>
+    <div class="stat-sub">so'm — mijozlardan olinadigan</div>
+  </div>
+  {% if eslatma.otgan %}
+  <div class="stat-card" style="border-color:var(--danger);">
+    <div class="stat-label"><i class="fas fa-triangle-exclamation" style="color:var(--danger);"></i> Muddati o'tgan</div>
+    <div class="stat-value" style="color:var(--danger);">{{ eslatma.otgan_jami|pul }}</div>
+    <div class="stat-sub">{{ eslatma.otgan|length }} ta qarz cheki</div>
+  </div>
+  {% endif %}
+  {% if eslatma.bugun %}
+  <div class="stat-card">
+    <div class="stat-label"><i class="fas fa-calendar-day" style="color:var(--warn);"></i> Bugun muddati</div>
+    <div class="stat-value" style="color:var(--warn);">{{ eslatma.bugun_jami|pul }}</div>
+    <div class="stat-sub">{{ eslatma.bugun|length }} ta</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+    <input type="search" name="q" value="{{ q }}" aria-label="Qarzdor qidirish (ism yoki telefon)" class="form-control" placeholder="Ism yoki telefon..." style="flex:1;min-width:180px;">
+    <select name="holat" aria-label="Qarz holati" class="form-control" style="width:auto;" onchange="this.form.submit()">
+      <option value="ochiq" {% if holat != 'hammasi' %}selected{% endif %}>Qarzi borlar</option>
+      <option value="hammasi" {% if holat == 'hammasi' %}selected{% endif %}>Hammasi (yopilganlar ham)</option>
+    </select>
+    <button class="btn btn-outline btn-sm"><i class="fas fa-magnifying-glass"></i></button>
+  </form>
+
+  {% for d in qarzdorlar %}
+  <div class="qd-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;{% if d.muddat and d.muddat < bugun and d.qolgan %}border-color:var(--danger);{% endif %}">
+    <a href="{% url 'qarzdor_detail' d.id %}" style="min-width:0;flex:1;color:inherit;text-decoration:none;">
+      <div style="font-weight:800;font-size:15px;">{{ d.ism }}</div>
+      <div style="font-size:12px;color:var(--text3);">
+        {% if d.telefon %}<i class="fas fa-phone"></i> {{ d.telefon }} · {% endif %}
+        {{ d.ochiq_soni }} ta ochiq chek
+        {% if d.oxirgi_tolov %} · oxirgi to'lov {{ d.oxirgi_tolov|date:"d.m.Y" }}{% endif %}
+      </div>
+      {% if d.muddat and d.qolgan %}
+        {% if d.muddat < bugun %}<div style="font-size:12px;color:var(--danger);font-weight:700;"><i class="fas fa-triangle-exclamation"></i> Muddati o'tgan: {{ d.muddat|date:"d.m.Y" }}</div>
+        {% else %}<div style="font-size:12px;color:var(--text2);"><i class="fas fa-calendar-day"></i> Va'da: {{ d.muddat|date:"d.m.Y" }}</div>{% endif %}
+      {% endif %}
+    </a>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      {% if d.qolgan %}
+      <span style="font-weight:900;font-size:17px;color:var(--warn);white-space:nowrap;">{{ d.qolgan|pul }}</span>
+      <input type="text" id="s{{ d.id }}" class="form-control" inputmode="numeric" placeholder="hammasi" style="width:110px;padding:6px 10px;" aria-label="To'lov summasi">
+      <select id="t{{ d.id }}" class="form-control" style="width:auto;padding:6px 8px;" aria-label="To'lov turi"><option value="naqd">Naqd</option><option value="karta">Karta</option></select>
+      <button class="btn btn-success btn-sm" onclick="tolash({{ d.id }}, this)"><i class="fas fa-check"></i> To'lash</button>
+      {% if d.telefon %}<button class="btn btn-outline btn-sm" onclick="eslatma('{{ d.telefon|escapejs }}','{{ d.ism|escapejs }}','{{ d.qolgan|floatformat:0 }}')" title="SMS eslatma" aria-label="SMS eslatma"><i class="fas fa-bell"></i></button>{% endif %}
+      {% else %}
+      <span class="status status-green"><i class="fas fa-check"></i> Qarzi yo'q</span>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div style="text-align:center;padding:60px;color:var(--text3);">
+    <i class="fas fa-check-circle" style="font-size:40px;color:var(--accent3);margin-bottom:14px;display:block;"></i>
+    {% if q %}Topilmadi{% else %}Qarzlar yo'q{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+const DOKON_NOMI = "{{ dokon_nomi|escapejs }}";
+const fmt = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+function eslatma(tel, ism, summa){
+  const matn = `Assalomu alaykum, ${ism}! ${DOKON_NOMI} do'konida sizda ${fmt(summa)} so'm qarz bor. Iltimos, imkoni bo'lganda to'lab qo'ying. Rahmat!`;
+  window.location.href = `sms:${tel.replace(/[^0-9+]/g,'')}?body=${encodeURIComponent(matn)}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(matn).then(()=>showToast('Eslatma matni nusxalandi','info')).catch(()=>{});
+}
+async function tolash(id, btn){
+  const summa = (document.getElementById('s' + id).value || '').replace(/\s/g, '');
+  btn.disabled = true;
+  const res = await apiPost(`/checkout/kassa/qarzdor/${id}/tolash/`, {summa, tolov_turi: document.getElementById('t' + id).value});
+  if (res.status === 'ok') {
+    showToast(res.qolgan > 0 ? `${fmt(res.tolandi)} so'm qabul qilindi. Qoldi: ${fmt(res.qolgan)}` : "Qarz to'liq yopildi!", 'success');
+    setTimeout(() => location.reload(), 900);
+  } else { btn.disabled = false; showToast(res.error || 'Xatolik', 'error'); }
+}
+</script>
+{% endblock %}

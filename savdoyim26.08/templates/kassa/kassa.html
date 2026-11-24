@@ -1,0 +1,1663 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Kassa{% endblock %}
+{% block page_title %}Kassa{% endblock %}
+{% block page_sub %}Savdo tizimi{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" integrity="sha512-MQXduO8IQnJVq1qmySpN87QQkiR1bZHtorbJBD0tzy7/0U9+YIC93QWHeGTEoojMVHWWNkoCp8V6OzVSYrX0oQ==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+.pos-wrap{display:grid;grid-template-columns:1fr 360px;gap:16px;height:calc(100vh - 150px);}
+.prod-panel{overflow-y:auto;}
+.s-inp{position:relative;margin-bottom:14px;}
+.s-inp input{padding-left:40px!important;}
+.s-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text3);}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;}
+/* ── Tarozi menyusi (kg mahsulotlar, PLU raqami bilan) ── */
+.tz-wrap{margin:12px 0 14px;}
+.tz-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.tz-title{font-size:13px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:8px;}
+.tz-title i{color:var(--accent2);}
+.tz-hint{font-size:11px;color:var(--text3);}
+.tz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;}
+.tz{position:relative;border:1px solid color-mix(in srgb,var(--accent2) 35%,var(--border));border-radius:14px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent2) 10%,var(--card)),var(--card));
+  padding:10px 10px 9px;text-align:left;color:var(--text);font-family:inherit;cursor:pointer;
+  min-height:92px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s,box-shadow .2s,border-color .2s;}
+.tz:hover{transform:translateY(-2px);border-color:var(--accent2);box-shadow:0 6px 20px color-mix(in srgb,var(--accent2) 25%,transparent);}
+.tz:active{transform:scale(.97);}
+.tz-plu{font-size:22px;font-weight:900;line-height:1;color:var(--accent2);font-variant-numeric:tabular-nums;}
+.tz-nomi{font-size:12.5px;font-weight:700;line-height:1.25;margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.tz-narx{font-size:12px;font-weight:700;color:var(--accent-matn, var(--accent));margin-top:4px;}
+.tz-narx small{color:var(--text3);font-weight:500;}
+/* ── Og'irlik / son oynasi ── */
+.vz-modal{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);
+  display:none;align-items:flex-end;justify-content:center;padding:0;}
+.vz-modal.ochiq{display:flex;}
+@media (min-width:640px){.vz-modal{align-items:center;padding:16px;}}
+.vz-box{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.4);}
+@media (min-width:640px){.vz-box{border-radius:20px;}}
+.vz-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.vz-nomi{font-size:16px;font-weight:800;line-height:1.25;}
+.vz-narx{font-size:12px;color:var(--text3);margin-top:2px;}
+.vz-x{background:none;border:0;color:var(--text3);font-size:20px;cursor:pointer;padding:4px 8px;min-width:44px;min-height:44px;}
+.vz-ekran{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin:12px 0 4px;padding:12px 14px;
+  border-radius:14px;background:var(--bg3);border:1px solid var(--border);}
+.vz-ekran input{all:unset;flex:1;text-align:right;font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--text);min-width:0;}
+.vz-birlik{font-size:15px;font-weight:700;color:var(--text3);}
+.vz-summa{text-align:right;font-size:14px;color:var(--text2);min-height:20px;margin-bottom:10px;}
+.vz-summa b{color:var(--accent-matn, var(--accent));font-size:16px;}
+.vz-tez{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;}
+.vz-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.vz-tez button,.vz-pad button{min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);
+  color:var(--text);font:inherit;font-size:18px;font-weight:700;cursor:pointer;}
+.vz-tez button{font-size:14px;color:var(--accent2);}
+.vz-pad button:active,.vz-tez button:active{transform:scale(.96);}
+.vz-ok{width:100%;margin-top:10px;min-height:52px;font-size:16px;justify-content:center;}
+/* ── Oflayn holat bannari ── */
+.ofl-banner{margin:0 0 12px;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;
+  background:color-mix(in srgb,var(--accent) 12%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));}
+.ofl-banner.ofl-qizil{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-color:color-mix(in srgb,var(--warn) 45%,var(--border));}
+.ofl-banner i{margin-right:4px;}
+.pc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;transition:all 0.2s;position:relative;text-align:left;width:100%;color:var(--text);font-family:inherit;cursor:pointer;}
+.pc:hover{border-color:var(--accent);transform:translateY(-2px);}
+.pc-name{font-size:13px;font-weight:600;margin-bottom:4px;line-height:1.3;}
+.pc-price{font-size:15px;font-weight:800;color:var(--accent-matn, var(--accent));}
+.pc-qty{font-size:11px;color:var(--text3);margin-top:3px;}
+.pc-badge{position:absolute;top:8px;right:8px;background:var(--warn);color:#000;font-size:9px;font-weight:700;padding:2px 5px;border-radius:8px;}
+.chek-panel{display:flex;flex-direction:column;gap:10px;}
+.chek-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;flex:1;}
+.chek-items{max-height:220px;overflow-y:auto;}
+.ci{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);}
+.ci:last-child{border-bottom:none;}
+.ci-name{flex:1;font-size:13px;}
+.qty-form{display:flex;align-items:center;gap:4px;}
+.qty-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.qty-btn:hover{border-color:var(--accent);color:var(--accent-matn, var(--accent));}
+.qty-num{min-width:20px;text-align:center;font-size:13px;font-weight:600;}
+.qty-inp{width:46px;height:26px;padding:0 4px;text-align:center;font-size:13px;font-weight:700;border:1px solid var(--border);border-radius:7px;background:var(--bg2);color:var(--text);-moz-appearance:textfield;}
+.qty-inp::-webkit-outer-spin-button,.qty-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.qty-inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--ring);}
+#prodGrid > form{display:none;}
+#prodGrid.qidiruvda > form.mos{display:block;}
+#prodGrid.qolda > form{display:block;}
+#prodGrid.qolda.qidiruvda > form:not(.mos){display:none;}
+#prodGrid.qolda .prod-izoh{display:none;}
+#qoldaBtn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.prod-izoh{grid-column:1/-1;text-align:center;padding:26px 10px;color:var(--text3);font-size:13px;}
+#prodGrid.qidiruvda .prod-izoh{display:none;}
+.ci-price{font-size:12px;font-weight:700;color:var(--accent-matn, var(--accent));min-width:75px;text-align:right;}
+.ci-del{border:none;background:transparent;color:var(--text3);cursor:pointer;transition:color 0.15s;font-size:13px;}
+.ci-del:hover{color:var(--danger);}
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;gap:10px;}
+.sum-big{font-size:20px;color:var(--accent-matn, var(--accent));font-weight:800;}
+.tol-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;}
+.tol-tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr));}
+/* QR to'lov oynasi */
+.qr-fon{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(8,10,20,.55);backdrop-filter:blur(4px);}
+.qr-fon.ochiq{display:flex;}
+.qr-oyna{width:100%;max-width:380px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;
+  text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);}
+.qr-sarlavha{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--text3);}
+.qr-summa{font-size:30px;font-weight:800;margin:4px 0 12px;font-variant-numeric:tabular-nums;}
+.qr-summa span{font-size:14px;color:var(--text3);font-weight:600;}
+.qr-rasm{width:232px;height:232px;margin:0 auto;padding:10px;border-radius:16px;background:#fff;border:1px solid #e6e8ef;
+  display:grid;place-items:center;}
+.qr-rasm img{width:100%;height:100%;}
+.qr-skelet{width:100%;height:100%;border-radius:8px;background:linear-gradient(100deg,#eef0f4 30%,#f8f9fb 50%,#eef0f4 70%);
+  background-size:300% 100%;animation:qrSkelet 1.1s linear infinite;}
+@keyframes qrSkelet{to{background-position:-150% 0;}}
+@media (prefers-reduced-motion:reduce){.qr-skelet{animation:none;}}
+.qr-izoh{font-size:13px;color:var(--text2);margin:12px 0 10px;line-height:1.5;}
+.qr-savol{font-size:14px;font-weight:700;margin:2px 0 12px;}
+.qr-tizimlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.qr-tizim{--f:#fff;--h:#e6e8ef;height:72px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;
+  border-radius:16px;background:var(--f);border:1px solid var(--h);cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+  transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;}
+[data-theme="dark"] .qr-tizim{--f:#0c0c16;--h:rgba(255,255,255,.09);box-shadow:0 6px 16px rgba(0,0,0,.3);}
+.qr-tizim img{max-width:100%;width:auto;object-fit:contain;display:block;}
+.qr-tizim .tun,.qr-tanlangan .tun{display:none;}
+[data-theme="dark"] .qr-tizim .kun,[data-theme="dark"] .qr-tanlangan .kun{display:none;}
+[data-theme="dark"] .qr-tizim .tun,[data-theme="dark"] .qr-tanlangan .tun{display:block;}
+.qr-tizim:hover{transform:translateY(-2px);border-color:rgba(var(--accent-rgb),.7);box-shadow:0 10px 24px rgba(var(--accent-rgb),.14);}
+.qr-tizim:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+.qr-tizim.yuklanmoqda{opacity:.6;pointer-events:none;}
+.qr-tanlangan{display:flex;align-items:center;justify-content:center;gap:8px;height:34px;margin:-2px 0 10px;}
+.qr-tanlangan img{max-height:28px;width:auto;}
+@media (prefers-reduced-motion:reduce){.qr-tizim{transition:none;}.qr-tizim:hover{transform:none;}}
+  justify-content:center;gap:4px;min-width:0;}
+.qr-holat{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;font-weight:700;padding:10px;
+  border-radius:12px;background:var(--bg3);color:var(--text2);}
+.qr-holat.ok{background:rgba(16,185,129,.12);color:#10b981;}
+.qr-holat.xato{background:rgba(239,68,68,.10);color:var(--danger);}
+.qr-holat.ogoh{background:rgba(245,158,11,.14);color:#d97706;}
+.qr-karta{margin-top:10px;}
+.qr-karta-info{font-size:12.5px;color:var(--text3);margin-bottom:2px;}
+.qr-karta-izoh{font-size:12.5px;color:var(--text3);line-height:1.5;margin-top:8px;}
+.qr-tushdi{background:#10b981;border-color:#10b981;}
+.qr-tugmalar{display:flex;gap:8px;margin-top:12px;}
+.qr-tugmalar .btn{flex:1;justify-content:center;}
+.qr-tugmalar #qrHavola{flex:0 0 auto;padding-inline:14px;}
+@keyframes qrAyl{to{transform:rotate(360deg);}}
+.qr-ayl{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:qrAyl .8s linear infinite;}
+@media (prefers-reduced-motion:reduce){.qr-ayl{animation:none;}}
+.tol-btn input{display:none;}
+.tol-btn span{display:block;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:13px;font-weight:600;text-align:center;}
+.tol-btn input:checked+span{border-color:var(--accent);background:var(--glow-blue);color:var(--accent-matn, var(--accent));}
+.pc-badge{color:#fff!important;}
+.pc:hover{box-shadow:0 4px 16px var(--glow-blue);}
+.chek-box,.karta-input{transition:background 0.3s,border-color 0.3s;}
+.kt-usul{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.kt-usul label{cursor:pointer;position:relative}
+.kt-usul input{position:absolute;opacity:0;pointer-events:none}
+.kt-usul span{display:block;text-align:center;padding:8px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-weight:700;color:var(--text2)}
+.kt-usul input:checked+span{border-color:var(--accent);color:var(--accent-matn, var(--accent));background:rgba(var(--accent-rgb),.08)}
+.kt-usul input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.kt-panel{font-size:13px;color:var(--text2);padding:10px 12px;border-radius:10px;background:rgba(var(--accent-rgb),0.08)}
+.kt-panel[hidden]{display:none}
+.kt-summa{display:flex;align-items:center;justify-content:center;gap:8px;font-size:26px;font-weight:900;color:var(--text);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kt-nusxa{background:none;border:0;color:var(--text3);font-size:16px;cursor:pointer;padding:6px}
+.kt-och{width:100%;justify-content:center;margin-top:8px}
+.kt-qadam{margin:10px 0 0;padding-left:18px;line-height:1.6}
+.kt-sozla{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--text3)}
+.empty-chek{text-align:center;padding:40px 0;color:var(--text3);}
+.empty-chek i{font-size:36px;margin-bottom:10px;display:block;opacity:0.3;}
+.hidden{display:none!important;}
+/* Karta input formatlash */
+.karta-input{letter-spacing:2px;font-size:16px;font-weight:700;}
+@media(max-width:900px){
+  .pos-wrap{grid-template-columns:1fr;height:auto;gap:10px;}
+  .prod-grid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:6px;}
+  .pc{padding:8px 8px;border-radius:10px;}
+  .pc-name{font-size:11.5px;margin-bottom:2px;}
+  .pc-price{font-size:13px;}
+  .pc-qty{font-size:9.5px;}
+  .tz-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;}
+  .tz{min-height:74px;padding:6px 8px;border-radius:10px;}
+  .tz-plu{font-size:16px;}
+  .tz-nomi{font-size:11px;}
+  .tz-narx{font-size:11px;}
+  .chek-box{padding:10px;border-radius:12px;}
+  .ci{padding:5px 0;font-size:12px;}
+  .ci-name{font-size:12px;}
+  .ci-price{font-size:11.5px;min-width:65px;}
+  .sum-big{font-size:17px;}
+  .tol-tabs button, .tol-btn span{padding:6px 4px;font-size:11.5px;}
+}
+/* Flatpickr — loyiha (dark) dizayniga moslashtirilgan sana tanlagich (qarz qaytarish sanasi) */
+.flatpickr-calendar{
+  background: var(--card, #111c30) !important;
+  border: 1px solid var(--border, #233552) !important;
+  box-shadow: var(--shadow-lg, 0 20px 60px rgba(0,0,0,.45)) !important;
+  border-radius: 14px !important;
+  font-family: inherit;
+}
+.flatpickr-calendar.arrowTop:before, .flatpickr-calendar.arrowTop:after{ display:none; }
+.flatpickr-months{ padding-top:6px; }
+.flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year{
+  color: var(--text, #f7faff) !important;
+  fill: var(--text, #f7faff) !important;
+}
+.flatpickr-weekday{ color: var(--text3, #7b8ca7) !important; background: transparent !important; }
+.flatpickr-day{ color: var(--text2, #b3c1d8) !important; border-radius:8px !important; }
+.flatpickr-day.today{ border-color: var(--accent) !important; }
+.flatpickr-day:hover{ background: var(--bg3, #101a2d) !important; }
+.flatpickr-day.selected, .flatpickr-day.selected:hover{
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color:#fff !important;
+}
+.flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay{
+  color: var(--text3, #7b8ca7) !important; opacity:.35;
+}
+.qaytarish-sana-alt{ cursor:pointer; background: var(--bg2, #0b1220); }
+/* ── Telefon: tovar va savat barmoq bilan bosiladigan o'lchamda; Chek paneli pastda doim ko'rinadi ── */
+.kassa-mob-bar{display:none;}
+@media(max-width:900px){
+  .prod-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  .pc{padding:12px;border-radius:14px;min-height:84px;}
+  .tz-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;}
+  .tz{min-height:88px;padding:10px;border-radius:14px;}
+  .tz-plu{font-size:20px;}
+  .chek-box{padding:14px;border-radius:16px;}
+  .ci{gap:8px;padding:10px 0;flex-wrap:wrap;}
+  .ci-name{flex:1 1 100%;font-size:15px;font-weight:600;}
+  .qty-btn{width:44px;height:44px;border-radius:12px;font-size:20px;}
+  .qty-inp{width:60px;height:44px;font-size:17px;border-radius:12px;}
+  .qty-num{font-size:16px;min-width:60px;text-align:center;}
+  .ci-price{flex:1;text-align:right;font-size:16px;font-weight:700;}
+  .ci-del{width:44px;height:44px;font-size:17px;border-radius:12px;}
+  .tol-tabs{gap:8px;}
+  .tol-tabs button, .tol-btn span{padding:12px 4px;font-size:14.5px;min-height:48px;display:flex;align-items:center;justify-content:center;}
+  .sum-big{font-size:22px;}
+  #savdoForm .btn-primary[type=submit]{min-height:56px;font-size:17px !important;border-radius:14px !important;}
+
+  .kassa-mob-bar{position:fixed;left:10px;right:10px;bottom:calc(var(--mob-nav, 0px) + 10px);z-index:98;
+    display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:18px;
+    background:var(--card);border:1px solid rgba(var(--accent-rgb),.45);
+    box-shadow:0 12px 32px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.2,.9,.3,1),opacity .2s;}
+  .kassa-mob-bar[hidden]{display:flex;transform:translateY(calc(100% + 24px));opacity:0;pointer-events:none;}
+  .kmb-matn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2;}
+  .kmb-soni{font-size:13px;color:var(--text2);}
+  .kmb-jami{font-size:20px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kmb-tol{min-height:50px;padding:0 20px;font-size:16px;border-radius:14px;white-space:nowrap;}
+  body.kmb-bor .content{padding-bottom:calc(var(--mob-nav, 0px) + 100px);}
+}
+@media (prefers-reduced-motion:reduce){.kassa-mob-bar{transition:none;}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;">
+    <div style="font-size:11px;color:var(--text2);">Kassa Balansi</div>
+    <div style="font-size:18px;font-weight:800;color:var(--accent-matn, var(--accent));">{{ kassa.balans|pul }} UZS</div>
+  </div>
+  {% if user.rol == 'dokon_egasi' %}<a href="{% url 'hisobot' %}" class="btn btn-outline btn-sm"><i class="fas fa-chart-bar"></i> Hisobot</a>{% endif %}
+</div>
+
+<style>.smena-locked{opacity:.35;pointer-events:none;filter:grayscale(.6);user-select:none;}</style>
+
+{% if smena %}
+<div style="background:rgba(var(--accent-rgb),0.10);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:12px;
+     padding:12px 16px;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div style="font-size:13.5px;">
+      <b style="color:var(--accent3);">🟢 Smena ochiq</b>
+      · {{ smena.sotuvchi.first_name|default:smena.sotuvchi.username }}
+      · {{ smena.ochilgan|date:"d.m H:i" }} dan
+      {% if smena.boshlangich_naqd %}
+      <span style="color:var(--text3);">· boshlang'ich naqd {{ smena.boshlangich_naqd|pul }}</span>
+      {% endif %}
+      {% if smena.eskirgan %}
+      <div style="color:var(--warn);font-size:12.5px;font-weight:600;margin-top:4px;">
+        <i class="fas fa-triangle-exclamation"></i> Smena {{ smena.ochilgan|date:"d.m" }} dan beri yopilmagan — naqdni sanab yoping va yangisini oching
+      </div>
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-danger btn-sm" onclick="smenaYopishToggle()">
+      <i class="fas fa-lock"></i> Smenani yopish
+    </button>
+  </div>
+
+  <!-- Yopish + naqd verka (yashirin, tugma bosilganda ochiladi) -->
+  <form method="post" action="{% url 'smena_yopish' %}" id="smenaYopForm"
+        style="display:none;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(var(--accent-rgb),0.35);">
+    {% csrf_token %}
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px;">
+      <i class="fas fa-hand-holding-dollar" style="color:var(--accent-matn, var(--accent));"></i>
+      Kassadagi <b>naqd pulni sanang</b> va kiriting — tizim farqni hisoblab beradi (ixtiyoriy, lekin tavsiya etiladi):
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;">
+      <input type="number" name="real_naqd" aria-label="Kassadagi naqd pul (sanalgan)" class="form-control" min="0" inputmode="numeric"
+             placeholder="Masalan: 1 250 000" style="flex:1;min-width:180px;">
+      <button type="submit" class="btn btn-danger"><i class="fas fa-lock"></i> Yopish va topshirish</button>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-top:8px;">
+      Hisobot do'kon egasiga yuboriladi. Bo'sh qoldirsangiz, verkasiz yopiladi.
+    </div>
+  </form>
+</div>
+<script>
+function smenaYopishToggle(){
+  var f = document.getElementById('smenaYopForm');
+  f.style.display = (f.style.display === 'none') ? 'block' : 'none';
+  if(f.style.display === 'block'){ f.querySelector('input[name=real_naqd]').focus(); }
+}
+</script>
+{% else %}
+<div style="text-align:center;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.3);
+     border-radius:14px;padding:26px 16px;margin-bottom:16px;">
+  <div style="font-size:34px;">🔒</div>
+  <div style="font-size:16px;font-weight:700;margin:8px 0 4px;">Smena yopiq</div>
+  <div style="font-size:13px;color:var(--text2);margin-bottom:14px;">
+    Sotishni boshlash uchun avval smenani oching.
+  </div>
+  <form method="post" action="{% url 'smena_ochish' %}"
+        style="max-width:360px;margin:0 auto;display:flex;flex-direction:column;gap:10px;">
+    {% csrf_token %}
+    <input type="number" name="boshlangich_naqd" class="form-control" min="0" inputmode="numeric"
+           placeholder="Kassadagi boshlang'ich naqd (ixtiyoriy)" style="text-align:center;">
+    <button class="btn btn-primary"><i class="fas fa-unlock"></i> Smenani ochish</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="pos-wrap{% if not smena %} smena-locked{% endif %}">
+  <!-- Mahsulotlar -->
+  <div class="prod-panel">
+    <div style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;">
+      <div class="s-inp" style="flex:1 1 220px;min-width:0;">
+        <i class="fas fa-search s-ico"></i>
+        <input type="text" id="searchInput" aria-label="Mahsulot qidirish yoki barkod" class="form-control" placeholder="Qidirish yoki barkod skanerlang..."
+               autocomplete="off" inputmode="none">
+      </div>
+      <button type="button" class="btn btn-primary" id="kameraBtn" onclick="kameraOch()"
+              title="Kamera bilan barkod skanerlash" style="flex-shrink:0;">
+        <i class="fas fa-camera"></i> <span class="kamera-txt">Skaner</span>
+      </button>
+      <button type="button" class="btn btn-outline" id="qoldaBtn" onclick="qoldaRejim()" aria-pressed="false"
+              title="Barkodsiz yoki skaner ishlamasa — ro'yxatdan tanlab qo'shish" style="flex-shrink:0;">
+        <i class="fas fa-hand-pointer"></i> <span class="kamera-txt">Qo'lda</span>
+      </button>
+    </div>
+    {% if tarozi %}
+    <div class="tz-wrap" id="tzWrap">
+      <div class="tz-head">
+        <div class="tz-title"><i class="fas fa-scale-balanced"></i> Tarozi mahsulotlari</div>
+        <div class="tz-hint">Bosing yoki tarozi raqamini yozib <kbd>Enter</kbd></div>
+      </div>
+      <div class="tz-grid">
+        {% for m in tarozi %}
+        <button type="button" class="tz" data-name="{{ m.nomi|lower }} {{ m.plu }}"
+                data-id="{{ m.id }}" data-plu="{{ m.plu|default:'' }}" data-nomi="{{ m.nomi }}"
+                data-narx="{{ m.narx|floatformat:0 }}" data-birlik="{{ m.birlik }}" data-qoldi="{{ m.soni|son }}"
+                onclick="vaznOch(this.dataset)" aria-label="{{ m.plu }} — {{ m.nomi }}">
+          <span class="tz-plu">{% if m.plu %}{{ m.plu }}{% else %}<i class="fas fa-scale-balanced" style="font-size:17px;"></i>{% endif %}</span>
+          <span class="tz-nomi">{{ m.nomi }}</span>
+          <span class="tz-narx">{{ m.narx|pul }} <small>/{{ m.birlik }}</small></span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="prod-grid" id="prodGrid">
+      <div class="prod-izoh"><i class="fas fa-barcode" style="font-size:22px;display:block;margin-bottom:8px;opacity:.5;"></i>
+        <b style="color:var(--text2);">Barkodni skanerlang</b> yoki <b style="color:var(--text2);">"Qo'lda"</b> tugmasini bosib ro'yxatdan tanlang.<br>
+        Kassa yonida faqat tarozi (kg) mahsulotlari turadi.</div>
+      {% for m in mahsulotlar %}
+      <form method="post" action="{% url 'kassa_savat' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add">
+        <input type="hidden" name="product_id" value="{{ m.id }}">
+        <button type="submit" class="pc" data-name="{{ m.nomi|lower }} {{ m.barkod|default:'' }}"
+                {% if m.kasrli %}onclick="event.preventDefault(); vaznOch({id:'{{ m.id }}', nomi:'{{ m.nomi|escapejs }}', narx:'{{ m.narx|floatformat:0 }}', birlik:'{{ m.birlik|escapejs }}', qoldi:'{{ m.soni|son }}'});"{% endif %}
+                {% if m.muddati_otgan %}style="opacity:0.55;"{% endif %}>
+          {% if m.muddati_otgan %}<span class="pc-badge" style="background:var(--danger);color:#fff;">Muddati o'tgan</span>
+          {% elif m.muddati_tugayapti %}<span class="pc-badge" style="background:var(--warn);color:#fff;">Tugayapti</span>
+          {% elif m.kam_qoldi %}<span class="pc-badge">Kam</span>{% endif %}
+          {% if m.kasrli %}<span class="pc-badge" style="background:var(--accent2);color:#fff;">⚖ {{ m.birlik }}</span>{% endif %}
+          <div class="pc-name">{{ m.nomi }}</div>
+          <div class="pc-price">{{ m.narx|pul }} UZS{% if m.kasrli %}<span style="font-size:10px;color:var(--text3);">/{{ m.birlik }}</span>{% endif %}</div>
+          <div class="pc-qty">{{ m.soni|son }} {{ m.birlik }}</div>
+        </button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Chek paneli -->
+  <div class="chek-panel">
+    <div class="chek-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:14px;font-weight:700;"><i class="fas fa-receipt" style="color:var(--accent-matn, var(--accent));"></i> Chek</div>
+        <form method="post" action="{% url 'kassa_savat' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="clear">
+          <button type="submit" class="btn btn-outline btn-sm" style="padding:4px 10px;">Tozalash</button>
+        </form>
+      </div>
+
+      <div class="chek-items" id="cartItems">
+        {% for item in cart_items %}
+        <div class="ci">
+          <div class="ci-name">{{ item.product.nomi }}</div>
+          <form method="post" action="{% url 'kassa_savat' %}" class="qty-form">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ item.product.id }}">
+            <button type="submit" name="action" value="dec" class="qty-btn">-</button>
+            {% if item.product.kasrli %}<span class="qty-num" onclick="sonYoz({{ item.product.id }}, '{{ item.qty|son|escapejs }}', '{{ item.product.birlik|escapejs }}', true)"
+                  title="Bosib og'irlikni yozing" style="cursor:pointer;text-decoration:underline dotted;">{{ item.qty|son }} <span style="font-size:10px;color:var(--text3);">{{ item.product.birlik }}</span></span>
+            {% else %}<input class="qty-inp" type="number" inputmode="numeric" min="0" step="1" value="{{ item.qty|son }}" aria-label="Soni"
+                   onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onchange="sonYoz({{ item.product.id }}, this.value, 'dona', false)">{% endif %}
+            <button type="submit" name="action" value="inc" class="qty-btn">+</button>
+          </form>
+          <div class="ci-price">{{ item.subtotal|pul }}</div>
+          <form method="post" action="{% url 'kassa_savat' %}">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ item.product.id }}">
+            <button type="submit" name="action" value="del" class="ci-del"><i class="fas fa-times"></i></button>
+          </form>
+        </div>
+        {% empty %}
+        <div class="empty-chek"><i class="fas fa-shopping-basket"></i>Mahsulot tanlang</div>
+        {% endfor %}
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <div class="sum-row"><span style="color:var(--text2);">Jami:</span><span id="cartJami">{{ cart_total|pul }} UZS</span></div>
+      </div>
+    </div>
+
+    <!-- To'lov formasi -->
+    <form method="post" action="{% url 'savdo_qilish' %}" id="savdoForm"
+          style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="client_uuid" id="kassaClientUuid" value="">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;">
+        <i class="fas fa-money-bill" style="color:var(--accent-matn, var(--accent));"></i> To'lov usuli
+      </div>
+
+      <div class="tol-tabs{% if qr_plitkalar %} t4{% endif %}">
+        <label class="tol-btn">
+          <input type="radio" name="tolash_turi" value="naqd" checked onchange="tolTur('naqd')">
+          <span>💵 Naqd</span>
+        </label>
+        <label class="tol-btn">
+          <input type="radio" name="tolash_turi" value="karta" onchange="tolTur('karta')">
+          <span>💳 Karta</span>
+        </label>
+        <label class="tol-btn">
+          <input type="radio" name="tolash_turi" value="qarz" onchange="tolTur('qarz')">
+          <span>📋 Qarz</span>
+        </label>
+        {% if qr_plitkalar %}
+        <label class="tol-btn">
+          <input type="radio" name="tolash_turi" value="onlayn" onchange="tolTur('onlayn')">
+          <span>📱 QR</span>
+        </label>
+        {% endif %}
+      </div>
+      {% if qr_plitkalar %}<input type="hidden" name="onlayn_id" id="onlaynIdInp" value="">{% endif %}
+
+      <!-- NAQD: berilgan pul IXTIYORIY (faqat qaytim uchun) -->
+      <div id="naqd-fields">
+        <div class="form-group">
+          <label class="form-label" for="berilganInput">Berilgan pul <span style="color:var(--text3);font-weight:400;">(ixtiyoriy — qaytim uchun)</span></label>
+          <input type="number" name="berilgan" id="berilganInput" class="form-control"
+                 placeholder="Kiritmasangiz ham bo'ladi" min="0" inputmode="numeric"
+                 oninput="qaytimHisob()">
+          <div id="qaytimKor" style="font-size:13px;color:var(--accent3);font-weight:700;margin-top:6px;display:none;">
+            Qaytim: <span id="qaytimVal">0</span> UZS
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTA: POS terminal yoki telefon terminal (bank SoftPOS ilovasi, NFC). Pul bank orqali to'g'ridan-to'g'ri
+           do'kon hisobiga; karta ma'lumoti tizimga KIRITILMAYDI. Sozlama: Karta terminal (kassa/terminal.html) -->
+      <div id="karta-fields" class="hidden">
+        {% if terminal.pos_bor and terminal.softpos_bor %}
+        <div class="kt-usul" role="radiogroup" aria-label="Karta qaysi terminalda">
+          <label><input type="radio" name="karta_usul" value="softpos" checked onchange="ktUsul()"><span>📱 Telefon (NFC)</span></label>
+          <label><input type="radio" name="karta_usul" value="pos" onchange="ktUsul()"><span>💳 POS terminal</span></label>
+        </div>
+        {% else %}
+        <input type="hidden" name="karta_usul" value="{% if terminal.softpos_bor %}softpos{% else %}pos{% endif %}">
+        {% endif %}
+        <div id="ktPos" class="kt-panel" {% if terminal.softpos_bor %}hidden{% endif %}>
+          <i class="fas fa-credit-card"></i> Mijoz kartani to'lov terminali (POS) orqali to'laydi.
+          Terminal chekini tekshirib, so'ng "Yakunlash" tugmasini bosing.
+        </div>
+        {% if terminal.softpos_bor %}
+        {{ terminal.softpos_havola|json_script:'ktHavolaJson' }}
+        <div id="ktSoftpos" class="kt-panel">
+          <div class="kt-summa"><span id="ktSumma">{{ cart_total|pul }}</span> so'm
+            <button type="button" class="kt-nusxa" onclick="ktNusxa()" aria-label="Summani nusxalash"><i class="fas fa-copy"></i></button></div>
+          <button type="button" class="btn btn-primary kt-och" onclick="ktOch()">
+            <i class="fas fa-mobile-screen-button"></i> {% if terminal.softpos_havola %}{{ terminal.softpos_ilova|default:"Terminal ilovasi" }}ni ochish{% else %}Summani nusxalash{% endif %}</button>
+          <ol class="kt-qadam">
+            <li>{% if terminal.softpos_havola %}Ilova summa bilan ochiladi{% else %}{{ terminal.softpos_ilova|default:"Terminal ilovasi" }}ni oching, summani qo'ying{% endif %}</li>
+            <li>Mijoz kartasini (yoki telefonini) telefon orqasiga tegizsin</li>
+            <li>Ilovada «To'lov o'tdi» chiqqach — shu yerda «Yakunlash»</li>
+          </ol>
+        </div>
+        {% endif %}
+        <input type="text" name="terminal_ref" class="form-control" maxlength="32" inputmode="numeric" autocomplete="off"
+               placeholder="Terminal chek raqami (RRN) — ixtiyoriy" aria-label="Terminal chek raqami (ixtiyoriy)" style="margin-top:8px;">
+        {% if user.rol == 'dokon_egasi' %}<a href="{% url 'kassa_terminal' %}" class="kt-sozla"><i class="fas fa-gear"></i> Terminalni sozlash</a>{% endif %}
+      </div>
+
+      {% if qr_plitkalar %}
+      <!-- QR: mijoz telefoni bilan skanerlab Click/Payme/Uzum/karta bilan to'laydi — pul do'kon hisobiga -->
+      <div id="onlayn-fields" class="hidden">
+        <div style="font-size:13px;color:var(--text2);padding:10px 12px;border-radius:10px;background:rgba(var(--accent-rgb),0.08);margin-bottom:10px;">
+          <i class="fas fa-qrcode"></i> "Yakunlash"ni bosing — ekranda QR kod chiqadi. Mijoz telefoni kamerasi bilan skanerlab
+          Click, Payme, Uzum yoki karta bilan to'laydi; to'lov kelgach sotuv o'zi yakunlanadi.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- QARZ: mijoz ism + tel + qaytarish sanasi (chegirmasiz) -->
+      <div id="qarz-fields" class="hidden">
+        <div class="form-group">
+          <label class="form-label" for="mijozIsm">Mijoz ismi:</label>
+          <input type="text" name="mijoz_ism" id="mijozIsm" class="form-control" placeholder="Mijoz ismi (yozing — eski qarzdorlar chiqadi)"
+                 list="qarzdorList" autocomplete="off">
+          <datalist id="qarzdorList">
+            {% for q in qarzdorlar %}<option value="{{ q.ism }}{% if q.telefon %} · {{ q.telefon }}{% endif %}"></option>{% endfor %}
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="mijozTel">Telefon raqam:</label>
+          <input type="text" name="mijoz_telefon" id="mijozTel" class="form-control"
+                 placeholder="+998 90 000 00 00" inputmode="numeric">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="qaytarishSanaInp"><i class="fas fa-calendar-day" style="color:var(--accent-matn, var(--accent));"></i> Qaytarish sanasi:</label>
+          <input type="text" name="qaytarish_sana" id="qaytarishSanaInp" class="form-control"
+                 placeholder="Sana tanlang" autocomplete="off" readonly>
+          <div style="font-size:11.5px;color:var(--text3);margin-top:5px;">
+            Mijoz qarzni qaytarishga va'da bergan sana — kelgusida shu sana bo'yicha SMS orqali eslatma yuboriladi.
+          </div>
+        </div>
+      </div>
+
+      <div class="sum-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <span style="font-weight:700;">To'lash:</span>
+        <span class="sum-big" id="cartTolash">{{ cart_total|pul }} UZS</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary"
+              style="width:100%;justify-content:center;padding:13px;margin-top:10px;font-size:15px;border-radius:10px;">
+        <i class="fas fa-check"></i> Yakunlash
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Telefon: pastdagi Chek paneli — savatda tovar bor va to'lov qismi ko'rinmayotganda chiqadi -->
+<div class="kassa-mob-bar" id="kassaMobBar" hidden>
+  <div class="kmb-matn">
+    <span class="kmb-soni" id="kmbSoni"></span>
+    <span class="kmb-jami" id="kmbJami"></span>
+  </div>
+  <button type="button" class="btn btn-primary kmb-tol" onclick="kassaTolovgaOt()"><i class="fas fa-receipt"></i> To'lov</button>
+</div>
+<script>
+(function(){
+  const bar = document.getElementById('kassaMobBar');
+  let tolovKorinadi = false;
+  function soni(){
+    return document.querySelectorAll('#cartItems .ci').length;
+  }
+  window.kassaMobBarYangila = function(){
+    const n = soni();
+    const jami = typeof CART_TOTAL === 'number' ? CART_TOTAL : 0;
+    document.getElementById('kmbSoni').textContent = n + " xil tovar";
+    document.getElementById('kmbJami').textContent = (typeof pul === 'function' ? pul(jami) : jami) + " so'm";
+    const kor = n > 0 && !tolovKorinadi;
+    bar.hidden = !kor;
+    document.body.classList.toggle('kmb-bor', kor);
+  };
+  window.kassaTolovgaOt = function(){
+    const f = document.getElementById('savdoForm');
+    if(f) f.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end'});
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    const f = document.getElementById('savdoForm');
+    if(f && 'IntersectionObserver' in window){
+      new IntersectionObserver(function(e){ tolovKorinadi = e[0].isIntersecting; kassaMobBarYangila(); },
+                               {threshold: 0.25}).observe(f);
+    }
+    // Savat har yangilanganda (onlayn ham, oflayn ham) panel ham yangilanadi
+    if(typeof renderCart === 'function'){
+      const asl = renderCart;
+      window.renderCart = renderCart = function(d){ asl(d); kassaMobBarYangila(); };
+    }
+    const qut = document.getElementById('cartItems');
+    if(qut) new MutationObserver(kassaMobBarYangila).observe(qut, {childList: true});
+    kassaMobBarYangila();
+  });
+})();
+</script>
+
+{% if qr_plitkalar %}
+{% load static %}
+<!-- QR to'lov oynasi: 1) mijoz qaysi ilovada to'laydi, 2) o'sha tizim uchun QR -->
+<div class="qr-fon" id="qrFon" role="dialog" aria-modal="true" aria-labelledby="qrSarlavha">
+  <div class="qr-oyna">
+    <div class="qr-sarlavha" id="qrSarlavha">QR orqali to'lov</div>
+    <div class="qr-summa" id="qrSumma">0</div>
+    <div id="qrTanlash">
+      <div class="qr-savol">Mijoz qaysi ilovada to'laydi?</div>
+      <div class="qr-tizimlar">
+      {% if 'click' in qr_plitkalar %}<button type="button" class="qr-tizim" data-kanal="click" onclick="qrTanla('click', this)" aria-label="Click orqali to'lash"><img class="kun" src="{% static 'img/tolov/click-light.svg' %}" alt="" style="height:30px;"><img class="tun" src="{% static 'img/tolov/click-dark.svg' %}" alt="" style="height:30px;"></button>{% endif %}
+      {% if 'payme' in qr_plitkalar %}<button type="button" class="qr-tizim" data-kanal="payme" onclick="qrTanla('payme', this)" aria-label="Payme orqali to'lash"><img class="kun" src="{% static 'img/tolov/payme-light.png' %}" alt="" style="height:30px;"><img class="tun" src="{% static 'img/tolov/payme-dark.png' %}" alt="" style="height:30px;"></button>{% endif %}
+      {% if 'karta' in qr_plitkalar %}<button type="button" class="qr-tizim" data-kanal="karta" onclick="qrTanla('karta', this)" aria-label="Uzcard / Humo karta orqali to'lash"><img class="kun" src="{% static 'img/tolov/uzcard-light.png' %}" alt="" style="height:36px;"><img class="tun" src="{% static 'img/tolov/uzcard-dark.png' %}" alt="" style="height:36px;"><img src="{% static 'img/tolov/humo.png' %}" alt="" style="height:20px;"></button>{% endif %}
+      {% if 'uzum' in qr_plitkalar %}<button type="button" class="qr-tizim" data-kanal="uzum" onclick="qrTanla('uzum', this)" aria-label="Uzum Bank orqali to'lash"><img class="kun" src="{% static 'img/tolov/uzum-light.png' %}" alt="" style="height:30px;"><img class="tun" src="{% static 'img/tolov/uzum-dark.png' %}" alt="" style="height:30px;"></button>{% endif %}
+      </div>
+      <div class="qr-tugmalar"><button type="button" class="btn btn-outline" onclick="qrYop()"><i class="fas fa-xmark"></i> Yopish</button></div>
+    </div>
+    <div id="qrKodBosqich" hidden>
+      <div class="qr-tanlangan" id="qrTanlangan"></div>
+      <div class="qr-rasm" id="qrRasm"></div>
+      <div class="qr-izoh" id="qrIzoh">Mijoz telefoni kamerasi bilan skanerlaydi — to'lov sahifasi o'zi ochiladi</div>
+      <div class="qr-holat" id="qrHolat" role="status" aria-live="polite"></div>
+      <!-- Karta (P2P): bank API yo'q — egasi SMS'da pul tushganini ko'rib bosadi -->
+      <div class="qr-karta" id="qrKarta" hidden>
+        <div class="qr-karta-info" id="qrKartaInfo"></div>
+        <div class="qr-tugmalar" id="qrKartaTugma" hidden>
+          <button type="button" class="btn btn-primary qr-tushdi" onclick="qrKartaTasdiq('tushdi')"><i class="fas fa-circle-check"></i> Pul tushdi</button>
+          <button type="button" class="btn btn-outline" onclick="qrKartaTasdiq('tushmadi')" style="color:var(--danger);"><i class="fas fa-ban"></i> Tushmadi</button>
+        </div>
+        <div class="qr-karta-izoh" id="qrKartaIzoh" hidden>Pulni do'kon egasi SMS'dan tekshirib tasdiqlaydi — tasdiqlashi bilan sotuv o'zi yakunlanadi.</div>
+      </div>
+      <div class="qr-tugmalar">
+        <button type="button" class="btn btn-outline" id="qrBoshqaBtn" onclick="qrBoshqa()"><i class="fas fa-arrow-left"></i> Boshqa tizim</button>
+        <button type="button" class="btn btn-outline" id="qrHavola" onclick="qrNusxa()" aria-label="Havolani nusxalash"><i class="fas fa-link"></i></button>
+        <button type="button" class="btn btn-outline" id="qrBekor" onclick="qrYop()" style="color:var(--danger);"><i class="fas fa-xmark"></i> Bekor</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js" integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+// Qarz — "qaytarish sanasi" uchun dizaynga mos sana tanlagich
+if (document.getElementById('qaytarishSanaInp')) {
+  flatpickr("#qaytarishSanaInp", {
+    dateFormat: "Y-m-d",
+    altInput: true,
+    altFormat: "d.m.Y",
+    altInputClass: "form-control qaytarish-sana-alt",
+    minDate: "today",
+    locale: {
+      weekdays: {
+        shorthand: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'],
+        longhand: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'],
+      },
+      months: {
+        shorthand: ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'],
+        longhand: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'],
+      },
+      firstDayOfWeek: 1,
+    },
+  });
+}
+</script>
+<script>
+// Django xabarlari (masalan "omborda qolmadi") base.html da tepada qalqib chiqadi (#6)
+
+// Karobka/tarozi: savatdagi miqdorni bosib, umumiy son yoki og'irlikni yozish
+async function sonYoz(pid, hozir, birlik, kasrli){
+  if (kasrli && typeof vaznOch === 'function') {
+    const tz = document.querySelector(`.tz[data-id="${Number(pid)}"]`);
+    vaznOch({id: String(pid), nomi: tz ? tz.dataset.nomi : '', narx: tz ? tz.dataset.narx : '',
+             birlik: birlik, qoldi: tz ? tz.dataset.qoldi : ''}, hozir);
+    return;
+  }
+  // Dona: savatdagi maydonga yozilgan son to'g'ridan-to'g'ri (oyna ochilmaydi)
+  const n = kasrli ? parseFloat(String(hozir).replace(',', '.')) : parseInt(hozir, 10);
+  if(isNaN(n) || n < 0){ showToast("Noto'g'ri miqdor kiritildi", 'error'); return; }
+  savatAmal('set', pid, n);
+}
+
+// Qarzdor tanlanganda: "Karim aka · +998..." -> ism va telefon alohida maydonlarga
+document.getElementById('mijozIsm')?.addEventListener('change', function(){
+  const i = this.value.lastIndexOf(' · ');
+  if (i > 0) { document.getElementById('mijozTel').value = this.value.slice(i + 3); this.value = this.value.slice(0, i); }
+});
+
+// To'lov turi o'zgartirish
+function tolTur(tur) {
+  ['naqd', 'karta', 'qarz', 'onlayn'].forEach(t => document.getElementById(t + '-fields')?.classList.add('hidden'));
+  document.getElementById(tur + '-fields').classList.remove('hidden');
+  if (tur === 'onlayn' && typeof qrIsit === 'function') qrIsit();
+  if (tur === 'karta') ktUsul();
+}
+
+/* ── Telefon terminal (SoftPOS) — bankning ilovasi, NFC. Pul bank orqali do'kon hisobiga; biz faqat sotuvni yozamiz.
+   Bank ochish havolasini bergan bo'lsa ({summa}, {summa_tiyin}, {chek}) — ilova summa bilan ochiladi,
+   aks holda summa nusxalanadi. Yangi bank = faqat sozlamadagi havola, bu kod o'zgarmaydi. ── */
+const KT_HAVOLA = JSON.parse(document.getElementById('ktHavolaJson')?.textContent || '""');
+function ktUsul() {
+  const r = document.querySelector('input[name=karta_usul]:checked') || document.querySelector('input[name=karta_usul]');
+  const tel = !!r && r.value === 'softpos';
+  const p = document.getElementById('ktPos'), s = document.getElementById('ktSoftpos');
+  if (p) p.hidden = tel;
+  if (s) s.hidden = !tel;
+  ktSumma();
+}
+function ktSumma() {
+  const el = document.getElementById('ktSumma');
+  if (el && typeof CART_TOTAL !== 'undefined') el.textContent = pul(CART_TOTAL);
+}
+async function ktNusxa(jim) {
+  const s = String(Math.round(CART_TOTAL || 0));
+  try {
+    await navigator.clipboard.writeText(s);
+    if (!jim) showToast(`Summa nusxalandi: ${pul(s)} — ilovaga qo'ying`, 'success');
+  } catch (e) {
+    if (!jim) showToast(`Summa: ${pul(s)} so'm`, 'info');
+  }
+}
+function ktOch() {
+  const summa = Math.round(CART_TOTAL || 0);
+  if (!summa) { showToast("Savat bo'sh", 'error'); return; }
+  ktNusxa(!!KT_HAVOLA);
+  if (!KT_HAVOLA) return;
+  const chek = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).replace(/-/g, '').slice(0, 12);
+  location.href = KT_HAVOLA.split('{summa_tiyin}').join(String(summa * 100))
+                           .split('{summa}').join(String(summa))
+                           .split('{chek}').join(chek);
+}
+new MutationObserver(ktSumma).observe(document.getElementById('cartJami'), {childList: true, characterData: true, subtree: true});
+
+// Mahsulot qidirish
+// "Qo'lda" — barcha dona tovarlar ro'yxati (skaner yo'q yoki barkodsiz tovar uchun). Qayta bosilsa yopiladi.
+function qoldaRejim(){
+  const grid = document.getElementById('prodGrid'), btn = document.getElementById('qoldaBtn');
+  const on = grid.classList.toggle('qolda');
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on);
+  if (on) { grid.scrollIntoView({block: 'nearest', behavior: 'smooth'}); document.getElementById('searchInput').focus(); }
+}
+
+// Aqlli qidiruv: "пепси 0,5" ham "Pepsi 0.5 L" ni topadi (lotin/kirill, o'/oʻ, so'z tartibi farqsiz)
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.trim();
+  const grid = document.getElementById('prodGrid');
+  grid.classList.toggle('qidiruvda', !!q);
+  let topildi = 0, tzTopildi = 0;
+  document.querySelectorAll('#prodGrid .pc').forEach(btn => {
+    const mos = !!q && svMos(btn.dataset.name, q);
+    btn.closest('form').classList.toggle('mos', mos);
+    if (mos) topildi++;
+  });
+  document.querySelectorAll('#tzWrap .tz').forEach(t => {
+    const mos = svMos(t.dataset.name, q);
+    t.style.display = mos ? '' : 'none';
+    if (mos) tzTopildi++;
+  });
+  // Tarozi sarlavhasi faqat tarozi tovari topilganda (aks holda "Coca-Cola" "Tarozi mahsulotlari" ostida chiqardi)
+  const tzWrap = document.getElementById('tzWrap');
+  if (tzWrap) tzWrap.style.display = tzTopildi ? '' : 'none';
+  let yoq = document.getElementById('qidiruvYoq');
+  if (!yoq) {
+    yoq = document.createElement('div');
+    yoq.id = 'qidiruvYoq'; yoq.className = 'prod-izoh'; yoq.style.display = 'none';
+    grid.prepend(yoq);
+  }
+  yoq.textContent = `"${q}" topilmadi — barkodni skanerlang yoki nomini boshqacha yozing`;
+  yoq.style.display = q && !topildi && !tzTopildi ? 'block' : 'none';
+});
+
+// "Berilgan pul" IXTIYORIY — kiritilsa qaytim jonli ko'rsatiladi (majburiy emas).
+let CART_TOTAL = {{ cart_total|floatformat:0 }};
+function qaytimHisob(){
+  const inp = document.getElementById('berilganInput');
+  const kor = document.getElementById('qaytimKor');
+  const v = parseFloat(inp.value) || 0;
+  if(v > CART_TOTAL){
+    document.getElementById('qaytimVal').textContent = (v - CART_TOTAL).toLocaleString('ru-RU');
+    kor.style.display = 'block';
+  } else {
+    kor.style.display = 'none';
+  }
+}
+
+// Mobil: klaviatura faqat bosganda
+document.querySelectorAll('.form-control').forEach(inp => {
+  inp.setAttribute('readonly', 'readonly');
+  inp.addEventListener('click', function() {
+    this.removeAttribute('readonly');
+    this.focus();
+  });
+  inp.addEventListener('blur', function() {
+    this.setAttribute('readonly', 'readonly');
+  });
+});
+// Search inputi uchun alohida
+const si = document.getElementById('searchInput');
+si.removeAttribute('readonly');
+// inputmode="none": skaner/dastur fokuslaganda telefonda klaviatura chiqib ekranni yopmasin.
+// Kassir maydonni O'ZI bossa — nom bilan qidirish uchun klaviatura kerak.
+si.addEventListener('pointerdown', () => { si.inputMode = 'search'; });
+si.addEventListener('blur', () => { si.inputMode = 'none'; });
+</script>
+
+<script>
+/* ═══════ AJAX SAVAT — sahifa qayta yuklanmaydi ═══════ */
+const SAVAT_URL = "{% url 'kassa_savat' %}";
+const SKAN_URL = "{% url 'kassa_skan' %}";
+const pul = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ');
+
+function renderCart(d){
+  if(!d || !d.items) return;
+  if(typeof OFL === 'undefined' || !oflFaol()) OXIRGI_SAVAT = d;
+  const box = document.getElementById('cartItems');
+  if(!d.items.length){
+    box.innerHTML = '<div class="empty-chek"><i class="fas fa-shopping-basket"></i>Mahsulot tanlang</div>';
+  } else {
+    box.innerHTML = d.items.map(it => `
+      <div class="ci" data-id="${Number(it.id)}">
+        <div class="ci-name">${escHtml(it.nomi)}</div>
+        <div class="qty-form">
+          <button type="button" class="qty-btn" onclick="savatAmal('dec', ${Number(it.id)})">-</button>
+          ${it.kasrli
+            ? `<span class="qty-num" title="Bosib og'irlikni yozing" style="cursor:pointer;text-decoration:underline dotted;"
+                onclick="sonYoz(${Number(it.id)}, ${escHtml(JSON.stringify(String(it.qty)))}, ${escHtml(JSON.stringify(it.birlik))}, true)">${escHtml(it.qty)} <span style="font-size:10px;color:var(--text3);">${escHtml(it.birlik)}</span></span>`
+            : `<input class="qty-inp" type="number" inputmode="numeric" min="0" step="1" value="${escHtml(it.qty)}" aria-label="Soni"
+                onfocus="this.select()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" onchange="sonYoz(${Number(it.id)}, this.value, 'dona', false)">`}
+          <button type="button" class="qty-btn" onclick="savatAmal('inc', ${Number(it.id)})">+</button>
+        </div>
+        <div class="ci-price">${pul(it.subtotal)}</div>
+        <button type="button" class="ci-del" onclick="savatAmal('del', ${Number(it.id)})"><i class="fas fa-times"></i></button>
+      </div>`).join('');
+  }
+  CART_TOTAL = Math.round(d.total || 0);
+  document.getElementById('cartJami').textContent = pul(d.total) + ' UZS';
+  document.getElementById('cartTolash').textContent = pul(d.total) + ' UZS';
+  if(typeof qaytimHisob === 'function') qaytimHisob();
+  (d.xabarlar || []).forEach(x => showToast(x.matn, (x.tur === 'error' || x.tur === 'warning') ? 'error' : 'info'));
+}
+
+async function savatAmal(action, pid, soni){
+  if(typeof oflFaol === 'function' && oflFaol()){ oflAmal(action, pid, soni); return; }
+  const fd = new FormData();
+  fd.set('action', action);
+  if(pid != null) fd.set('product_id', pid);
+  if(soni != null) fd.set('soni', soni);
+  try{
+    const r = await fetch(SAVAT_URL, {method:'POST', body:fd, credentials:'same-origin',
+      headers:{'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest'}});
+    if(!r.ok || r.redirected) throw new Error('server');
+    renderCart(await r.json());
+  }catch(e){
+    // Internet/server yo'q — oflayn rejimga o'tamiz va shu amalni mahalliy bajaramiz
+    if(typeof oflaynGa === 'function'){ oflaynGa(); oflAmal(action, pid, soni); }
+    else showToast("Tarmoq xatosi — qayta urinib ko'ring", 'error');
+  }
+}
+
+// Eski formalar (mahsulot kartochkasi, "Tozalash") — AJAX'ga o'tkaziladi; JS o'chiq bo'lsa oddiy ishlaydi
+document.addEventListener('submit', function(e){
+  const f = e.target;
+  // Diqqat: formada name="action" maydoni bor, shuning uchun f.action emas, atribut o'qiladi
+  const manzil = (f.getAttribute && f.getAttribute('action')) || '';
+  if(!manzil.includes(SAVAT_URL)) return;
+  e.preventDefault();
+  const fd = new FormData(f);
+  if(e.submitter && e.submitter.name) fd.set(e.submitter.name, e.submitter.value);
+  savatAmal(fd.get('action'), fd.get('product_id'), fd.get('soni'));
+}, true);
+
+/* ═══════ USB / Bluetooth BARKOD SKANER ═══════
+   Skaner klaviatura kabi ishlaydi: belgilarni juda tez (≈<35ms oraliq) yozib, oxirida Enter bosadi.
+   Tez kelgan ketma-ketlik + Enter = barkod. Odam yozganda (sekin) — oddiy klaviatura. */
+const skanUSB = {buf:'', last:0, el:null, elVal:''};
+document.addEventListener('keydown', function(e){
+  if(e.ctrlKey || e.altKey || e.metaKey) return;
+  const now = Date.now();
+  const tez = (now - skanUSB.last) < 35;
+  if(e.key === 'Enter'){
+    const kod = skanUSB.buf;
+    const qidiruvda = document.activeElement && document.activeElement.id === 'searchInput';
+    // Skanerdan kelgan (tez) yoki qidiruv maydoniga yozilgan barkod (6+ raqam)
+    const barkodmi = (kod.length >= 4 && tez) ||
+                     (qidiruvda && /^\d{6,}$/.test(document.activeElement.value.trim()));
+    // Qidiruvga 1-5 xonali raqam (PLU) yozib Enter — tarozi mahsuloti oynasi
+    if(!barkodmi && qidiruvda && /^\d{1,5}$/.test(document.activeElement.value.trim())){
+      e.preventDefault();
+      const plu = String(parseInt(document.activeElement.value.trim(), 10));
+      const tz = document.querySelector(`.tz[data-plu="${plu}"]`);
+      document.activeElement.value = ''; document.activeElement.dispatchEvent(new Event('input'));
+      if(tz) vaznOch(tz.dataset); else showToast(`PLU ${plu} topilmadi`, 'error');
+      skanUSB.buf = ''; skanUSB.last = 0;
+      return;
+    }
+    if(barkodmi){
+      e.preventDefault();
+      const yakuniy = (kod.length >= 4 && tez) ? kod : document.activeElement.value.trim();
+      // Skaner yozib qo'ygan belgilarni maydondan qaytarib olamiz
+      if(skanUSB.el && 'value' in skanUSB.el) skanUSB.el.value = skanUSB.elVal;
+      if(qidiruvda){ document.activeElement.value = ''; document.activeElement.dispatchEvent(new Event('input')); }
+      usbBarkod(yakuniy);
+    }
+    skanUSB.buf = ''; skanUSB.last = 0;
+    return;
+  }
+  if(e.key.length !== 1) return;
+  if(!tez || !skanUSB.buf){
+    skanUSB.buf = '';
+    skanUSB.el = document.activeElement;
+    skanUSB.elVal = (skanUSB.el && 'value' in skanUSB.el) ? skanUSB.el.value : '';
+  }
+  skanUSB.buf += e.key;
+  skanUSB.last = now;
+}, true);
+
+async function usbBarkod(kod){
+  if(typeof oflFaol === 'function' && oflFaol()){ oflBarkod(kod); return; }
+  try{
+    const r = await fetch(SKAN_URL, {method:'POST', credentials:'same-origin',
+      headers:{'X-CSRFToken': getCookie('csrftoken'), 'Content-Type':'application/json'},
+      body: JSON.stringify({barkod: kod})}).then(x => x.json());
+    if(r.topilmadi){
+      tezkorTovarOyna(kod, r.katalog);
+      return;
+    }
+    if(r.error){ showToast(r.error, 'error'); return; }
+    if(r.cart) renderCart(r.cart);
+    if(typeof bip === 'function') bip();
+    if(r.qoshildi && r.vazn) showToast(`⚖ ${r.nomi}: +${r.vazn} ${r.birlik} — savatda: ${r.savatda}`, 'success');
+    else if(r.qoshildi) showToast(`✅ ${r.nomi} — savatda: ${r.savatda}`, 'success');
+    else showToast(`⚠️ ${r.nomi}: omborda qolmagan`, 'error');
+  }catch(e){
+    if(typeof oflaynGa === 'function'){ oflaynGa(); oflBarkod(kod); }
+    else showToast("Skaner: tarmoq xatosi", 'error');
+  }
+}
+</script>
+
+{{ oflayn_katalog|json_script:"oflKatalog" }}
+{{ cart_json|json_script:"oflBoshSavat" }}
+<script>
+/* ═══════════ OFLAYN KASSA ═══════════
+   Internet yoki server uzilsa: savat qurilmada (localStorage) yuritiladi, "Yakunlash"
+   sotuvni NAVBATGA yozadi. Aloqa tiklanganda navbat serverga yuboriladi (har sotuv uuid
+   bilan — takror yozilmaydi). Sahifaning o'zi service worker keshidan ochiladi. */
+const OFL = {
+  dokon: {{ oflayn_dokon|default:0 }},
+  katalog: new Map(),
+  rejim: false,
+  sinxda: false,
+};
+JSON.parse(document.getElementById('oflKatalog').textContent || '[]').forEach(m => OFL.katalog.set(String(m.id), m));
+const OFL_SAVAT = 'sv_ofl_savat_' + OFL.dokon, OFL_NAVBAT = 'sv_ofl_navbat_' + OFL.dokon;
+let OXIRGI_SAVAT = JSON.parse(document.getElementById('oflBoshSavat').textContent || '{}');
+
+function _ol(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function _oy(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+function oflSavat(){ return _ol(OFL_SAVAT, {}); }
+function oflNavbat(){ return _ol(OFL_NAVBAT, []); }
+function oflFaol(){ return OFL.rejim || Object.keys(oflSavat()).length > 0; }
+
+function oflCartJson(){
+  const sv = oflSavat(); let total = 0;
+  const items = Object.entries(sv).map(([id, qty]) => {
+    const m = OFL.katalog.get(String(id)); if(!m) return null;
+    const sub = Number(qty) * m.narx; total += sub;
+    return {id: m.id, nomi: m.nomi, qty: String(+Number(qty).toFixed(3)), birlik: m.birlik,
+            kasrli: m.kasrli, narx: m.narx, subtotal: sub};
+  }).filter(Boolean);
+  return {ok: true, items, total, count: items.length, xabarlar: []};
+}
+
+function oflAmal(action, pid, soni){
+  const sv = oflSavat(); const k = pid != null ? String(pid) : null;
+  const m = k ? OFL.katalog.get(k) : null;
+  if(action === 'clear'){ _oy(OFL_SAVAT, {}); }
+  else if(m){
+    const hozir = Number(sv[k] || 0);
+    let yangi = hozir;
+    if(action === 'add' || action === 'inc') yangi = hozir + 1;
+    else if(action === 'dec') yangi = hozir - 1;
+    else if(action === 'del') yangi = 0;
+    else if(action === 'set') yangi = Number(String(soni).replace(',', '.')) || 0;
+    if(!m.kasrli) yangi = Math.round(yangi); else yangi = Math.round(yangi * 1000) / 1000;
+    if(yangi > 0) sv[k] = yangi; else delete sv[k];
+    if(!_oy(OFL_SAVAT, sv)) showToast("Qurilma xotirasi to'lgan — savatni saqlab bo'lmadi", 'error');
+  }
+  renderCart(oflCartJson());
+  oflBanner();
+}
+
+// Tarozi barkodi: 2X PPPPP WWWWW C (server bilan bir xil qoida)
+function oflTarozi(b){
+  if(!/^2\d{12}$/.test(b)) return null;
+  let y = 0; for(let i = 0; i < 12; i++) y += Number(b[i]) * (i % 2 ? 3 : 1);
+  if((10 - y % 10) % 10 !== Number(b[12])) return null;
+  const plu = parseInt(b.slice(2, 7), 10), g = parseInt(b.slice(7, 12), 10);
+  return (plu && g) ? {plu, kg: g / 1000} : null;
+}
+function oflBarkod(kod){
+  kod = String(kod || '').trim();
+  let m = null, vazn = null;
+  for(const x of OFL.katalog.values()) if(x.barkod && x.barkod === kod){ m = x; break; }
+  if(!m){
+    const t = oflTarozi(kod);
+    if(t) for(const x of OFL.katalog.values()) if(x.plu === t.plu && x.kasrli){ m = x; vazn = x.birlik === 'gramm' ? t.kg * 1000 : t.kg; break; }
+  }
+  if(!m){ showToast(`Barkod topilmadi: ${kod}`, 'error'); return; }
+  const sv = oflSavat();
+  oflAmal('set', m.id, Number(sv[String(m.id)] || 0) + (vazn || 1));
+  if(typeof bip === 'function') bip();
+  showToast(`✅ ${m.nomi}${vazn ? ' +' + vazn + ' ' + m.birlik : ''} (oflayn)`, 'success');
+}
+
+function oflaynGa(){
+  if(OFL.rejim) return;
+  OFL.rejim = true;
+  // Server savatidagi joriy xaridni mahalliy savatga ko'chiramiz — kassir to'xtamasdan davom etadi
+  if(!Object.keys(oflSavat()).length && OXIRGI_SAVAT && OXIRGI_SAVAT.items){
+    const sv = {}; OXIRGI_SAVAT.items.forEach(it => { sv[String(it.id)] = Number(it.qty); });
+    _oy(OFL_SAVAT, sv);
+  }
+  renderCart(oflCartJson());
+  oflBanner();
+  showToast("Internet yo'q — kassa oflayn ishlayapti. Sotuvlar saqlanadi.", 'info');
+}
+
+// "Yakunlash": oflayn bo'lsa sotuv navbatga yoziladi
+document.addEventListener('submit', function(e){
+  if(e.target.id !== 'savdoForm' || !oflFaol()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const c = oflCartJson();
+  if(!c.items.length){ showToast("Savat bo'sh", 'error'); return; }
+  const f = new FormData(e.target);
+  const tur = f.get('tolash_turi') || 'naqd';
+  if(tur === 'onlayn'){ showToast("Internet yo'q — QR to'lov ishlamaydi. Naqd yoki karta tanlang", 'error'); return; }
+  if(tur === 'qarz' && !String(f.get('mijoz_ism') || '').trim()){ showToast('Qarz uchun mijoz ismini yozing', 'error'); return; }
+  const uuid = (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2)));
+  const berilgan = parseFloat(f.get('berilgan')) || 0;
+  const navbat = oflNavbat();
+  navbat.push({uuid, vaqt: new Date().toISOString(), tolash_turi: tur, berilgan,
+    mijoz_ism: f.get('mijoz_ism') || '', mijoz_telefon: f.get('mijoz_telefon') || '', qaytarish_sana: f.get('qaytarish_sana') || '',
+    karta_usul: f.get('karta_usul') || '', terminal_ref: f.get('terminal_ref') || '',
+    jami: c.total, mahsulotlar: c.items.map(it => ({id: it.id, soni: it.qty}))});
+  if(!_oy(OFL_NAVBAT, navbat)){ showToast("Qurilma xotirasi to'lgan — sotuv saqlanmadi!", 'error'); return; }
+  _oy(OFL_SAVAT, {});
+  e.target.reset(); if(typeof tolTur === 'function') tolTur('naqd');
+  renderCart(oflCartJson());
+  const qaytim = tur === 'naqd' && berilgan > c.total ? ` · Qaytim: ${pul(berilgan - c.total)}` : '';
+  showToast(`✅ Sotuv saqlandi (oflayn): ${pul(c.total)} so'm${qaytim}`, 'success');
+  oflBanner();
+  oflSinx();
+}, true);
+
+async function oflSinx(){
+  const navbat = oflNavbat().filter(s => !s.xato);
+  if(!navbat.length || OFL.sinxda) return;
+  OFL.sinxda = true;
+  try{
+    const r = await fetch("{% url 'kassa_oflayn_sinx' %}", {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json', 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With':'XMLHttpRequest'},
+      body: JSON.stringify({sotuvlar: navbat.slice(0, 100)})});
+    if(r.redirected && r.url.includes('/user/login')){ oflBanner("Sessiya tugagan — qaytadan kiring, sotuvlar saqlanib turibdi."); return; }
+    if(r.status === 409){
+      const j = await r.json().catch(() => ({}));
+      if(j.smena_yopiq){ OFL.smena_yopiq = true; OFL.rejim = false; return; }   // navbat saqlanib turadi
+    }
+    if(!r.ok) throw new Error('server');
+    const d = await r.json();
+    OFL.smena_yopiq = false;
+    const nat = d.natijalar || {};
+    let yuborildi = 0;
+    const qolgan = oflNavbat().filter(s => {
+      const n = nat[s.uuid];
+      if(n === 'ok' || n === 'takror'){ yuborildi++; return false; }
+      if(n){ s.xato = n; }
+      return true;
+    });
+    _oy(OFL_NAVBAT, qolgan);
+    OFL.rejim = false;
+    if(yuborildi) showToast(`☁️ ${yuborildi} ta oflayn sotuv serverga yuborildi`, 'success');
+  }catch(e){
+    OFL.rejim = true;
+  }finally{
+    OFL.sinxda = false;
+    oflBanner();
+  }
+}
+
+// Aloqani tekshirish: oflayn bo'lsa har 15 soniyada, navbat bo'lsa yuborishga urinadi
+async function oflTekshir(){
+  if(!OFL.rejim && !oflNavbat().some(s => !s.xato)) return;
+  try{
+    const r = await fetch('/healthz', {cache:'no-store'});
+    if(r.ok){ OFL.rejim = false; await oflSinx(); oflBanner(); }
+  }catch(e){ OFL.rejim = true; oflBanner(); }
+}
+window.addEventListener('online', () => setTimeout(oflTekshir, 1000));
+window.addEventListener('offline', oflaynGa);
+setInterval(oflTekshir, 15000);
+
+function oflBanner(matn){
+  let el = document.getElementById('oflBanner');
+  if(!el){
+    el = document.createElement('div'); el.id = 'oflBanner'; el.className = 'ofl-banner'; el.setAttribute('role', 'status');
+    const pw = document.querySelector('.pos-wrap'); if(pw) pw.parentNode.insertBefore(el, pw);
+  }
+  const navbat = oflNavbat(), kutmoqda = navbat.filter(s => !s.xato).length, xato = navbat.filter(s => s.xato).length;
+  let html = '';
+  if(OFL.rejim) html = `<i class="fas fa-wifi"></i> <b>Oflayn rejim</b> — internet yo'q, sotuvlar qurilmada saqlanmoqda`;
+  else if(OFL.smena_yopiq && kutmoqda) html = `<i class="fas fa-lock"></i> <b>Smena yopiq</b> — smenani oching, saqlangan sotuvlar shundan keyin serverga yoziladi`;
+  else if(Object.keys(oflSavat()).length) html = `<i class="fas fa-cloud-arrow-up"></i> Aloqa tiklandi — joriy xaridni yakunlang, keyin serverga o'tadi`;
+  if(kutmoqda) html += `${html ? ' · ' : ''}<b>${kutmoqda}</b> ta sotuv yuborilishini kutmoqda`;
+  if(xato) html += ` · <span style="color:var(--danger);">${xato} ta sotuvda xato: ${escHtml(navbat.find(s => s.xato).xato)}</span>`;
+  if(matn) html = escHtml(matn);
+  el.innerHTML = html;
+  el.style.display = html ? '' : 'none';
+  el.classList.toggle('ofl-qizil', OFL.rejim);
+}
+
+// Sahifa ochilganda: tugallanmagan mahalliy xarid bo'lsa — tiklaymiz; navbat bo'lsa — yuboramiz
+document.addEventListener('DOMContentLoaded', () => {
+  if(!navigator.onLine) OFL.rejim = true;
+  if(Object.keys(oflSavat()).length) renderCart(oflCartJson());
+  oflBanner();
+  oflTekshir();
+});
+</script>
+
+<!-- ═══════ OG'IRLIK OYNASI (tarozi mahsulotlari) ═══════ -->
+<div class="vz-modal" id="vzModal" role="dialog" aria-modal="true" aria-labelledby="vzNomi" onclick="if(event.target===this)vaznYop()">
+  <div class="vz-box">
+    <div class="vz-top">
+      <div><div class="vz-nomi" id="vzNomi"></div><div class="vz-narx" id="vzNarx"></div></div>
+      <button type="button" class="vz-x" onclick="vaznYop()" aria-label="Yopish"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="vz-ekran">
+      <input id="vzInp" inputmode="decimal" autocomplete="off" aria-label="Og'irlik" placeholder="0">
+      <span class="vz-birlik" id="vzBirlik">kg</span>
+    </div>
+    <div class="vz-summa" id="vzSumma"></div>
+    <div class="vz-tez">
+      <button type="button" onclick="vzQoy('0.25')">0.25</button>
+      <button type="button" onclick="vzQoy('0.5')">0.5</button>
+      <button type="button" onclick="vzQoy('1')">1</button>
+      <button type="button" onclick="vzQoy('2')">2</button>
+    </div>
+    <div class="vz-pad">
+      <button type="button" onclick="vzBos('7')">7</button><button type="button" onclick="vzBos('8')">8</button><button type="button" onclick="vzBos('9')">9</button>
+      <button type="button" onclick="vzBos('4')">4</button><button type="button" onclick="vzBos('5')">5</button><button type="button" onclick="vzBos('6')">6</button>
+      <button type="button" onclick="vzBos('1')">1</button><button type="button" onclick="vzBos('2')">2</button><button type="button" onclick="vzBos('3')">3</button>
+      <button type="button" onclick="vzBos('.')">,</button><button type="button" onclick="vzBos('0')">0</button>
+      <button type="button" onclick="vzBos('del')" aria-label="O'chirish"><i class="fas fa-delete-left"></i></button>
+    </div>
+    <button type="button" class="btn btn-primary vz-ok" id="vzOk" onclick="vaznTasdiq()"><i class="fas fa-check"></i> Savatga qo'shish</button>
+  </div>
+</div>
+<script>
+let VZ = null;   // {id, nomi, narx, birlik, qoldi}
+const vzInp = document.getElementById('vzInp');
+function vaznOch(d, hozir){
+  VZ = {id: Number(d.id), nomi: d.nomi || '', narx: Number(d.narx) || 0, birlik: d.birlik || 'kg', qoldi: d.qoldi || ''};
+  document.getElementById('vzNomi').textContent = (d.plu ? d.plu + ' · ' : '') + VZ.nomi;
+  document.getElementById('vzNarx').textContent = VZ.narx ? `${pul(VZ.narx)} so'm / ${VZ.birlik}` + (VZ.qoldi ? ` · omborda ${VZ.qoldi} ${VZ.birlik}` : '') : '';
+  document.getElementById('vzBirlik').textContent = VZ.birlik;
+  vzInp.value = hozir ? String(hozir) : '';
+  vzSummaYangila();
+  document.getElementById('vzModal').classList.add('ochiq');
+  setTimeout(() => vzInp.focus(), 50);
+}
+function vaznYop(){ document.getElementById('vzModal').classList.remove('ochiq'); VZ = null; }
+function vzSon(){ return parseFloat(String(vzInp.value).replace(',', '.')); }
+function vzSummaYangila(){
+  const n = vzSon();
+  document.getElementById('vzSumma').innerHTML = (n > 0 && VZ && VZ.narx)
+    ? `Summa: <b>${escHtml(pul(n * VZ.narx))}</b> so'm` : '';
+}
+function vzQoy(v){ vzInp.value = v; vzSummaYangila(); }
+/* Og'irlik qiymatini tartibga soladi: "0000" -> "0", "007" -> "7", "0,5" -> "0.5",
+   bitta nuqta, butun qismi 4 xona (9999 kg), kasri 3 xona (gramm aniqligi). */
+function vzTozala(v){
+  v = String(v).replace(',', '.').replace(/[^\d.]/g, '');
+  const n = v.indexOf('.');
+  let butun = n < 0 ? v : v.slice(0, n), kasr = n < 0 ? null : v.slice(n + 1).replace(/\./g, '');
+  butun = butun.replace(/^0+(?=\d)/, '').slice(0, 4);
+  if(kasr !== null) return (butun || '0') + '.' + kasr.slice(0, 3);
+  return butun;
+}
+function vzBos(k){
+  let v = vzInp.value;
+  if(k === 'del') v = v.slice(0, -1);
+  else if(k === '.') { if(!v.includes('.')) v = (v || '0') + '.'; }
+  else v += k;
+  vzInp.value = vzTozala(v); vzSummaYangila();
+}
+vzInp.addEventListener('input', () => {
+  const t = vzTozala(vzInp.value);
+  if(t !== vzInp.value) vzInp.value = t;
+  vzSummaYangila();
+});
+vzInp.addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); vaznTasdiq(); }
+  if(e.key === 'Escape'){ vaznYop(); }
+});
+function vaznTasdiq(){
+  if(!VZ) return;
+  const n = vzSon();
+  if(!(n > 0)){ showToast("Og'irlikni kiriting", 'error'); vzInp.focus(); return; }
+  const id = VZ.id;
+  vaznYop();
+  savatAmal('set', id, n);
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && VZ) vaznYop(); });
+</script>
+
+<!-- ═══════ KAMERA BARKOD SKANERI ═══════ -->
+<style>
+.skan-modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;
+  display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);}
+.skan-box{background:var(--card);border:1px solid var(--border);border-radius:18px;
+  width:100%;max-width:440px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.5);}
+.skan-head{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--border);font-weight:700;font-size:15px;}
+.skan-head i{color:var(--accent-matn, var(--accent));}
+.skan-close{background:none;border:none;color:var(--text2);font-size:26px;cursor:pointer;line-height:1;}
+.skan-close:hover{color:var(--danger);}
+.skan-video-wrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;overflow:hidden;}
+.skan-video-wrap video{width:100%;height:100%;object-fit:cover;}
+.skan-frame{position:absolute;inset:18% 12%;border:2px solid rgba(255,255,255,0.5);
+  border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,0.25);}
+.skan-line{position:absolute;left:12%;right:12%;height:2px;background:var(--accent);
+  box-shadow:0 0 12px var(--accent);animation:skanScan 2s ease-in-out infinite;}
+@keyframes skanScan{0%,100%{top:20%;}50%{top:78%;}}
+.skan-status{padding:12px 18px;text-align:center;font-size:14px;font-weight:600;color:var(--text2);}
+.skan-last{padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;}
+.skan-item{padding:9px 12px;border-radius:9px;font-size:13px;font-weight:600;}
+.skan-item.ok{background:rgba(var(--accent-rgb),0.12);color:var(--accent3);}
+.skan-item.err{background:rgba(239,68,68,0.12);color:var(--danger);}
+@media (max-width:560px){.kamera-txt{display:none;}}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .tz-hint { font-size: 13px; }
+  .tz-nomi { font-size: 13.5px; }
+  .tz-narx { font-size: 13.5px; }
+  .vz-narx { font-size: 13.5px; }
+  .pc-qty { font-size: 13px; }
+  .pc-badge { font-size: 12px; }
+  .ci-price { font-size: 13.5px; }
+  .qr-sarlavha { font-size: 13.5px; }
+  .qr-karta-info { font-size: 13.5px; }
+  .qr-karta-izoh { font-size: 13.5px; }
+  .kt-sozla { font-size: 13.5px; }
+  .pc-name { font-size: 13px; }
+  .pc-qty { font-size: 12px; }
+  .tz-nomi { font-size: 13px; }
+  .tz-narx { font-size: 13px; }
+  .ci { font-size: 13.5px; }
+  .ci-name { font-size: 13.5px; }
+  .ci-price { font-size: 13px; }
+  .tol-tabs button, .tol-btn span { font-size: 13px; }
+}
+/* /telefon */
+</style>
+
+<div id="skanModal" class="skan-modal" style="display:none;">
+  <div class="skan-box">
+    <div class="skan-head">
+      <span><i class="fas fa-barcode"></i> Barkodni kameraga ko'rsating</span>
+      <button class="skan-close" onclick="kameraYop()">&times;</button>
+    </div>
+    <div class="skan-video-wrap">
+      <video id="skanVid" autoplay playsinline muted></video>
+      <div class="skan-frame"></div>
+      <div class="skan-line"></div>
+    </div>
+    <div class="skan-status" id="skanStatus">Kamera yoqilmoqda...</div>
+    <div class="skan-last" id="skanLast"></div>
+  </div>
+</div>
+
+<!-- Tezkor Mahsulot Qo'shish Modali (Kassa ichida) -->
+<div id="tezkorTovarModal" class="vz-modal" style="display:none;z-index:10010;">
+  <div class="vz-box" style="max-width:380px;">
+    <div class="vz-top">
+      <div>
+        <div class="vz-nomi" id="ttNomi">Yangi tovar</div>
+        <div class="vz-narx" id="ttBarkod" style="font-family:monospace;"></div>
+      </div>
+      <button type="button" class="vz-x" onclick="tezkorTovarYop()">&times;</button>
+    </div>
+    <div style="margin:14px 0 10px;font-size:12.5px;color:var(--text2);line-height:1.45;" id="ttIzoh">
+      ✨ <b>Bazada topildi!</b> Narxini yozing — do'koningizga qo'shiladi va savatga solinadi.
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label class="form-label">Sotish narxi (UZS):</label>
+      <input type="number" id="ttNarx" class="form-control" placeholder="Masalan: 12000" inputmode="numeric" style="font-size:16px;font-weight:700;">
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <div class="form-group" style="flex:1;margin:0;">
+        <label class="form-label">Tan narxi (ixtiyoriy):</label>
+        <input type="number" id="ttTanNarx" class="form-control" placeholder="Masalan: 10000" inputmode="numeric" min="0">
+      </div>
+      <div class="form-group" style="width:120px;margin:0;">
+        <label class="form-label">Omborda nechta:</label>
+        <input type="number" id="ttSoni" class="form-control" placeholder="1" inputmode="decimal" min="0" step="any">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="tezkorTovarYop()">Bekor qilish</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" id="ttSaqlashBtn" onclick="tezkorTovarSaqla()">Qo'shish va sotish</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let _ttJoriy = null;
+function tezkorTovarOyna(kod, kat){
+  _ttJoriy = { kod: kod, kat: kat };
+  const nomi = kat && kat.nomi ? (kat.nomi + (kat.hajm ? ' ' + kat.hajm : '')) : ('Yangi mahsulot ' + kod);
+  document.getElementById('ttNomi').textContent = nomi;
+  document.getElementById('ttBarkod').textContent = 'Barkod: ' + kod;
+  document.getElementById('ttNarx').value = '';
+  document.getElementById('ttTanNarx').value = '';
+  document.getElementById('ttSoni').value = '';
+  document.getElementById('ttIzoh').innerHTML = (kat && kat.nomi)
+    ? "✨ <b>Bazada topildi!</b> Narxini yozing — do'koningizga qo'shiladi va savatga solinadi."
+    : "Bu barkod do'koningizda yo'q. Narxini yozing — tovar do'koningizga qo'shiladi va savatga solinadi (nomini keyin Mahsulotlar bo'limida o'zgartirasiz).";
+  document.getElementById('tezkorTovarModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('ttNarx').focus(), 150);
+}
+function tezkorTovarYop(){
+  document.getElementById('tezkorTovarModal').style.display = 'none';
+  _ttJoriy = null;
+}
+async function tezkorTovarSaqla(){
+  if(!_ttJoriy) return;
+  const narx = document.getElementById('ttNarx').value.trim();
+  const tanNarx = document.getElementById('ttTanNarx').value.trim();
+  if(!narx || Number(narx) <= 0){
+    showToast("Sotish narxini kiriting", 'error');
+    return;
+  }
+  const btn = document.getElementById('ttSaqlashBtn');
+  btn.disabled = true;
+  try{
+    const r = await fetch("{% url 'kassa_tezkor_mahsulot' %}", {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        barkod: _ttJoriy.kod,
+        nomi: document.getElementById('ttNomi').textContent,
+        narx: narx,
+        tan_narx: tanNarx || 0,
+        soni: document.getElementById('ttSoni').value.trim() || 1
+      })
+    }).then(async x => {
+      try { return await x.json(); }
+      catch(_) { return {error: x.status >= 500 ? "Serverda xatolik (" + x.status + "). Qayta urinib ko'ring." : "Xatolik (" + x.status + ")"}; }
+    });
+    if(r.error){ showToast(r.error, 'error'); return; }
+    tezkorTovarYop();
+    if(r.cart) renderCart(r.cart);
+    if(typeof bip === 'function') bip();
+    showToast(`✅ ${r.nomi} qo'shildi va savatga solindi!`, 'success');
+  }catch(e){
+    showToast(navigator.onLine === false ? "Internet yo'q — ulanishni tekshiring" : "Serverga ulanib bo'lmadi, qayta urinib ko'ring", 'error');
+  }finally{
+    btn.disabled = false;
+  }
+}
+</script>
+
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" integrity="sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+let skanReader=null, skanStream=null, skanRunning=false;
+let oxirgiKod='', oxirgiVaqt=0, skanCount=0;
+
+function setStatus(t){ document.getElementById('skanStatus').textContent = t; }
+
+async function kameraOch(){
+  const modal = document.getElementById('skanModal');
+  modal.style.display = 'flex';
+  skanCount = 0;
+  document.getElementById('skanLast').innerHTML = '';
+  setStatus('Kamera yoqilmoqda...');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setStatus("Bu qurilmada kamera mavjud emas"); return;
+  }
+  try{
+    if(typeof ZXing !== 'undefined'){
+      skanReader = new ZXing.BrowserMultiFormatReader();
+      await skanReader.decodeFromVideoDevice(null, 'skanVid', (res) => {
+        if(res) onBarkod(res.getText());
+      });
+      skanRunning = true;
+      setStatus("Barkodni ramka ichiga joylang");
+    } else {
+      // Zaxira: brauzerning BarcodeDetector'i
+      skanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+      document.getElementById('skanVid').srcObject = skanStream;
+      skanRunning = true;
+      if('BarcodeDetector' in window){ setStatus("Barkodni ramka ichiga joylang"); bdLoop(); }
+      else setStatus("Brauzer skanerni qo'llab-quvvatlamaydi");
+    }
+  }catch(e){ setStatus("Kamera ochilmadi: " + (e.message||e)); }
+}
+
+async function bdLoop(){
+  const v = document.getElementById('skanVid');
+  let bd; try{ bd = new BarcodeDetector(); }catch(e){ return; }
+  while(skanRunning){
+    try{
+      const codes = await bd.detect(v);
+      if(codes && codes.length) onBarkod(codes[0].rawValue);
+    }catch(e){}
+    await new Promise(r => setTimeout(r, 300));
+  }
+}
+
+function bip(){
+  try{
+    const a = new (window.AudioContext||window.webkitAudioContext)();
+    const o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.2, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.15);
+    o.start(); o.stop(a.currentTime + 0.15);
+  }catch(e){}
+}
+
+function onBarkod(kod){
+  kod = (kod||'').trim();
+  if(!kod) return;
+  const now = Date.now();
+  if(kod === oxirgiKod && now - oxirgiVaqt < 1500) return;  // dublikat skanni oldini olamiz
+  oxirgiKod = kod; oxirgiVaqt = now;
+  bip();
+  apiPost("{% url 'kassa_skan' %}", {barkod: kod}).then(r => {
+    const box = document.getElementById('skanLast');
+    if(r.error){
+      setStatus("❌ " + r.error);
+      const matn = r.muddati_otgan ? `⛔ ${escHtml(r.error)}`
+        : r.katalog ? `📦 ${escHtml(r.error)} <a href="${escHtml(r.qoshish_url)}" style="color:var(--accent-matn, var(--accent));font-weight:700;">Qo'shish</a>`
+        : `❌ ${escHtml(kod)} — topilmadi`;
+      box.insertAdjacentHTML('afterbegin', `<div class="skan-item err">${matn}</div>`);
+      if(r.muddati_otgan) showToast(r.error, 'error');
+      return;
+    }
+    const narx = Math.round(r.narx).toLocaleString('ru-RU').replace(/,/g,' ');
+    if(r.cart) renderCart(r.cart);
+    if(r.qoshildi){
+      skanCount++;
+      setStatus(`✅ Qo'shildi — jami ${skanCount} ta skan`);
+      box.insertAdjacentHTML('afterbegin',
+        `<div class="skan-item ok">✅ ${escHtml(r.nomi)} — ${escHtml(narx)} UZS · savatda: ${escHtml(r.savatda)}</div>`);
+    } else {
+      setStatus("⚠️ Ombordagi soni tugagan");
+      box.insertAdjacentHTML('afterbegin',
+        `<div class="skan-item err">⚠️ ${escHtml(r.nomi)} — qoldi tugagan (${escHtml(r.soni_qoldi)})</div>`);
+    }
+  }).catch(e => setStatus("Xatolik: " + e));
+}
+
+function kameraYop(){
+  skanRunning = false;
+  try{ if(skanReader){ skanReader.reset(); skanReader = null; } }catch(e){}
+  try{ if(skanStream){ skanStream.getTracks().forEach(t => t.stop()); skanStream = null; } }catch(e){}
+  document.getElementById('skanModal').style.display = 'none';
+  // Savat har skanda AJAX bilan yangilanadi — sahifani qayta yuklash shart emas
+}
+
+{% if qr_plitkalar %}
+/* ─── QR (onlayn) to'lov: do'konning Payme kassasiga chek, QR ko'rsatiladi, to'lov kelgach sotuv o'zi yakunlanadi ─── */
+const QR = {id: null, taymer: null, yuborildi: false, band: false, kanal: '', urinish: 0, isitildi: 0};
+function qrOyna(){ return document.getElementById('qrFon'); }
+function qrHolat(matn, tur){
+  const el = document.getElementById('qrHolat');
+  el.className = 'qr-holat' + (tur ? ' ' + tur : '');
+  const ikon = {ok: '<i class="fas fa-circle-check"></i>', xato: '<i class="fas fa-circle-xmark"></i>',
+                ogoh: '<i class="fas fa-message"></i>'}[tur] || '<span class="qr-ayl" aria-hidden="true"></span>';
+  el.innerHTML = ikon + '<span>' + escHtml(matn) + '</span>';
+}
+// Karta (P2P) bloki: karta oxiri + "Pul tushdi"/"Tushmadi" (faqat tasdiqlashga ruxsati borga)
+function qrKartaKorsat(d){
+  const karta = !!(d && d.kanal === 'karta');
+  document.getElementById('qrKarta').hidden = !karta;
+  if (!karta) return;
+  document.getElementById('qrKartaInfo').textContent = d.karta ? `Karta: ${d.karta}` : '';
+  document.getElementById('qrKartaTugma').hidden = !d.tasdiqlay_oladi;
+  document.getElementById('qrKartaIzoh').hidden = !!d.tasdiqlay_oladi;
+}
+async function qrKartaTasdiq(natija){
+  const id = QR.id;
+  if (!id || QR.yuborildi) return;
+  const ok = await svTasdiq(natija === 'tushdi'
+      ? `SMS'da ${document.getElementById('qrSumma').textContent} tushganini ko'rdingizmi? Tasdiqlansa sotuv yakunlanadi.`
+      : "Pul kartaga tushmadimi? To'lov bekor qilinadi.",
+    {sarlavha: natija === 'tushdi' ? 'Pul tushdi' : 'Pul tushmadi', ha: natija === 'tushdi' ? 'Ha, tushdi' : 'Bekor qilish',
+     yoq: 'Ortga', xavfli: natija !== 'tushdi', ikon: natija === 'tushdi' ? 'fa-circle-check' : 'fa-ban'});
+  if (!ok || id !== QR.id) return;
+  const r = await apiPost(`/checkout/kassa/onlayn/qr/${id}/tasdiq/`, {natija});
+  if (!r || !r.ok){ showToast((r && (r.error || r.message)) || "Saqlanmadi", 'error'); return; }
+  qrNatija(id, r);
+}
+function qrNatija(id, r){
+  if (r.holat === 'tolandi') qrTolandi(id, r.usul);
+  else if (r.holat === 'bekor'){
+    clearInterval(QR.taymer);
+    document.getElementById('qrKartaTugma').hidden = true;
+    qrHolat(r.kanal === 'karta' ? "Pul tushmadi — to'lov bekor qilindi" : "To'lov bekor qilindi yoki muddati o'tdi", 'xato');
+  } else if (r.holat === 'tekshirilmoqda'){
+    qrHolat(r.tasdiqlay_oladi ? "Mijoz «To'ladim» dedi — SMS'da pul tushganini tekshiring"
+                              : "Mijoz «To'ladim» dedi — do'kon egasi SMS'ni tekshiryapti", 'ogoh');
+  }
+}
+function qrTozala(){
+  clearInterval(QR.taymer); QR.taymer = null; QR.id = null; QR.band = false;
+  document.getElementById('qrKarta').hidden = true;
+  qrOyna().classList.remove('ochiq');
+}
+function qrBosqich(b){
+  document.getElementById('qrTanlash').hidden = b !== 'tanlash';
+  document.getElementById('qrKodBosqich').hidden = b !== 'qr';
+}
+// QR oynasi ochilganini serverga bildirish (eski oqim; hozir ish talab qilmaydi)
+function qrIsit(){
+  if (QR.isitildi && Date.now() - QR.isitildi < 60000) return;
+  QR.isitildi = Date.now();
+  apiPost("{% url 'kassa_qr_isit' %}", {});
+}
+function qrBoshla(){
+  if (navigator.onLine === false){ showToast("QR to'lov uchun internet kerak", 'error'); return; }
+  const jami = (OXIRGI_SAVAT && OXIRGI_SAVAT.total) || 0;
+  if (!jami){ showToast("Savat bo'sh", 'error'); return; }
+  QR.yuborildi = false;
+  qrIsit();
+  document.getElementById('qrSumma').innerHTML = pul(jami) + ' <span>so\'m</span>';
+  const tizimlar = document.querySelectorAll('.qr-tizim');
+  qrBosqich('tanlash');
+  qrOyna().classList.add('ochiq');
+  if (tizimlar.length === 1) { qrTanla(tizimlar[0].dataset.kanal, tizimlar[0]); return; }   // bitta tizim — tanlash shart emas
+  tizimlar[0] && tizimlar[0].focus();
+}
+async function qrTanla(kanal, el){
+  if (QR.band) return;
+  QR.band = true;
+  const urinish = ++QR.urinish;                                 // eski javob kech kelsa — e'tiborsiz
+  // Darhol 2-bosqich: tanlangan tizim logosi + "tayyorlanmoqda" (kutish sezilmasin)
+  document.getElementById('qrTanlangan').innerHTML = el ? el.innerHTML : '';
+  document.getElementById('qrRasm').innerHTML = '<div class="qr-skelet" aria-hidden="true"></div>';
+  document.getElementById('qrIzoh').textContent = "QR kod tayyorlanmoqda…";
+  document.getElementById('qrHavola').disabled = true;
+  document.getElementById('qrBoshqaBtn').hidden = document.querySelectorAll('.qr-tizim').length < 2;
+  document.getElementById('qrKarta').hidden = true;
+  qrHolat("Tayyorlanmoqda…");
+  qrBosqich('qr');
+  const d = await apiPost("{% url 'kassa_qr_yarat' %}", {kanal});
+  QR.band = false;
+  if (urinish !== QR.urinish) return;
+  if (!d || !d.ok){
+    showToast((d && (d.error || d.message)) || "QR yaratib bo'lmadi", 'error');
+    qrBosqich('tanlash'); return;
+  }
+  QR.id = d.id; QR.kanal = kanal; QR.oxirgiHolat = d.holat;
+  document.getElementById('qrSumma').innerHTML = pul(d.summa) + ' <span>so\'m</span>';
+  document.getElementById('qrRasm').innerHTML = d.qr
+    ? `<img src="${d.qr}" alt="${escHtml(d.usul)} to'lov QR kodi" width="212" height="212">`
+    : `<a href="${escHtml(d.url)}" target="_blank" rel="noopener">To'lov havolasini ochish</a>`;
+  document.getElementById('qrIzoh').textContent = d.kanal === 'karta'
+    ? "Mijoz skanerlaydi — telefonida do'kon kartasi va summa chiqadi, Payme/Click'da o'tkazib «To'ladim» ni bosadi"
+    : `Mijoz telefoni kamerasi bilan skanerlaydi — ${d.usul} to'lov sahifasi o'zi ochiladi`;
+  document.getElementById('qrHavola').dataset.url = d.url || '';
+  document.getElementById('qrHavola').disabled = false;
+  qrKartaKorsat(d);
+  qrHolat("Mijoz to'lovini kutyapmiz…");
+  document.getElementById('qrBekor').focus();
+  clearInterval(QR.taymer);
+  QR.taymer = setInterval(qrTekshir, 2500);
+}
+// Eski QR orqa fonda bekor qilinadi — kassir kutmaydi. Mijoz shu orada to'lab ulgurgan bo'lsa — sotuv yakunlanadi.
+function qrEskisiniBekor(){
+  const id = QR.id;
+  clearInterval(QR.taymer);
+  QR.id = null;
+  if (!id) return;
+  apiPost(`/checkout/kassa/onlayn/qr/${id}/bekor/`, {}).then(r => {
+    if (r && r.holat === 'tolandi') qrTolandi(id, r.usul);
+  });
+}
+function qrBoshqa(){
+  if (QR.yuborildi) return;
+  QR.urinish++;
+  qrEskisiniBekor();
+  qrBosqich('tanlash');
+  document.querySelector('.qr-tizim')?.focus();
+}
+function qrTolandi(id, usul){
+  if (QR.yuborildi) return;
+  QR.yuborildi = true; clearInterval(QR.taymer);
+  qrBosqich('qr');
+  qrOyna().classList.add('ochiq');
+  qrHolat(`To'landi (${usul || 'onlayn'}) — sotuv yakunlanmoqda…`, 'ok');
+  bip && bip();
+  document.getElementById('onlaynIdInp').value = id;
+  const r = document.querySelector('input[name=tolash_turi][value=onlayn]');   // kassir boshqa usulga o'tgan bo'lsa ham
+  if (r) { r.checked = true; tolTur('onlayn'); }
+  setTimeout(() => document.getElementById('savdoForm').submit(), 600);    // oddiy yuborish: chek sahifasiga o'tadi
+}
+async function qrTekshir(){
+  if (!QR.id || QR.yuborildi) return;
+  const id = QR.id;
+  const r = await fetch(`/checkout/kassa/onlayn/qr/${id}/`, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+    .then(x => x.json()).catch(() => null);
+  if (!r || !r.ok || id !== QR.id) return;                    // tarmoq uzilishi yoki boshqa tizimga o'tildi
+  if (r.holat !== QR.oxirgiHolat){ QR.oxirgiHolat = r.holat; if (r.holat === 'tekshirilmoqda') bip && bip(); }
+  qrNatija(id, r);
+}
+function qrYop(){
+  if (QR.yuborildi) return;
+  const bor = !!QR.id;
+  QR.urinish++;
+  qrEskisiniBekor();
+  qrTozala();
+  if (bor) showToast("QR to'lov bekor qilindi", 'info');
+}
+function qrNusxa(){
+  const u = document.getElementById('qrHavola').dataset.url;
+  if (u) navigator.clipboard.writeText(u).then(() => showToast("Havola nusxalandi — mijozga yuboring", 'success'));
+}
+// "Yakunlash" QR tanlanganda: avval to'lov, keyin sotuv
+document.addEventListener('submit', function(e){
+  if (e.target.id !== 'savdoForm') return;
+  const f = new FormData(e.target);
+  if (f.get('tolash_turi') !== 'onlayn' || document.getElementById('onlaynIdInp').value) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (typeof oflFaol === 'function' && oflFaol()){ showToast("Internet yo'q — QR to'lov ishlamaydi. Naqd yoki karta tanlang", 'error'); return; }
+  qrBoshla();
+}, true);
+document.addEventListener('submit', function(e){
+  if (e.target.id === 'savdoForm') {
+    const inp = document.getElementById('kassaClientUuid');
+    if (inp && !inp.value) {
+      inp.value = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+    }
+  }
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && qrOyna().classList.contains('ochiq')) qrYop(); });
+{% endif %}
+</script>
+{% endblock %}

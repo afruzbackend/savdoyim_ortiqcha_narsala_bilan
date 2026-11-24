@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Zavod paneli{% endblock %}
+{% block page_title %}Zavod paneli{% endblock %}
+{% block page_sub %}{{ profil.kompaniya_nomi }}{% endblock %}
+{% block content %}
+{% include 'partials/onboarding_checklist.html' %}
+<div class="stats-grid">
+  <a href="{% url 'zavod_buyurtmalar' %}?holat=yangi" class="stat-card blue" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-inbox"></i> Yangi buyurtmalar</div>
+    <div class="stat-value">{{ yangi_soni }}</div>
+    <div class="stat-sub">javob kutmoqda</div>
+  </a>
+  <a href="{% url 'zavod_buyurtmalar' %}?holat=qabul_qilindi" class="stat-card warn" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-truck-fast"></i> Jo'natish kerak</div>
+    <div class="stat-value">{{ jonatish_kerak }}</div>
+    <div class="stat-sub">qabul qilingan, hali jo'natilmagan</div>
+  </a>
+  <a href="{% url 'mahsulot_royxat' %}" class="stat-card green" style="text-decoration:none;color:inherit;">
+    <div class="stat-label"><i class="fas fa-boxes-stacked"></i> Katalog</div>
+    <div class="stat-value">{{ katalog_soni }}</div>
+    <div class="stat-sub">mahsulot turi</div>
+  </a>
+  <div class="stat-card purple">
+    <div class="stat-label"><i class="fas fa-sack-dollar"></i> Yetkazilgan savdo</div>
+    <div class="stat-value">{{ oy_summa|pul }}</div>
+    <div class="stat-sub">so'm — jami</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-clipboard-list"></i> So'nggi buyurtmalar</div>
+    {% for b in oxirgi %}
+    <a href="{% url 'zavod_buyurtmalar' %}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);color:inherit;text-decoration:none;">
+      <div style="min-width:0;">
+        <div style="font-weight:600;font-size:14px;">#{{ b.id }} · {{ b.distribyutor.kompaniya_nomi }}</div>
+        <div style="font-size:11px;color:var(--text3);">{{ b.yaratilgan|date:"d.m H:i" }} · {{ b.get_holat_display }}</div>
+      </div>
+      <span style="color:var(--accent-matn, var(--accent));font-weight:700;font-size:13px;white-space:nowrap;">{{ b.jami|pul }}</span>
+    </a>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">Hali buyurtma yo'q. Distribyutorlar katalogingizni ko'rib buyurtma beradi.</div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-ranking-star"></i> Eng katta distribyutorlar</div>
+    {% for t in top %}
+    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+      <span style="font-weight:600;">{{ t.distribyutor__kompaniya_nomi }}</span>
+      <span style="color:var(--text2);font-size:13px;">{{ t.soni }} ta · <b style="color:var(--accent-matn, var(--accent));">{{ t.summa|pul }}</b></span>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);">Ma'lumot yo'q</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-bolt"></i> Tez harakatlar</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <a href="{% url 'zavod_buyurtmalar' %}" class="btn btn-primary" style="justify-content:flex-start;"><i class="fas fa-inbox"></i> Buyurtmalar</a>
+      <a href="{% url 'mahsulot_qoshish' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-plus"></i> Katalogga mahsulot</a>
+      <a href="{% url 'mahsulot_import' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-file-excel"></i> Narx ro'yxatini Excel'dan yangilash</a>
+      <a href="{% url 'chat_royxat' %}" class="btn btn-outline" style="justify-content:flex-start;"><i class="fas fa-comments"></i> Distribyutorlar bilan chat</a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><i class="fas fa-triangle-exclamation"></i> Omborda kam qolgan</div>
+    {% for m in kam_qolgan %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-weight:600;">{{ m.nomi }}</span>
+      <span style="color:var(--danger);font-weight:700;">{{ m.soni|son }} {{ m.birlik }}</span>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:40px;color:var(--text3);"><i class="fas fa-circle-check" style="color:var(--accent3);"></i> Ombor yetarli</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

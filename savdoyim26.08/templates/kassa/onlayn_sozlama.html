@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% load savdo_extras static %}
+{% block title %}Onlayn to'lov (QR){% endblock %}
+{% block page_title %}Onlayn to'lov (QR){% endblock %}
+{% block page_sub %}Mijoz kassadagi QR kodni telefoni bilan skanerlab to'laydi — pul to'g'ridan-to'g'ri sizning hisobingizga{% endblock %}
+{% block extra_css %}
+<style>
+.ot-holat{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;}
+.ot-holat.on{background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));}
+.ot-holat.off{background:var(--bg3);color:var(--text3);border:1px solid var(--border);}
+.ot-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+@media(max-width:700px){.ot-grid{grid-template-columns:1fr;}}
+.ot-url{display:flex;gap:6px;align-items:center;margin-top:6px;min-width:0;}
+.ot-url code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px;border-radius:8px;
+  background:var(--bg3);border:1px solid var(--border);font-size:12.5px;}
+.ot-izoh{font-size:12.5px;color:var(--text3);line-height:1.6;}
+.ot-usul{display:inline-block;margin:2px 4px 0 0;padding:2px 9px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);font-size:12px;font-weight:600;}
+.ot-uz{color:var(--danger);border-color:rgba(239,68,68,.35);}
+.ot-qadam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;}
+@media(max-width:700px){.ot-qadam{grid-template-columns:1fr;}}
+.ot-qadam > div{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);font-size:13px;line-height:1.5;}
+.ot-qadam b{display:block;font-size:12px;color:var(--accent-matn, var(--accent));letter-spacing:.4px;margin-bottom:2px;}
+.ot-logolar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+.ot-logolar span{height:34px;padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #e6e8ef;display:flex;align-items:center;}
+[data-theme="dark"] .ot-logolar span{background:#0c0c16;border-color:rgba(255,255,255,.09);}
+.ot-logolar img{height:20px;width:auto;display:block;}
+.ot-logolar .tun{display:none;}
+[data-theme="dark"] .ot-logolar .kun{display:none;}
+[data-theme="dark"] .ot-logolar .tun{display:block;}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .ot-holat { font-size: 13.5px; }
+  .ot-url code { font-size: 13.5px; }
+  .ot-izoh { font-size: 13.5px; }
+  .ot-usul { font-size: 13.5px; }
+  .ot-qadam b { font-size: 13.5px; }
+}
+/* /telefon */
+</style>
+{% endblock %}
+{% block content %}
+<div class="ot-qadam">
+  <div><b>1-QADAM</b>Kassada savatni yig'ing va to'lov usulidan <b style="display:inline;color:var(--text);">📱 QR</b> ni tanlang.</div>
+  <div><b>2-QADAM</b>Ekranda QR kod chiqadi — mijoz telefoni kamerasi bilan skanerlaydi.</div>
+  <div><b>3-QADAM</b>Payme Business — sotuv o'zi yakunlanadi. Karta — mijoz o'tkazib «To'ladim» deydi, siz SMS'ni ko'rib «Pul tushdi» ni bosasiz.</div>
+</div>
+
+{% if kutayotgan_karta %}
+{# ── Karta to'lovlari: tasdiq kutilmoqda (egasi kassada bo'lmasa ham shu yerdan tasdiqlaydi) ── #}
+<div class="card ot-kutish" style="margin-bottom:16px;">
+  <div class="card-title"><i class="fas fa-message"></i> Tekshirish kerak — SMS bilan solishtiring</div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Vaqt</th><th>Summa</th><th>Holat</th><th></th></tr></thead>
+    <tbody>
+    {% for t in kutayotgan_karta %}
+      <tr>
+        <td>{{ t.yaratilgan|date:"d.m H:i" }}{% if t.mijoz_toladi %}<div class="ot-izoh">«To'ladim»: {{ t.mijoz_toladi|date:"H:i" }}</div>{% endif %}</td>
+        <td><b>{{ t.summa|pul }}</b><div class="ot-izoh">•••• {{ t.karta_oxiri }}</div></td>
+        <td><span class="status {% if t.holat == 'tekshirilmoqda' %}status-warn{% else %}status-blue{% endif %}">{{ t.get_holat_display }}</span></td>
+        <td style="white-space:nowrap;text-align:right;">
+          <form method="post" style="display:inline;" onsubmit="return kartaTasdiq(this, 'tushdi', '{{ t.summa|pul|escapejs }}')">{% csrf_token %}
+            <input type="hidden" name="amal" value="karta_tasdiq"><input type="hidden" name="tolov_id" value="{{ t.id }}">
+            <input type="hidden" name="natija" value="tushdi">
+            <button class="btn btn-primary btn-sm"><i class="fas fa-circle-check"></i> Pul tushdi</button></form>
+          <form method="post" style="display:inline;" onsubmit="return kartaTasdiq(this, 'tushmadi', '{{ t.summa|pul|escapejs }}')">{% csrf_token %}
+            <input type="hidden" name="amal" value="karta_tasdiq"><input type="hidden" name="tolov_id" value="{{ t.id }}">
+            <input type="hidden" name="natija" value="tushmadi">
+            <button class="btn btn-outline btn-sm ot-uz"><i class="fas fa-ban"></i> Tushmadi</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{# ── Karta orqali (P2P): bank API'siz, pul to'g'ridan-to'g'ri kartangizga ── #}
+<form method="post" autocomplete="off">{% csrf_token %}
+<input type="hidden" name="amal" value="karta_saqla">
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-title" style="justify-content:space-between;">
+    <span><i class="fas fa-credit-card"></i> Karta orqali — Uzcard / Humo</span>
+    <span class="ot-holat {% if s.karta_yoqilgan %}on{% else %}off{% endif %}">{% if s.karta_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
+  </div>
+  <div class="ot-izoh" style="margin-bottom:10px;">
+    Shartnoma va API kerak emas. Kassada «Karta» bosilsa QR chiqadi — mijoz skanerlaganda telefonida <b>kartangiz raqami,
+    F.I.Sh. va aniq summa</b> ochiladi. U Payme/Click yoki bank ilovasida o'tkazib «To'ladim» ni bosadi, sizga Telegram xabar keladi.
+    <b>Sotuv faqat siz «Pul tushdi» ni bosganingizda yakunlanadi</b> — avval SMS'da summa tushganini tekshiring.
+  </div>
+  {% if s.karta_yoqilgan %}
+  <div class="ot-izoh" style="margin-bottom:10px;font-size:13.5px;color:var(--text);">
+    Hozirgi karta: <b>{{ karta_turi }} {{ karta_maska }}</b> — {{ s.karta_egasi }}</div>
+  {% endif %}
+  <div class="ot-grid">
+    <div class="form-group"><label class="form-label" for="kRaqam">Karta raqami</label>
+      <div style="display:flex;gap:8px;">
+      <input id="kRaqam" name="karta_raqam" class="form-control" inputmode="numeric" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;"
+             maxlength="23" placeholder="{% if s.karta_raqam %}Saqlangan {{ karta_maska }} — o'zgartirish uchun yangisini yozing{% else %}8600 0000 0000 0000{% endif %}">
+      <button type="button" class="btn btn-outline" onclick="kartaSkaner.och(document.getElementById('kRaqam'))" title="Kartani kamerada skanerlash" aria-label="Kartani kamerada skanerlash"><i class="fas fa-camera"></i></button>
+      </div></div>
+    <div class="form-group"><label class="form-label" for="kEgasi">Karta egasi (F.I.Sh.)</label>
+      <input id="kEgasi" name="karta_egasi" class="form-control" maxlength="100" autocomplete="off"
+             value="{{ s.karta_egasi }}" placeholder="Kartadagi kabi: ALIYEV VALI"></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0 4px;">
+    <input type="checkbox" name="karta_sotuvchi_tasdiqlaydi" {% if s.karta_sotuvchi_tasdiqlaydi %}checked{% endif %}>
+    Sotuvchi ham «Pul tushdi» ni bosa oladi (SMS sotuvchi telefoniga ham kelsa)</label>
+  <div class="ot-izoh" style="margin-top:6px;">
+    ⚠️ Biznes tushumini shaxsiy kartaga qabul qilish soliq nuqtai nazaridan cheklangan bo'lishi mumkin —
+    buxgalteringiz bilan maslahatlashing. Imkon bo'lsa, YaTT/korporativ karta yoki Payme Business ishlating.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    <button class="btn btn-primary"><i class="fas fa-floppy-disk"></i> Saqlash</button>
+    {% if s.karta_raqam %}
+    <button type="submit" form="kartaUzish" class="btn btn-outline ot-uz"><i class="fas fa-link-slash"></i> Uzish</button>
+    {% endif %}
+  </div>
+</div>
+</form>
+<form id="kartaUzish" method="post" hidden onsubmit="return uzishTasdiq(this, 'Karta')">{% csrf_token %}<input type="hidden" name="amal" value="karta_uzish"></form>
+
+{# ── To'g'ridan-to'g'ri Payme (Payme Business) ── #}
+<form method="post" autocomplete="off">{% csrf_token %}
+<input type="hidden" name="amal" value="payme_saqla">
+<div class="card">
+  <div class="card-title" style="justify-content:space-between;">
+    <span><img src="{% static 'img/tolov/payme-light.png' %}" alt="" style="height:18px;vertical-align:-3px;"> Payme — to'g'ridan-to'g'ri</span>
+    <span class="ot-holat {% if s.payme_yoqilgan %}on{% else %}off{% endif %}">{% if s.payme_yoqilgan %}<i class="fas fa-circle-check"></i> Ulangan{% else %}Ulanmagan{% endif %}</span>
+  </div>
+  <div class="ot-izoh" style="margin-bottom:10px;">
+    Pul <b>sizning Payme Business hisobingizga</b> tushadi. Kassada «Payme» bosilsa QR chiqadi: unda kassangiz va
+    <b>aniq summa</b> bor — mijoz skanerlab, Payme'da kartasini tanlab tasdiqlaydi. To'lov o'tishi bilan chek o'zi yopiladi;
+    mijoz karta raqamini hech kimga aytmaydi.
+  </div>
+  <details {% if not s.payme_yoqilgan %}open{% endif %} style="margin-bottom:12px;">
+    <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">Qanday ulanadi? (bir marta, ~10 daqiqa)</summary>
+    <ol style="font-size:13px;line-height:1.7;color:var(--text2);margin:8px 0 0 18px;">
+      <li><a href="https://business.payme.uz" target="_blank" rel="noopener">business.payme.uz</a> da ro'yxatdan o'ting va Payme bilan shartnoma tuzing (yuridik shaxs yoki YaTT).</li>
+      <li><b>Kassa qo'shing</b> — turi: «to'lovlarni billing bilan qabul qilish».</li>
+      <li>Kassa sozlamasida <b>Endpoint URL</b> ga quyidagi manzilni qo'ying:
+        <div class="ot-url"><code>{{ payme_url }}</code><button type="button" class="btn btn-outline btn-sm" onclick="nusxa('{{ payme_url|escapejs }}')" aria-label="Nusxa olish"><i class="fas fa-copy"></i></button></div></li>
+      <li>Hisob (account) maydoni: nomi <code>order_id</code>, turi — raqam.</li>
+      <li>Kassaning <b>ID</b> si va <b>kaliti</b>ni (Ключ) pastga qo'ying va saqlang.</li>
+    </ol>
+    <div class="ot-izoh" style="margin-top:6px;">Payme sayt HTTPS domenda ishlaganda ulanadi (lokal kompyuterda emas).</div>
+  </details>
+  <div class="ot-grid">
+    <div class="form-group"><label class="form-label" for="pmId">Kassa ID</label>
+      <input id="pmId" name="payme_merchant_id" class="form-control" maxlength="64" autocomplete="off" spellcheck="false"
+             placeholder="{% if s.payme_merchant_id %}{{ s.payme_merchant_id }}{% else %}24 belgili ID (masalan 5e730e8e0b852a417aa49ceb){% endif %}"></div>
+    <div class="form-group"><label class="form-label" for="pmKalit">Kassa kaliti</label>
+      <input id="pmKalit" name="payme_kalit" type="password" class="form-control" maxlength="200" autocomplete="off"
+             placeholder="{% if s.payme_kalit %}Saqlangan {{ s.payme_kalit|maska }} — o'zgartirish uchun yangisini yozing{% else %}Kassa sozlamasidagi kalit{% endif %}"></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0 4px;">
+    <input type="checkbox" name="payme_sinov" {% if s.payme_sinov %}checked{% endif %}>
+    Sinov (test) kassasi — checkout.test.paycom.uz</label>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+    <button class="btn btn-primary"><i class="fas fa-floppy-disk"></i> Saqlash</button>
+    {% if s.payme_merchant_id or s.payme_kalit %}
+    <button type="submit" form="pmUzish" class="btn btn-outline ot-uz"><i class="fas fa-link-slash"></i> Uzish</button>
+    {% endif %}
+  </div>
+</div>
+</form>
+<form id="pmUzish" method="post" hidden onsubmit="return uzishTasdiq(this, 'Payme')">{% csrf_token %}<input type="hidden" name="amal" value="payme_uzish"></form>
+
+<div class="card" style="margin-top:16px;">
+  <div class="card-title"><i class="fas fa-list"></i> Oxirgi QR to'lovlar</div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Sana</th><th>Summa</th><th>Usul</th><th>Holat</th><th>Chek</th></tr></thead>
+    <tbody>
+    {% for t in tolovlar %}
+      <tr>
+        <td>{{ t.yaratilgan|date:"d.m.Y H:i" }}</td>
+        <td><b>{{ t.summa|pul }}</b></td>
+        <td>{{ t.usul_nomi }}</td>
+        <td><span class="status {% if t.holat == 'tolandi' %}status-green{% elif t.holat == 'bekor' %}status-red{% elif t.holat == 'tekshirilmoqda' %}status-warn{% else %}status-blue{% endif %}">{{ t.get_holat_display }}</span></td>
+        <td>{% if t.chek_id %}<a href="{% url 'chek_korish' t.chek.token %}" style="color:var(--accent-matn, var(--accent));">#{{ t.chek_id }}</a>{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text3);">Hali QR to'lov bo'lmagan</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<script src="{% statik 'js/karta_skaner.js' %}"></script>
+<script>
+function nusxa(t){ navigator.clipboard.writeText(t).then(() => showToast('Nusxa olindi', 'success')); }
+// Karta raqami yozilayotganda 4 tadan bo'lib ko'rsatiladi: 8600 1234 5678 9012
+document.getElementById('kRaqam')?.addEventListener('input', e => {
+  const r = e.target.value.replace(/\D/g, '').slice(0, 16);
+  e.target.value = r.replace(/(\d{4})(?=\d)/g, '$1 ');
+});
+function kartaTasdiq(f, natija, summa){
+  if (f.dataset.ok) return true;
+  const tushdi = natija === 'tushdi';
+  svTasdiq(tushdi ? `SMS'da ${summa} so'm tushganini ko'rdingizmi? Kassa ochiq bo'lsa — sotuv o'zi yakunlanadi.`
+                  : "Pul kartaga tushmadimi? To'lov bekor qilinadi.",
+           {sarlavha: tushdi ? 'Pul tushdi' : 'Pul tushmadi', ha: tushdi ? 'Ha, tushdi' : 'Bekor qilish', yoq: 'Ortga',
+            xavfli: !tushdi, ikon: tushdi ? 'fa-circle-check' : 'fa-ban'})
+    .then(ok => { if (ok) { f.dataset.ok = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
+  return false;
+}
+function uzishTasdiq(f, nom){
+  if (f.dataset.ok) return true;
+  svTasdiq(nom === 'Karta' ? "Karta uziladi va raqami bazadan o'chiriladi. Kassada «Karta» usuli yo'qoladi."
+                           : (nom || 'Payme') + " ulanishi uziladi va kalitlar bazadan o'chiriladi.",
+           {sarlavha: 'Ulanishni uzish', ha: 'Uzish', yoq: 'Bekor', xavfli: true, ikon: 'fa-link-slash'})
+    .then(ok => { if (ok) { f.dataset.ok = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
+  return false;
+}
+</script>
+{% endblock %}

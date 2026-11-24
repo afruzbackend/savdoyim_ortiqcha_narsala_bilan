@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Akt-sverka — {{ dokon.dokon_nomi }}{% endblock %}
+{% block page_title %}{{ dokon.dokon_nomi }}{% endblock %}
+{% block page_sub %}Akt-sverka va to'lovlar{% endblock %}
+{% block content %}
+<a href="{% url 'distribyutor_hisob' %}" class="btn btn-outline btn-sm" style="margin-bottom:14px;"><i class="fas fa-arrow-left"></i> Do'konlar hisobi</a>
+
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-label"><i class="fas fa-truck"></i> Olgan tovar</div>
+    <div class="stat-value">{{ balans.olgan|pul }}</div>
+    <div class="stat-sub">so'm</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label"><i class="fas fa-money-bill-wave"></i> To'lagan</div>
+    <div class="stat-value">{{ balans.tolagan|pul }}</div>
+    <div class="stat-sub">so'm</div>
+  </div>
+  <div class="stat-card warn">
+    <div class="stat-label"><i class="fas fa-scale-unbalanced"></i> Qarz</div>
+    <div class="stat-value" id="qarzQiymat">{{ balans.qarz|pul }}</div>
+    <div class="stat-sub">{% if balans.qarz < 0 %}avans (ortiqcha to'langan){% else %}so'm{% endif %}</div>
+  </div>
+</div>
+
+<!-- Nasiya sharti va qarz yoshi -->
+<div class="card" style="margin-bottom:16px;{% if holat.muddati_otgan %}border:1px solid var(--danger);{% endif %}">
+  <div class="card-title"><i class="fas fa-hourglass-half"></i> Nasiya sharti</div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+    <form id="shartForm" onsubmit="shartSaqla(event)" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;flex:1;min-width:260px;">
+      <div class="form-group" style="margin:0;min-width:140px;flex:1;">
+        <label class="form-label" for="sLimit">Limit (so'm)</label>
+        <input id="sLimit" class="form-control" inputmode="numeric" placeholder="0 — cheklanmagan" value="{% if holat.limit %}{{ holat.limit|floatformat:0 }}{% endif %}">
+      </div>
+      <div class="form-group" style="margin:0;width:110px;">
+        <label class="form-label" for="sKun">Muddat (kun)</label>
+        <input id="sKun" class="form-control" type="number" min="0" max="365" placeholder="0" value="{% if holat.kun %}{{ holat.kun }}{% endif %}">
+      </div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-bottom:10px;">
+        <input type="checkbox" id="sBlok" {% if holat.bloklash %}checked{% endif %}> Buzilsa jo'natmani to'xtatish
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm" style="margin-bottom:6px;"><i class="fas fa-save"></i> Saqlash</button>
+    </form>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div style="padding:8px 12px;border-radius:10px;background:var(--bg3);text-align:center;min-width:90px;">
+        <div style="font-size:11px;color:var(--text3);">0–7 kun</div><div style="font-weight:800;">{{ holat.yosh|get_item:'0-7'|pul }}</div></div>
+      <div style="padding:8px 12px;border-radius:10px;background:var(--bg3);text-align:center;min-width:90px;">
+        <div style="font-size:11px;color:var(--text3);">8–30 kun</div><div style="font-weight:800;color:var(--warn);">{{ holat.yosh|get_item:'8-30'|pul }}</div></div>
+      <div style="padding:8px 12px;border-radius:10px;background:var(--bg3);text-align:center;min-width:90px;">
+        <div style="font-size:11px;color:var(--text3);">30+ kun</div><div style="font-weight:800;color:var(--danger);">{{ holat.yosh|get_item:'30+'|pul }}</div></div>
+    </div>
+  </div>
+  {% if holat.muddati_otgan %}
+  <div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.10);color:var(--danger);font-weight:700;">
+    <i class="fas fa-triangle-exclamation"></i> Muddati o'tgan qarz: {{ holat.muddati_otgan|pul }} so'm
+  </div>
+  {% endif %}
+  {% if holat.ochiq %}
+  <div class="table-wrap" style="margin-top:12px;">
+    <table>
+      <tr><th>Jo'natma</th><th>Qabul</th><th>Qolgan qarz</th><th>Muddat</th></tr>
+      {% for o in holat.ochiq %}
+      <tr>
+        <td>#{{ o.jonatma.id }}</td>
+        <td style="font-size:12px;color:var(--text3);">{{ o.jonatma.qabul_sana|date:"d.m.Y" }} · {{ o.necha_kun }} kun</td>
+        <td style="font-weight:700;">{{ o.qolgan|pul }}</td>
+        <td>{% if o.kechikkan_kun %}<span class="status status-red">{{ o.kechikkan_kun }} kun kechikdi</span>{% elif o.muddat %}{{ o.muddat|date:"d.m.Y" }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title"><i class="fas fa-plus-circle"></i> To'lov qabul qilish</div>
+    <form id="tolovForm" onsubmit="tolovYoz(event)">
+      <div class="form-group">
+        <label class="form-label" for="tSumma">Summa (so'm)</label>
+        <input type="text" id="tSumma" class="form-control" inputmode="decimal" placeholder="1 500 000" required autocomplete="off">
+        {% if balans.qarz > 0 %}<button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="document.getElementById('tSumma').value='{{ balans.qarz|floatformat:0 }}'">Hammasini ({{ balans.qarz|pul }})</button>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="tTur">To'lov turi</label>
+        <select id="tTur" class="form-control">
+          {% for val, label in tolov_turlari %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="tJonatma">Jo'natma (ixtiyoriy)</label>
+        <select id="tJonatma" class="form-control">
+          <option value="">— Umumiy to'lov —</option>
+          {% for j in ochiq_jonatmalar %}<option value="{{ j.id }}">#{{ j.id }} · {{ j.yaratilgan|date:"d.m.Y" }} · {{ j.jami_summa|pul }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="tIzoh">Izoh</label>
+        <input type="text" id="tIzoh" class="form-control" maxlength="255" placeholder="Masalan: yetkazuvchi Anvar orqali">
+      </div>
+      <button type="submit" id="tBtn" class="btn btn-success" style="width:100%;justify-content:center;"><i class="fas fa-check"></i> To'lovni yozish</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fas fa-file-invoice"></i> Harakatlar (akt-sverka)</div>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Sana</th><th>Harakat</th><th>Tovar</th><th>To'lov</th><th>Qoldiq</th></tr>
+        {% for q in qatorlar %}
+        <tr>
+          <td style="white-space:nowrap;color:var(--text3);font-size:12px;">{{ q.sana|date:"d.m.Y H:i" }}</td>
+          <td>{{ q.nomi }}</td>
+          <td>{% if q.kirim %}{{ q.kirim|pul }}{% endif %}</td>
+          <td style="color:var(--accent3);">{% if q.chiqim %}{{ q.chiqim|pul }}{% endif %}</td>
+          <td style="font-weight:700;">{{ q.qoldiq|pul }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text3);">Hali harakat yo'q</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" style="margin-top:12px;" onclick="window.print()"><i class="fas fa-print"></i> Chop etish</button>
+  </div>
+</div>
+
+<script>
+async function shartSaqla(e) {
+  e.preventDefault();
+  const res = await apiPost('{% url "distribyutor_nasiya_shart" dokon.id %}', {
+    limit: document.getElementById('sLimit').value.replace(/\s/g, '') || 0,
+    kun: document.getElementById('sKun').value || 0,
+    bloklash: document.getElementById('sBlok').checked,
+  });
+  if (res.status === 'ok') { showToast('Nasiya sharti saqlandi', 'success'); setTimeout(() => location.reload(), 600); }
+  else showToast(res.error || 'Xatolik', 'error');
+}
+
+async function tolovYoz(e) {
+  e.preventDefault();
+  const summa = document.getElementById('tSumma').value.replace(/\s/g, '').replace(',', '.');
+  if (!(parseFloat(summa) > 0)) { showToast("Summani to'g'ri kiriting", 'error'); return; }
+  const btn = document.getElementById('tBtn');
+  btn.disabled = true;
+  const res = await apiPost('{% url "distribyutor_tolov_qosh" dokon.id %}', {
+    summa,
+    tolov_turi: document.getElementById('tTur').value,
+    jonatma_id: document.getElementById('tJonatma').value || null,
+    izoh: document.getElementById('tIzoh').value
+  });
+  btn.disabled = false;
+  if (res.status === 'ok') {
+    showToast("To'lov yozildi", 'success');
+    setTimeout(() => location.reload(), 700);
+  } else {
+    showToast(res.error || 'Xatolik!', 'error');
+  }
+}
+</script>
+{% endblock %}

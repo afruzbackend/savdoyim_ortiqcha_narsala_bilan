@@ -1,0 +1,486 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% load l10n %}
+{% block title %}Mahsulot Qidirish{% endblock %}
+{% block page_title %}Mahsulot Qidirish{% endblock %}
+{% block page_sub %}Eng yaqin do'kondan toping{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+.search-hero{background:linear-gradient(135deg,rgba(var(--accent-rgb),0.08),rgba(var(--accent-rgb),0.08));border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;text-align:center;}
+.search-big{position:relative;max-width:580px;margin:0 auto;}
+.search-big input{font-size:16px;padding:15px 56px 15px 50px;border-radius:12px;}
+.s-icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--text3);}
+.s-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:8px 18px;}
+/* Tugma markazda tursin — hover/active transform vertikal joylashuvni buzmasin */
+.s-btn:hover{transform:translateY(-50%);}
+.s-btn:active{transform:translateY(-50%) scale(0.94);}
+.gps-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(var(--accent-rgb),0.08);border:1px solid rgba(var(--accent-rgb),0.3);color:var(--accent-matn, var(--accent));padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;margin-top:14px;transition:all 0.2s;}
+.gps-chip:hover{background:rgba(var(--accent-rgb),0.16);}
+.gps-chip.yoniq{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;}
+.m-yaqin{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--accent-matn, var(--accent));
+  background:rgba(var(--accent-rgb),.1);padding:2px 8px;border-radius:10px;margin-top:4px;}
+.m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.m-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all 0.2s;}
+.m-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(var(--accent-rgb),0.12);border-color:var(--accent);}
+.m-img{height:140px;background:var(--bg3);display:flex;align-items:center;justify-content:center;position:relative;}
+.m-img{overflow:hidden;}
+.m-img img{width:100%;height:100%;object-fit:cover;}
+.m-img img.emj{width:64px;height:64px;object-fit:contain;}
+/* Sevimli (yurakcha) tugmasi */
+.fav-btn{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:none;
+  background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);color:#fff;font-size:15px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:transform .15s,background .2s;z-index:2;}
+.fav-btn:hover{background:rgba(0,0,0,0.65);transform:scale(1.12);}
+.fav-btn i{transition:color .2s;}
+.fav-btn.active{background:rgba(239,68,68,0.16);}
+.fav-btn.active i{color:#ef4444;}
+.fav-btn.pop{animation:favPop .35s ease;}
+@keyframes favPop{0%{transform:scale(1);}40%{transform:scale(1.35);}100%{transform:scale(1);}}
+.kat-chip .fav-count{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:9px;
+  background:rgba(239,68,68,0.9);color:#fff;font-size:11px;line-height:16px;text-align:center;}
+.m-body{padding:14px;}
+.m-name{font-size:15px;font-weight:700;margin-bottom:4px;}
+.m-price{font-size:20px;font-weight:800;color:var(--accent-matn, var(--accent));}
+.m-masofa{display:inline-flex;align-items:center;gap:4px;background:rgba(var(--accent-rgb),0.1);color:var(--accent-matn, var(--accent));padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-top:6px;}
+#mapModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;}
+#mapModal.open{display:flex;}
+#mapBox{background:var(--card);border-radius:14px;width:90%;max-width:580px;overflow:hidden;}
+#mmap{height:340px;}
+/* Yagona kategoriya qatori — sichqoncha g'ildiragi bilan ham suriladi, brauzer scroll-paneli ko'rinmaydi */
+.kat-wrap{position:relative;margin-bottom:18px;}
+.kat-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.kat-chips::-webkit-scrollbar{display:none;}
+.kat-wrap::after{content:'';position:absolute;top:0;right:0;bottom:4px;width:40px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--bg));transition:opacity .2s;}
+.kat-wrap.oxirida::after{opacity:0;}
+.kat-chip{white-space:nowrap;padding:8px 15px;border-radius:20px;background:var(--card);border:1px solid var(--border);color:var(--text2);text-decoration:none;font-size:13px;font-weight:600;transition:all 0.2s;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;}
+.kat-chip .n{font-size:11px;font-weight:700;opacity:.65;}
+.kat-chip:hover{border-color:var(--accent);color:var(--text);}
+.kat-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.m-emoji{font-size:54px;line-height:1;opacity:.9;}
+/* Kirganda: har kategoriya bo'yicha gorizontal qator */
+.bolim{margin-bottom:26px;}
+.bolim-bosh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.bolim-bosh h3{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;}
+.bolim-bosh a{font-size:13px;font-weight:700;color:var(--accent-matn, var(--accent));text-decoration:none;white-space:nowrap;}
+.bolim-qator{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,200px);gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory;}
+.bolim-qator .m-card{scroll-snap-align:start;}
+.bolim-qator .m-img{height:130px;}
+.bolim-qator .m-body{padding:10px 12px;}
+.bolim-qator .m-name{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bolim-qator .m-price{font-size:16px;}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .m-yaqin { font-size: 13px; }
+  .kat-chip .fav-count { font-size: 13px; }
+  .m-masofa { font-size: 13px; }
+  .kat-chip .n { font-size: 13px; }
+}
+/* /telefon */
+</style>
+{% endblock %}
+{% block content %}
+<div class="search-hero">
+  <h2 style="font-size:22px;font-weight:800;margin-bottom:6px;">🔍 Mahsulot Qidirish</h2>
+  <p style="color:var(--text2);margin-bottom:16px;">GPS orqali eng yaqin do'kondan toping</p>
+  <div class="search-big">
+    <i class="fas fa-search s-icon"></i>
+    <input type="text" id="qInp" aria-label="Mahsulot qidirish" class="form-control" placeholder="Mahsulot nomi..." value="{{ qidiruv }}" onkeydown="if(event.key==='Enter'){event.preventDefault();qidirish();}">
+    <button type="button" onclick="qidirish()" class="btn btn-primary s-btn"><i class="fas fa-search"></i></button>
+  </div>
+  <div>
+    <span class="gps-chip{% if joy %} yoniq{% endif %}" onclick="gpsOlish()" id="gpsChip" role="button" tabindex="0">
+      <i class="fas fa-location-arrow"></i>
+      <span id="gpsTxt">{% if joy %}Eng yaqin do'konlar birinchi · yangilash{% else %}GPS yoqish — eng yaqin do'konlarni ko'rsatish{% endif %}</span>
+    </span>
+  </div>
+</div>
+
+<div class="kat-wrap" id="katWrap"><div class="kat-chips" id="katChips">
+  <a href="{{ bosh_url }}" class="kat-chip {% if not tanlangan_kategoriya %}active{% endif %}">🛒 Hammasi</a>
+  {% if not mehmon %}
+  <button type="button" id="favChip" class="kat-chip" onclick="favKorsat()"><i class="fas fa-heart" style="color:#ef4444;"></i> Sevimlilar<span class="fav-count" id="favCount" style="display:none;">0</span></button>
+  {% endif %}
+  {% for k in kategoriyalar %}
+  <a href="?kategoriya={{ k.nomi }}" class="kat-chip {% if tanlangan_kategoriya == k.nomi %}active{% endif %}">{{ k }}{% if k.soni %} <span class="n">{{ k.soni }}</span>{% endif %}</a>
+  {% endfor %}
+</div></div>
+
+<div id="natijalar">
+  {% if bolimlar %}
+  {% for b in bolimlar %}
+  <section class="bolim">
+    <div class="bolim-bosh">
+      <h3>{% if b.kategoriya %}<span>{{ b.kategoriya.emoji }}</span> {{ b.kategoriya.sof_nomi }}{% else %}📦 Boshqa mahsulotlar{% endif %}</h3>
+      {% if b.kategoriya and b.soni > b.mahsulotlar|length %}<a href="?kategoriya={{ b.kategoriya.nomi }}">Hammasi ({{ b.soni }}) <i class="fas fa-chevron-right"></i></a>{% endif %}
+    </div>
+    <div class="bolim-qator">
+      {% for m in b.mahsulotlar %}
+      <a class="m-card" href="{% url 'mahsulot_detail' m.id %}" style="text-decoration:none;color:inherit;">
+        <div class="m-img">
+          {% if m.rasm %}<img src="{{ m.rasm.url }}" alt="{{ m.nomi }}" loading="lazy" decoding="async">
+          {% else %}<span class="m-emoji" aria-hidden="true">{{ m.kategoriya.emoji|default:'📦' }}</span>{% endif %}
+          {% if m.dokon.latitude %}<span class="fav-btn" role="button" tabindex="0" title="Do'kon xaritada" aria-label="Do'kon xaritada"
+            onclick="event.preventDefault();event.stopPropagation();koMap({{ m.dokon.latitude|unlocalize }},{{ m.dokon.longitude|unlocalize }},'{{ m.dokon.dokon_nomi|escapejs }}')"><i class="fas fa-location-dot"></i></span>{% endif %}
+        </div>
+        <div class="m-body">
+          <div class="m-name" title="{{ m.nomi }}">{{ m.nomi }}</div>
+          <div class="m-price">{{ m.narx|pul }} UZS{% if m.kasrli %}<span style="font-size:11px;color:var(--text3);font-weight:600;">/{{ m.birlik }}</span>{% endif %}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><i class="fas fa-store"></i> {{ m.dokon.dokon_nomi }}</div>
+          {% if m.masofa_km is not None %}<span class="m-yaqin"><i class="fas fa-location-dot"></i> {{ m.masofa_km }} km</span>{% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  {% elif mahsulotlar %}
+  {% if tavsiya %}
+  <div style="margin-bottom:14px;font-size:16px;font-weight:700;"><i class="fas fa-star" style="color:var(--accent-matn, var(--accent));"></i> Tavsiya etilgan mahsulotlar</div>
+  {% elif tanlangan_kategoriya %}
+  <div style="margin-bottom:14px;font-size:14px;color:var(--text2);"><i class="fas fa-box"></i> {{ mahsulotlar|length }} ta mahsulot</div>
+  {% else %}
+  <div style="margin-bottom:14px;font-size:14px;color:var(--text2);"><i class="fas fa-box"></i> {{ mahsulotlar|length }} ta natija</div>
+  {% endif %}
+  <div class="m-grid">
+    {% for m in mahsulotlar %}
+    <div class="m-card"{% if m.dokon.latitude %} onclick="koMap({{ m.dokon.latitude|unlocalize }},{{ m.dokon.longitude|unlocalize }},'{{ m.dokon.dokon_nomi|escapejs }}')" style="cursor:pointer;"{% endif %}>
+      <div class="m-img">
+        {% if m.rasm %}<img src="{{ m.rasm.url }}" alt="{{ m.nomi }}" loading="lazy" decoding="async">
+        {% else %}<span class="m-emoji" aria-hidden="true">{{ m.kategoriya.emoji|default:'📦' }}</span>{% endif %}
+        {% if not mehmon %}
+        <button type="button" class="fav-btn" title="Sevimlilarga qo'shish"
+          data-id="{{ m.id }}" data-nomi="{{ m.nomi }}" data-narx="{{ m.narx|floatformat:0 }}"
+          data-rasm="{% if m.rasm %}{{ m.rasm.url }}{% endif %}" data-dokon="{{ m.dokon.dokon_nomi|default:'' }}"
+          data-manzil="{{ m.dokon.manzil|default:'' }}" data-soni="{{ m.soni|son }}"
+          data-lat="{% if m.dokon.latitude %}{{ m.dokon.latitude|unlocalize }}{% endif %}" data-lng="{% if m.dokon.longitude %}{{ m.dokon.longitude|unlocalize }}{% endif %}"
+          onclick="favToggle(event,this)"><i class="far fa-heart"></i></button>
+        {% endif %}
+      </div>
+      <div class="m-body">
+        <div class="m-name">{{ m.nomi }}</div>
+        <div class="m-price">{{ m.narx|pul }} UZS</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px;"><i class="fas fa-store"></i> {{ m.dokon.dokon_nomi|default:"-" }}</div>
+        {% if m.dokon.manzil %}<div style="font-size:11px;color:var(--text3);"><i class="fas fa-map-pin"></i> {{ m.dokon.manzil }}</div>{% endif %}
+        {% if m.masofa_km is not None %}<span class="m-yaqin"><i class="fas fa-location-dot"></i> {{ m.masofa_km }} km</span>{% endif %}
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <a href="{% url 'mahsulot_detail' m.id %}" onclick="event.stopPropagation();" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> Ko'rish</a>
+          {% if m.dokon.latitude %}
+          <button type="button" onclick="event.stopPropagation();koMap({{ m.dokon.latitude|unlocalize }},{{ m.dokon.longitude|unlocalize }},'{{ m.dokon.dokon_nomi|escapejs }}')" class="btn btn-outline btn-sm"><i class="fas fa-map-marker-alt"></i> Xarita</button>
+          {% endif %}
+          <span style="font-size:12px;color:var(--text3);align-self:center;">Qoldi: {{ m.soni|son }} {{ m.birlik }}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif qidiruv %}
+  <div style="text-align:center;padding:80px 20px;color:var(--text3);">
+    <i class="fas fa-search" style="font-size:50px;margin-bottom:16px;display:block;opacity:0.2;"></i>
+    <div style="font-size:18px;font-weight:700;margin-bottom:6px;">"{{ qidiruv }}" topilmadi</div>
+    <div>Boshqa so'z bilan qidiring</div>
+  </div>
+  {% elif tanlangan_kategoriya %}
+  <div style="text-align:center;padding:80px 20px;color:var(--text3);">
+    <i class="fas fa-box-open" style="font-size:50px;margin-bottom:16px;display:block;opacity:0.2;"></i>
+    <div style="font-size:16px;">Bu kategoriyada hozircha mahsulot yo'q</div>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:80px 20px;color:var(--text3);">
+    <i class="fas fa-store" style="font-size:50px;margin-bottom:16px;display:block;opacity:0.2;"></i>
+    <div style="font-size:16px;">Hozircha mahsulotlar yo'q</div>
+  </div>
+  {% endif %}
+</div>
+
+<div id="mapModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div id="mapBox">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <span id="mapTitle" style="font-weight:700;"></span>
+      <button onclick="document.getElementById('mapModal').classList.remove('open')" class="btn btn-outline btn-sm">✕</button>
+    </div>
+    <div id="mmap"></div>
+    <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span id="mapMasofa" style="font-size:13px;color:var(--text2);"></span>
+      <button type="button" id="mapRoute" onclick="marshrutTanla()" class="btn btn-primary btn-sm"><i class="fas fa-diamond-turn-right"></i> Marshrut</button>
+    </div>
+  </div>
+</div>
+
+<!-- Marshrut xizmatini tanlash: Google Maps yoki Yandex -->
+<div id="mapChooser" onclick="if(event.target===this)this.style.display='none'"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10001;align-items:center;justify-content:center;">
+  <div style="background:var(--card);border-radius:16px;padding:22px;width:88%;max-width:320px;text-align:center;">
+    <div style="font-weight:700;font-size:15px;margin-bottom:4px;">Marshrutni qayerda ochamiz?</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:16px;">Xarita ilovasini tanlang</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" onclick="marshrutOch('google')" class="btn btn-primary" style="justify-content:center;"><i class="fab fa-google"></i> Google Maps</button>
+      <button type="button" onclick="marshrutOch('yandex')" class="btn btn-outline" style="justify-content:center;"><i class="fas fa-map-location-dot"></i> Yandex Xarita</button>
+    </div>
+    <button type="button" onclick="document.getElementById('mapChooser').style.display='none'"
+            style="margin-top:14px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;">Bekor qilish</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+let uLat={% if joy %}{{ joy.0|stringformat:'f' }}{% else %}null{% endif %},uLng={% if joy %}{{ joy.1|stringformat:'f' }}{% else %}null{% endif %},lmap=null,mapMarkers=null,mapLine=null,mapAltLines=[];
+let joriyLat=null,joriyLng=null;   // ochilgan do'kon koordinatasi (marshrut uchun)
+
+// Ikki nuqta orasidagi masofa (metrda) — haversine
+function masofaHisobla(la1,lo1,la2,lo2){
+  const R=6371000, r=x=>x*Math.PI/180;
+  const dLa=r(la2-la1), dLo=r(lo2-lo1);
+  const a=Math.sin(dLa/2)**2+Math.cos(r(la1))*Math.cos(r(la2))*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+// "Marshrut" bosilganda — Google yoki Yandex tanlash oynasi
+function marshrutTanla(){
+  if(joriyLat==null)return;
+  document.getElementById('mapChooser').style.display='flex';
+}
+function marshrutOch(xizmat){
+  document.getElementById('mapChooser').style.display='none';
+  if(joriyLat==null)return;
+  let url;
+  if(xizmat==='google'){
+    url = (uLat!=null)
+      ? `https://www.google.com/maps/dir/?api=1&origin=${uLat},${uLng}&destination=${joriyLat},${joriyLng}&travelmode=driving`
+      : `https://www.google.com/maps/search/?api=1&query=${joriyLat},${joriyLng}`;
+  }else{
+    url = (uLat!=null)
+      ? `https://yandex.com/maps/?rtext=${uLat},${uLng}~${joriyLat},${joriyLng}&rtt=auto`
+      : `https://yandex.com/maps/?text=${joriyLat},${joriyLng}&z=17`;
+  }
+  window.open(url,'_blank','noopener');
+}
+
+// Haqiqiy yo'l marshruti (ko'chalar bo'ylab) — bir necha muqobil, eng qisqasi ajratiladi
+function _altTozala(){
+  mapAltLines.forEach(l=>l.remove()); mapAltLines=[];
+}
+async function yolChiz(lat,lng){
+  if(uLat==null || !lmap)return;
+  const masofaEl=document.getElementById('mapMasofa');
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${lng},${lat}?overview=full&geometries=geojson&alternatives=true`;
+    const data=await (await fetch(url)).json();
+    if(data.code==='Ok' && data.routes && data.routes.length){
+      if(mapLine){mapLine.remove();mapLine=null;}          // to'g'ri chiziqni olib tashlaymiz
+      _altTozala();
+      // Eng qisqa (masofa bo'yicha) marshrutni tanlaymiz
+      const routes=data.routes.slice().sort((a,b)=>a.distance-b.distance);
+      const eng=routes[0];
+      // Muqobil yo'llar — xira ko'k, punktir (qisqa yo'lni tanlash uchun ko'rinadi)
+      routes.slice(1).forEach(r=>{
+        const c=r.geometry.coordinates.map(x=>[x[1],x[0]]);
+        mapAltLines.push(L.polyline(c,{color:'#8aa2d8',weight:4,opacity:0.45,dashArray:'6,8'}).addTo(lmap));
+      });
+      // Eng qisqa yo'l — to'q ko'k, qalin
+      const coords=eng.geometry.coordinates.map(c=>[c[1],c[0]]);
+      mapLine=L.polyline(coords,{color:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#f07c1e',weight:6,opacity:0.95}).addTo(lmap);
+      lmap.fitBounds(mapLine.getBounds().pad(0.12));
+      const km=(eng.distance/1000).toFixed(1);
+      const mins=Math.round(eng.duration/60);
+      const vaqt=mins>=60?`${Math.floor(mins/60)} soat ${mins%60} daq`:`${mins} daq`;
+      const nechta=routes.length>1?` · <span style="color:var(--text3);">${routes.length-1} muqobil yo'l</span>`:'';
+      masofaEl.innerHTML=`<i class="fas fa-route" style="color:var(--accent-matn, var(--accent));"></i> <b>${km} km</b> &middot; <i class="fas fa-car" style="color:var(--text3);"></i> ${vaqt} <span style="color:var(--accent3);">(eng qisqa)</span>${nechta}`;
+    }
+  }catch(e){ /* internet/xizmat bo'lmasa — to'g'ri chiziq va haversine masofa qoladi */ }
+}
+
+function gpsOlish(){
+  if(!navigator.geolocation){showToast('GPS qo\'llab-quvvatlanmaydi','error');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    uLat=p.coords.latitude;uLng=p.coords.longitude;
+    document.getElementById('gpsTxt').textContent="Eng yaqin do'konlar birinchi · yangilash";
+    document.getElementById('gpsChip').classList.add('yoniq');
+    {% if not mehmon %}apiPost('/user/api/users/location/',{latitude:uLat,longitude:uLng});{% endif %}
+    showToast("GPS yoqildi — eng yaqin do'konlar birinchi chiqadi",'success');
+    // Xarita oynasi yopiq bo'lsa — ro'yxatni joylashuv bo'yicha qayta tartiblab ochamiz
+    if(!document.getElementById('mapModal').classList.contains('open') && !document.getElementById('qInp').value){
+      const u = new URL(location.href);
+      u.searchParams.set('lat', uLat.toFixed(5)); u.searchParams.set('lng', uLng.toFixed(5));
+      setTimeout(() => location.replace(u.toString()), 500);
+      return;
+    }
+    // Agar xarita oynasi ochiq bo'lsa — o'sha yerda qolib masofa/yo'lni chizamiz (oyna yopilmaydi)
+    if(document.getElementById('mapModal').classList.contains('open') && joriyLat!=null){
+      koMap(joriyLat,joriyLng,document.getElementById('mapTitle').textContent);
+    }else if(document.getElementById('qInp').value){
+      qidirish();
+    }
+  },()=>showToast('GPS ruxsati kerak!','error'));
+}
+
+async function qidirish(){
+  const q=document.getElementById('qInp').value.trim();
+  if(!q)return;
+  let url=`/product/mahsulot/qidirish/?q=${encodeURIComponent(q)}`;
+  if(uLat)url+=`&lat=${uLat}&lng=${uLng}`;
+  const res=await fetch(url).then(r=>r.json());
+  renderNatijalar(res.natijalar,q);
+}
+
+function renderNatijalar(list,q){
+  const el=document.getElementById('natijalar');
+  if(!list||!list.length){
+    el.innerHTML=`<div style="text-align:center;padding:80px 20px;color:var(--text3);"><i class="fas fa-search" style="font-size:50px;margin-bottom:16px;display:block;opacity:0.2;"></i><div style="font-size:18px;font-weight:700;margin-bottom:6px;">"${escHtml(q)}" topilmadi</div></div>`;
+    return;
+  }
+  const cards=list.map(m=>`
+    <div class="m-card"${m.lat?` onclick="koMap(${Number(m.lat)},${Number(m.lng)},${escHtml(JSON.stringify(m.dokon_nomi||''))})" style="cursor:pointer;"`:''}>
+      <div class="m-img">${m.rasm?`<img src="${escHtml(m.rasm)}" loading="lazy" decoding="async">`:'<i class="fas fa-box" style="font-size:36px;color:var(--text3);opacity:0.4;"></i>'}${favBtnHtml(m)}</div>
+      <div class="m-body">
+        <div class="m-name">${escHtml(m.nomi)}</div>
+        <div class="m-price">${m.narx.toLocaleString()} UZS</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px;"><i class="fas fa-store"></i> ${escHtml(m.dokon_nomi)}</div>
+        ${m.manzil?`<div style="font-size:11px;color:var(--text3);"><i class="fas fa-map-pin"></i> ${escHtml(m.manzil)}</div>`:''}
+        ${m.masofa!==null?`<div class="m-masofa"><i class="fas fa-route"></i> ${m.masofa} km</div>`:''}
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <a href="/product/mahsulot/${Number(m.id)}/" onclick="event.stopPropagation();" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> Ko'rish</a>
+          ${m.lat?`<button type="button" onclick="event.stopPropagation();koMap(${Number(m.lat)},${Number(m.lng)},${escHtml(JSON.stringify(m.dokon_nomi||''))})" class="btn btn-outline btn-sm"><i class="fas fa-map-marker-alt"></i> Xarita</button>`:''}
+          <span style="font-size:12px;color:var(--text3);align-self:center;">Qoldi: ${escHtml(m.soni)} ${escHtml(m.birlik||'')}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  el.innerHTML=`<div style="margin-bottom:14px;font-size:14px;color:var(--text2);"><i class="fas fa-box"></i> ${list.length} ta natija</div><div class="m-grid">${cards}</div>`;
+  favUpdate();
+}
+
+function koMap(lat,lng,nomi){
+  joriyLat=lat; joriyLng=lng;
+  document.getElementById('mapModal').classList.add('open');
+  document.getElementById('mapTitle').textContent=nomi;
+  const masofaEl=document.getElementById('mapMasofa');
+  if(uLat!=null){
+    const m=masofaHisobla(uLat,uLng,lat,lng);
+    const txt=m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km';
+    masofaEl.innerHTML=`<i class="fas fa-location-dot" style="color:var(--accent-matn, var(--accent));"></i> Sizdan <b>${txt}</b> &middot; yo'l hisoblanmoqda...`;
+  }else{
+    masofaEl.innerHTML=`<i class="fas fa-circle-info"></i> Masofa va yo'l uchun <a href="#" onclick="gpsOlish();return false;" style="color:var(--accent-matn, var(--accent));font-weight:600;">GPS yoqing</a>`;
+  }
+  setTimeout(()=>{
+    if(!lmap){lmap=L.map('mmap');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(lmap);}
+    if(mapMarkers)mapMarkers.remove();
+    if(mapLine){mapLine.remove();mapLine=null;}
+    _altTozala();
+    mapMarkers=L.layerGroup().addTo(lmap);
+    L.marker([lat,lng]).addTo(mapMarkers).bindPopup(nomi).openPopup();
+    if(uLat!=null){
+      L.marker([uLat,uLng]).addTo(mapMarkers).bindPopup('Siz shu yerdasiz');
+      // darhol to'g'ri chiziq (keyin haqiqiy ko'cha yo'li bilan almashtiriladi)
+      mapLine=L.polyline([[uLat,uLng],[lat,lng]],{color:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#f07c1e',weight:3,dashArray:'6,8',opacity:0.5}).addTo(lmap);
+      lmap.fitBounds(L.latLngBounds([[uLat,uLng],[lat,lng]]).pad(0.35));
+      lmap.invalidateSize();
+      yolChiz(lat,lng);          // OSRM orqali haqiqiy yo'l + km/vaqt
+    }else{
+      lmap.setView([lat,lng],16);
+      lmap.invalidateSize();
+    }
+  },150);
+}
+
+// ═══════════════════════════════════════════════
+//  SEVIMLILAR (localStorage — mijoz + mehmon/guest)
+// ═══════════════════════════════════════════════
+const FAV_KEY='savdoyim_sevimlilar';
+function favlar(){ try{return JSON.parse(localStorage.getItem(FAV_KEY))||{};}catch(e){return {};} }
+function favYoz(o){ try{localStorage.setItem(FAV_KEY,JSON.stringify(o));}catch(e){} }
+
+// JS-render kartochkasi uchun yurakcha tugmasi (data-* bilan)
+const MEHMON = {{ mehmon|yesno:"true,false" }};   // mehmon (guest) -> sevimliklar yo'q
+function favBtnHtml(m){
+  if(MEHMON) return '';   // guest uchun yurakcha ko'rsatilmaydi
+  const esc=escHtml;
+  return `<button type="button" class="fav-btn" title="Sevimlilarga qo'shish"`
+    +` data-id="${esc(m.id)}" data-nomi="${esc(m.nomi)}" data-narx="${esc(m.narx)}"`
+    +` data-rasm="${esc(m.rasm||'')}" data-dokon="${esc(m.dokon_nomi||'')}"`
+    +` data-manzil="${esc(m.manzil||'')}" data-soni="${esc(m.soni||'')}"`
+    +` data-lat="${esc(m.lat||'')}" data-lng="${esc(m.lng||'')}"`
+    +` onclick="favToggle(event,this)"><i class="far fa-heart"></i></button>`;
+}
+
+function favData(b){
+  const d=b.dataset;
+  return {id:d.id,nomi:d.nomi,narx:d.narx,rasm:d.rasm,dokon_nomi:d.dokon,
+          manzil:d.manzil,soni:d.soni,lat:d.lat,lng:d.lng};
+}
+
+// Yurakcha bosilganda — qo'shish/olib tashlash
+function favToggle(ev,btn){
+  ev.stopPropagation();
+  const o=favlar(); const d=favData(btn); const id=String(d.id);
+  if(o[id]){ delete o[id]; showToast('Sevimlilardan olib tashlandi','info'); }
+  else{ o[id]=d; showToast('Sevimlilarga qo\'shildi ❤️','success');
+        btn.classList.add('pop'); setTimeout(()=>btn.classList.remove('pop'),350); }
+  favYoz(o);
+  // Agar hozir "Sevimlilar" ko'rinishida bo'lsak — ro'yxatni yangilaymiz
+  if(document.getElementById('favChip') && document.getElementById('favChip').classList.contains('active')) favKorsat();
+  else favUpdate();
+}
+
+// Sahifadagi barcha yurakchalar holati + hisoblagichni yangilash
+function favUpdate(){
+  const o=favlar();
+  document.querySelectorAll('.fav-btn').forEach(b=>{
+    const on=!!o[String(b.dataset.id)];
+    b.classList.toggle('active',on);
+    const i=b.querySelector('i'); if(i){i.className=on?'fas fa-heart':'far fa-heart';}
+  });
+  const n=Object.keys(o).length, c=document.getElementById('favCount');
+  if(c){ c.textContent=n; c.style.display=n?'inline-block':'none'; }
+}
+
+// "Sevimlilar" chipi — localStorage'dagi mahsulotlarni ko'rsatadi
+function favKorsat(){
+  const list=Object.values(favlar());
+  document.querySelectorAll('.kat-chip').forEach(c=>c.classList.remove('active'));
+  const chip=document.getElementById('favChip'); if(chip)chip.classList.add('active');
+  const el=document.getElementById('natijalar');
+  if(!list.length){
+    el.innerHTML=`<div style="text-align:center;padding:80px 20px;color:var(--text3);">`
+      +`<i class="far fa-heart" style="font-size:50px;margin-bottom:16px;display:block;opacity:0.25;"></i>`
+      +`<div style="font-size:18px;font-weight:700;margin-bottom:6px;">Sevimlilar bo'sh</div>`
+      +`<div>Mahsulot yonidagi yurakchani bosib qo'shing</div></div>`;
+    return;
+  }
+  const cards=list.map(m=>`
+    <div class="m-card"${m.lat?` onclick="koMap(${Number(m.lat)},${Number(m.lng)},${escHtml(JSON.stringify(m.dokon_nomi||''))})" style="cursor:pointer;"`:''}>
+      <div class="m-img">${m.rasm?`<img src="${escHtml(m.rasm)}" loading="lazy" decoding="async">`:'<i class="fas fa-box" style="font-size:36px;color:var(--text3);opacity:0.4;"></i>'}${favBtnHtml(m)}</div>
+      <div class="m-body">
+        <div class="m-name">${escHtml(m.nomi)}</div>
+        <div class="m-price">${Number(m.narx||0).toLocaleString()} UZS</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px;"><i class="fas fa-store"></i> ${escHtml(m.dokon_nomi||'-')}</div>
+        ${m.manzil?`<div style="font-size:11px;color:var(--text3);"><i class="fas fa-map-pin"></i> ${escHtml(m.manzil)}</div>`:''}
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <a href="/product/mahsulot/${Number(m.id)}/" onclick="event.stopPropagation();" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> Ko'rish</a>
+          ${m.lat?`<button type="button" onclick="event.stopPropagation();koMap(${Number(m.lat)},${Number(m.lng)},${escHtml(JSON.stringify(m.dokon_nomi||''))})" class="btn btn-outline btn-sm"><i class="fas fa-map-marker-alt"></i> Xarita</button>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+  el.innerHTML=`<div style="margin-bottom:14px;font-size:16px;font-weight:700;"><i class="fas fa-heart" style="color:#ef4444;"></i> Sevimlilar (${list.length})</div><div class="m-grid">${cards}</div>`;
+  favUpdate();
+}
+
+document.addEventListener('DOMContentLoaded',favUpdate);
+
+// Kategoriya qatori: sichqoncha g'ildiragi gorizontal suradi, tanlangan chip ko'rinadigan joyga keladi
+(function(){
+  const qator=document.getElementById('katChips'), wrap=document.getElementById('katWrap');
+  if(!qator)return;
+  const chet=()=>wrap.classList.toggle('oxirida', qator.scrollLeft+qator.clientWidth>=qator.scrollWidth-4);
+  qator.addEventListener('wheel',e=>{
+    if(Math.abs(e.deltaY)>Math.abs(e.deltaX) && qator.scrollWidth>qator.clientWidth){ e.preventDefault(); qator.scrollLeft+=e.deltaY; }
+  },{passive:false});
+  qator.addEventListener('scroll',chet,{passive:true});
+  const faol=qator.querySelector('.kat-chip.active');
+  if(faol && faol.offsetLeft>qator.clientWidth/2) qator.scrollLeft=faol.offsetLeft-qator.clientWidth/3;
+  chet();
+})();
+</script>
+{% endblock %}

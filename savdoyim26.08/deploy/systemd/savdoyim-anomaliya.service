@@ -1,0 +1,13 @@
+[Unit]
+Description=Savdoyim — kunlik ogohlantirishlar (anomaliya + muddati o'tgan nasiya)
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+User=savdoyim
+Group=savdoyim
+WorkingDirectory=/srv/savdoyim/app
+ExecStart=-/srv/savdoyim/venv/bin/python manage.py anomaliya_yubor
+ExecStart=/srv/savdoyim/venv/bin/python manage.py nasiya_eslatma
+# Rasm almashtirilgan / o'chirilgan yozuvlardan qolgan yetim fayllar (disk to'lmasin)
+ExecStart=/srv/savdoyim/venv/bin/python manage.py media_tozala --ochir

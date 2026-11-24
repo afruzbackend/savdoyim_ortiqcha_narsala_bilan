@@ -1,0 +1,40 @@
+[Unit]
+Description=Savdoyim (Django + Gunicorn)
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target redis-server.service
+Requires=postgresql.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=savdoyim
+Group=savdoyim
+WorkingDirectory=/srv/savdoyim/app
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# GUNICORN_WORKERS / GUNICORN_THREADS ham shu fayldan o'qiladi
+EnvironmentFile=-/srv/savdoyim/app/.env
+# Socket papkasi (/run/savdoyim) — systemd o'zi yaratadi va tozalaydi
+RuntimeDirectory=savdoyim
+# 0755: nginx (www-data) socketga ulana olishi uchun; ichida faqat socket bor
+RuntimeDirectoryMode=0755
+ExecStart=/srv/savdoyim/venv/bin/gunicorn wsgi:application -c /srv/savdoyim/app/deploy/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=35
+
+# ── Himoya (sandbox): faqat kerakli papkalarga yozish huquqi ──
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/savdoyim/app/media /srv/savdoyim/app/logs /srv/savdoyim/app/.cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

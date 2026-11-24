@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load static savdo_extras %}
+{% block title %}Do'konni sozlash{% endblock %}
+{% block page_title %}Do'konni sozlaymiz{% endblock %}
+{% block page_sub %}3 ta qisqa qadam — har birini keyinroq ham qilsa bo'ladi{% endblock %}
+{% block content %}
+{% include 'obuna/_uslub.html' %}
+<style>
+  .bs-card{max-width:560px}
+  .bs-card [hidden]{display:none!important}
+  .bs-ic{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .bs-bosh{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+  .bs-bosh h2{font-size:17px;font-weight:800;margin:0 0 4px}
+  .bs-bosh p{font-size:13.5px;color:var(--text2);margin:0;line-height:1.55}
+  .bs-tugmalar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}
+  .bs-otkaz{background:none;border:0;color:var(--text3);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:8px 6px;text-decoration:underline;text-underline-offset:3px}
+  .bs-otkaz:hover{color:var(--text2)}
+  .bs-raqam{display:flex;gap:8px}
+  .bs-raqam input{flex:1;min-width:0;font-size:17px;letter-spacing:1.5px;font-variant-numeric:tabular-nums}
+  .bs-ok{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(34,197,94,.1);color:#16a34a;font-weight:700;font-size:14px}
+  .bs-vaqtlar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .bs-vaqtlar .form-control{font-size:16px}
+  .bs-yoq{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--text2);margin-top:8px;cursor:pointer}
+  .bs-yoq input{width:17px;height:17px;accent-color:var(--accent)}
+  .bs-hammasi{margin-top:14px;font-size:12.5px;color:var(--text3)}
+  .bs-qabul{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+  .bs-qabul label{position:relative;cursor:pointer}
+  .bs-qabul input{position:absolute;opacity:0;pointer-events:none}
+  .bs-qabul span{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px 6px;border:1.5px solid var(--border);border-radius:12px;font-size:12.5px;font-weight:700;color:var(--text2);height:100%}
+  .bs-qabul span i{font-size:18px;color:var(--accent-matn, var(--accent))}
+  .bs-qabul input:checked+span{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.08)}
+  .bs-qabul input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+  .bs-ajrat{border:0;border-top:1px solid var(--border);margin:18px 0 14px}
+  @media (max-width:420px){.bs-vaqtlar{grid-template-columns:1fr}}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .bs-hammasi { font-size: 13.5px; }
+  .bs-qabul span { font-size: 13.5px; }
+}
+/* /telefon */
+</style>
+
+<div class="ob-qadamlar" aria-label="Qadamlar">
+  <span class="ob-qadam otdi"><b>✓</b> Tarif</span>
+  {% for n, q, nom in qadamlar %}
+  <span class="ob-qadam {% if n == qadam_n %}joriy{% elif n < qadam_n %}otdi{% endif %}"><b>{% if n < qadam_n %}✓{% else %}{{ n|add:1 }}{% endif %}</b> {{ nom }}</span>
+  {% endfor %}
+</div>
+
+{% if qadam == 'karta' %}
+{# ── 1. Pul tushadigan karta ── #}
+<form method="post" class="card bs-card" autocomplete="on">
+  {% csrf_token %}<input type="hidden" name="qadam" value="karta">
+  <div class="bs-bosh">
+    <div class="bs-ic" style="background:rgba(var(--accent-rgb),.12);color:var(--accent-matn, var(--accent));"><i class="fas fa-credit-card"></i></div>
+    <div>
+      <h2>Kartadan to'lovni qanday olasiz?</h2>
+      <p>Pul har doim <b>bank orqali to'g'ridan-to'g'ri sizga</b> tushadi — Savdoyim orqali o'tmaydi va karta ma'lumotini ko'rmaydi.</p>
+    </div>
+  </div>
+  <div class="form-label" id="bsQabulL">Kassada kartadan qanday to'lov olasiz?</div>
+  <div class="bs-qabul" role="radiogroup" aria-labelledby="bsQabulL">
+    <label><input type="radio" name="karta_qabul" value="pos" {% if karta_qabul == 'pos' %}checked{% endif %}><span><i class="fas fa-cash-register"></i> POS terminal</span></label>
+    <label><input type="radio" name="karta_qabul" value="softpos" {% if karta_qabul == 'softpos' %}checked{% endif %}><span><i class="fas fa-mobile-screen-button"></i> Telefon (NFC)</span></label>
+    <label><input type="radio" name="karta_qabul" value="ikkalasi" {% if karta_qabul == 'ikkalasi' %}checked{% endif %}><span><i class="fas fa-layer-group"></i> Ikkalasi</span></label>
+  </div>
+  <div style="font-size:12.5px;color:var(--text3);line-height:1.5;">Telefon (NFC) — bankning SoftPOS ilovasi: mijoz kartasini telefonga tegizadi, terminal kerak emas. Ilova nomini keyin «Karta terminal» sahifasida yozasiz.</div>
+  <hr class="bs-ajrat">
+  <div class="form-label" style="margin-bottom:8px;">QR orqali to'lov tushadigan karta <span style="font-weight:400;color:var(--text3);">(ixtiyoriy)</span></div>
+  {% if karta_maska %}
+  <div class="bs-ok" style="margin-bottom:14px;"><i class="fas fa-circle-check"></i> Ulangan: {{ karta_turi }} {{ karta_maska }}</div>
+  {% endif %}
+  <div class="form-group">
+    <label class="form-label" for="kRaqam">Karta raqami</label>
+    <div class="bs-raqam">
+      <input id="kRaqam" name="karta_raqam" class="form-control" inputmode="numeric" autocomplete="cc-number" spellcheck="false"
+             maxlength="23" placeholder="{% if karta_maska %}O'zgartirish uchun yangisini yozing{% else %}8600 0000 0000 0000{% endif %}">
+      <button type="button" class="btn btn-outline" id="kSkan" title="Kartani kamerada skanerlash" aria-label="Kartani kamerada skanerlash"><i class="fas fa-camera"></i><span class="bs-skan-m"> Skanerlash</span></button>
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label" for="kEgasi">Karta egasi (F.I.Sh.)</label>
+    <input id="kEgasi" name="karta_egasi" class="form-control" maxlength="100" autocomplete="cc-name" value="{{ egasi_taklif }}" placeholder="Kartadagi kabi: ALIYEV VALI">
+  </div>
+  <div style="font-size:12.5px;color:var(--text3);line-height:1.5;">
+    <i class="fas fa-lock"></i> Faqat raqam va ism saqlanadi (shifrlangan). Amal qilish muddati, CVV va SMS kod <b>hech qachon</b> so'ralmaydi.
+    Skanerlashda surat telefoningizdan chiqmaydi.</div>
+  <div class="bs-tugmalar">
+    <button class="btn btn-primary" name="amal" value="saqla"><i class="fas fa-check"></i> Saqlash va davom etish</button>
+    <button class="bs-otkaz" name="amal" value="otkaz" formnovalidate>{% if karta_maska %}O'zgartirmasdan davom etish{% else %}Keyinroq{% endif %}</button>
+  </div>
+</form>
+
+{% elif qadam == 'telegram' %}
+{# ── 2. Telegram bot ── #}
+<form method="post" class="card bs-card">
+  {% csrf_token %}<input type="hidden" name="qadam" value="telegram">
+  <div class="bs-bosh">
+    <div class="bs-ic" style="background:rgba(41,182,246,.13);color:#29b6f6;"><i class="fab fa-telegram"></i></div>
+    <div>
+      <h2>Telegram botni ulang</h2>
+      <p>Kunlik savdo hisoboti, ombor prognozi («shakar 3 kunga yetadi»), onlayn to'lov va shubhali amallar haqida xabar shu yerga keladi.</p>
+    </div>
+  </div>
+  <div id="tgUlandi" class="bs-ok" {% if not tg_ulangan %}hidden{% endif %}><i class="fas fa-circle-check"></i> Bot ulandi</div>
+  {% if not tg_ulangan %}
+  <div id="tgUlash">
+    {% if tg_havola %}
+    <a href="{{ tg_havola }}" target="_blank" rel="noopener" class="btn btn-primary" style="background:#29b6f6;border-color:#29b6f6;" id="tgTugma">
+      <i class="fab fa-telegram"></i> Botni ulash</a>
+    <div style="font-size:12.5px;color:var(--text3);margin-top:10px;line-height:1.5;">
+      Telegram ochiladi — <b>«Start»</b> ni bosing, bo'ldi. Parol kerak emas. Havola 15 daqiqa amal qiladi.</div>
+    <div id="tgKut" hidden style="font-size:13px;color:var(--text2);margin-top:10px;"><i class="fas fa-spinner fa-spin"></i> Telegram'da «Start» bosilishi kutilmoqda…</div>
+    {% else %}
+    <div style="font-size:13.5px;color:var(--warn);">Bot hozircha sozlanmagan. Bu qadamni keyinroq Sozlamalardan qilasiz.</div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="bs-tugmalar">
+    <button class="btn btn-primary" id="tgDavom" name="amal" value="davom" {% if not tg_ulangan %}hidden{% endif %}><i class="fas fa-arrow-right"></i> Davom etish</button>
+    <button class="bs-otkaz" id="tgKeyin" name="amal" value="otkaz" {% if tg_ulangan %}hidden{% endif %}>Keyinroq</button>
+  </div>
+</form>
+
+{% else %}
+{# ── 3. Ish vaqti va ombor prognozi ── #}
+<form method="post" class="card bs-card">
+  {% csrf_token %}<input type="hidden" name="qadam" value="vaqt">
+  <div class="bs-bosh">
+    <div class="bs-ic" style="background:rgba(34,197,94,.12);color:#16a34a;"><i class="fas fa-clock"></i></div>
+    <div>
+      <h2>Do'kon qachon ishlaydi?</h2>
+      <p>Do'kon yopilganda kunning savdo hisoboti, ertalab esa ombor prognozi — qaysi tovar necha kunga yetishi{% if tg_ulangan %} — Telegram'ga keladi{% endif %}.</p>
+    </div>
+  </div>
+  <div class="bs-vaqtlar">
+    <div class="form-group"><label class="form-label" for="vOch">Ochilish</label>
+      <input type="time" id="vOch" name="ochilish" class="form-control" value="{{ ochilish|time:'H:i' }}" required></div>
+    <div class="form-group"><label class="form-label" for="vYop">Yopilish</label>
+      <input type="time" id="vYop" name="yopilish" class="form-control" value="{{ yopilish|time:'H:i' }}" required></div>
+  </div>
+  <label class="bs-yoq"><input type="checkbox" name="kunlik_yoq" {% if kunlik_yoq %}checked{% endif %}> Yopilish vaqtida kunlik hisobot yuborilsin</label>
+  <div class="form-group" style="margin-top:16px;">
+    <label class="form-label" for="vOmbor">Ombor prognozi nechida kelsin?</label>
+    <input type="time" id="vOmbor" name="ombor_vaqt" class="form-control" value="{{ ombor_vaqt|time:'H:i' }}" style="max-width:200px;font-size:16px;" required>
+  </div>
+  <label class="bs-yoq"><input type="checkbox" name="ombor_yoq" {% if ombor_yoq %}checked{% endif %}> Har kuni ombor prognozi yuborilsin</label>
+  <div class="bs-tugmalar">
+    <button class="btn btn-primary" name="amal" value="saqla"><i class="fas fa-flag-checkered"></i> Saqlash va boshlash</button>
+  </div>
+</form>
+{% endif %}
+
+<form method="post" class="bs-hammasi">{% csrf_token %}<input type="hidden" name="qadam" value="{{ qadam }}">
+  Shoshilyapsizmi? <button class="bs-otkaz" name="amal" value="hammasi_keyin" style="padding:0;font-size:12.5px;">Hammasini keyinroq sozlayman</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+{% if qadam == 'karta' %}
+<script src="{% statik 'js/karta_skaner.js' %}"></script>
+<script>
+(function () {
+  const raqam = document.getElementById('kRaqam');
+  raqam.addEventListener('input', e => {
+    const r = e.target.value.replace(/\D/g, '').slice(0, 16);
+    e.target.value = r.replace(/(\d{4})(?=\d)/g, '$1 ');
+  });
+  document.getElementById('kSkan').addEventListener('click', () => kartaSkaner.och(raqam));
+})();
+</script>
+{% elif qadam == 'telegram' and not tg_ulangan %}
+<script>
+(function () {
+  let kut = null;
+  function tekshir() {
+    fetch("{% url 'dokon_boshlash_tg_holat' %}", {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+      .then(r => r.json()).then(d => {
+        if (!d.ulangan) return;
+        clearInterval(kut);
+        document.getElementById('tgUlandi').hidden = false;
+        document.getElementById('tgUlash').hidden = true;
+        document.getElementById('tgDavom').hidden = false;
+        document.getElementById('tgKeyin').hidden = true;
+        if (navigator.vibrate) navigator.vibrate(60);
+      }).catch(() => {});
+  }
+  const t = document.getElementById('tgTugma');
+  if (t) t.addEventListener('click', () => {
+    document.getElementById('tgKut').hidden = false;
+    clearInterval(kut);
+    kut = setInterval(tekshir, 2500);
+  });
+  // Telegram'dan qaytganda darhol tekshiramiz
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tekshir(); });
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'huquqiy/_asos.html' %}
+{% block title %}Maxfiylik siyosati — Savdoyim{% endblock %}
+{% block page_title %}Maxfiylik siyosati{% endblock %}
+{% block page_sub %}Qanday ma'lumot yig'iladi, nima uchun va kim ko'radi{% endblock %}
+{% block content %}
+<div class="card huq">
+  <div class="huq-meta">
+    <span><i class="fas fa-calendar"></i> Oxirgi yangilanish: {{ yangilangan }}</span>
+    <a href="{% url 'shartlar' %}"><i class="fas fa-file-contract"></i> Foydalanish shartlari</a>
+  </div>
+
+  <p>Savdoyim — do'konlar, distribyutorlar, zavodlar va yetkazib beruvchilar uchun savdo, ombor, nasiya va yetkazib berishni
+    boshqarish platformasi. Bu sahifa platformada qanday shaxsiy ma'lumotlar qayta ishlanishini O'zbekiston Respublikasining
+    «Shaxsga doir ma'lumotlar to'g'risida»gi Qonuniga muvofiq tushuntiradi.</p>
+
+  <h2><span class="r">1</span> Qanday ma'lumotlar yig'iladi</h2>
+  <table>
+    <tr><th style="width:32%;">Turi</th><th>Nima</th></tr>
+    <tr><td><b>Hisob</b></td><td>Ism, foydalanuvchi nomi (username), telefon raqami, email (ixtiyoriy), rol. Parol ochiq holda
+      saqlanmaydi — faqat qaytarib bo'lmaydigan xesh ko'rinishida.</td></tr>
+    <tr><td><b>Rolga qarab</b></td><td>Do'kon: nomi, manzili, xaritadagi joyi, soliq raqami (kiritilsa), logotip.
+      Distribyutor/zavod: kompaniya nomi va rekvizitlari. Yetkazib beruvchi: mashina turi va raqami.</td></tr>
+    <tr><td><b>Savdo va hisob-kitob</b></td><td>Cheklar, ombor harakatlari, buyurtmalar, jo'natmalar, to'lovlar.
+      Qarz daftari: do'kon egasi kiritgan <b>xaridor ismi va telefoni</b>.</td></tr>
+    <tr><td><b>Joylashuv</b></td><td>Mijoz va mehmon: faqat "GPS yoqish" tugmasini bossangiz — eng yaqin do'konlarni
+      ko'rsatish uchun. Yetkazib beruvchi: yuk olingandan "Yetkazildi"gacha telefon har ~10 soniyada joylashuv yuboradi.</td></tr>
+    <tr><td><b>Texnik</b></td><td>IP manzil va kirish urinishlari (parolni tanlashdan himoya uchun), xato jurnallari.</td></tr>
+    <tr><td><b>Brauzerda</b></td><td>Sessiya va CSRF cookie (tizimda qolish va himoya uchun). Qurilmangizda: tanlangan mavzu
+      va rang, chek o'lchami, internet yo'q paytdagi kassa savati.</td></tr>
+  </table>
+
+  <h2><span class="r">2</span> Nima uchun ishlatiladi</h2>
+  <ul>
+    <li>Xizmatni ko'rsatish: kassa, ombor, buyurtma, jo'natma, qarz va to'lov hisob-kitobi.</li>
+    <li>Yetkazib berishni kuzatish: yuk qayerdaligini distribyutor va qabul qiluvchi do'kon ko'rishi uchun.</li>
+    <li>Xavfsizlik: ruxsatsiz kirish va firibgarlikni aniqlash (masalan, soxta GPS belgilari).</li>
+    <li>Xabarlar: sayt bildirishnomalari, ulagan bo'lsangiz — Telegram, kiritgan bo'lsangiz — email.</li>
+  </ul>
+  <p>Ma'lumotlaringiz <b>sotilmaydi</b> va reklama uchun uchinchi shaxslarga berilmaydi.</p>
+
+  <h2><span class="r">3</span> Kim ko'radi</h2>
+  <ul>
+    <li><b>Do'kon ma'lumotlari</b> (savdo, ombor, qarzdorlar) — do'kon egasi va u tasdiqlagan sotuvchilar.</li>
+    <li><b>Jo'natma va uning yo'li</b> — shu jo'natmaning distribyutori, haydovchisi va qabul qiluvchi do'kon.</li>
+    <li><b>Do'kon va distribyutor o'rtasidagi qarz</b> — faqat shu ikki tomon.</li>
+    <li><b>Mahsulot, narx va do'kon manzili</b> — ochiq: mijozlar va mehmonlar ko'radi.</li>
+    <li><b>Platforma administratori</b> — texnik yordam va qonun talabi bilan zarur bo'lganda.</li>
+  </ul>
+
+  <h2><span class="r">4</span> Tashqi xizmatlar</h2>
+  <table>
+    <tr><th style="width:32%;">Xizmat</th><th>Nima yuboriladi</th></tr>
+    <tr><td>Xarita (OpenStreetMap), marshrut (OSRM), manzil aniqlash (Nominatim)</td><td>Xaritani ochganingizda brauzeringiz
+      ko'rsatilayotgan hudud va marshrut nuqtalarining koordinatalarini so'raydi.</td></tr>
+    <tr><td>Telegram</td><td>Botni o'zingiz ulasangiz — hisobot va bildirishnoma matnlari.</td></tr>
+    <tr><td>Email xizmati</td><td>Email kiritsangiz — tasdiqlash kodi va parol tiklash xatlari.</td></tr>
+    <tr><td>AI tahlil</td><td>Do'kon egasi o'zi so'raganda — hisobotning umumiy raqamlari va do'kon nomi.
+      Xaridorlarning ismi va telefoni yuborilmaydi.</td></tr>
+    {% if ONLAYN_TOLOV %}    <tr><td>Payme, Click</td><td>Do'kon onlayn to'lasa — to'lov raqami va summasi. Karta ma'lumotlarini siz to'g'ridan-to'g'ri
+      Payme/Click sahifasida kiritasiz; Savdoyim ularni ko'rmaydi va saqlamaydi.</td></tr>{% endif %}
+    <tr><td>Open Food Facts</td><td>Barkod bazasida yo'q tovar skanerlanganda — faqat barkod raqami.</td></tr>
+  </table>
+
+  <h2><span class="r">5</span> Qayerda va qancha saqlanadi</h2>
+  <ul>
+    <li>Ma'lumotlar bazasi <b>O'zbekiston hududidagi serverda</b> saqlanadi; zaxira nusxalari ham shu yerda.</li>
+    <li>Haydovchi joylashuvi — <b>30 kun</b>, keyin avtomatik o'chiriladi.</li>
+    <li>Tizimdagi sessiya — 7 kun (yoki "Chiqish" bosilguncha).</li>
+    <li>Hisob ma'lumotlari — hisob o'chirilguncha. Savdo va hisob-kitob hujjatlari buxgalteriya va soliq talablari uchun
+      qonunda belgilangan muddat saqlanishi mumkin.</li>
+  </ul>
+
+  <h2><span class="r">6</span> Huquqlaringiz</h2>
+  <ul>
+    <li><b>Ko'rish va yuklab olish</b> — {% if user.is_authenticated %}<a href="{% url 'settings' %}#malumotlarim" style="color:var(--accent-matn, var(--accent));">Sozlamalar → Ma'lumotlarim</a>{% else %}Sozlamalar → Ma'lumotlarim{% endif %}.</li>
+    <li><b>Tuzatish</b> — ism, email va parolni Sozlamalarda o'zingiz o'zgartirasiz.</li>
+    <li><b>O'chirish</b> — Sozlamalar → Ma'lumotlarim → "Hisobimni o'chirishni so'rayman". Administrator ko'rib chiqadi.</li>
+    <li><b>Rozilikni qaytarib olish</b> — hisobni o'chirish so'rovi orqali.</li>
+    <li><b>Xaridor sifatida</b> (do'kon qarz daftaridagi ma'lumot) — avvalo shu do'kon egasiga murojaat qiling: ma'lumotni u kiritgan.</li>
+  </ul>
+
+  <h2><span class="r">7</span> Himoya</h2>
+  <p>Ulanish shifrlangan (HTTPS), parollar xeshlangan, kirishlar soni cheklangan, har bir foydalanuvchi faqat o'z roli va
+    do'koniga tegishli ma'lumotni ko'radi. Sotuvchi rad etilsa yoki parol o'zgarsa — barcha ochiq sessiyalari yopiladi.</p>
+
+  <h2><span class="r">8</span> O'zgarishlar va aloqa</h2>
+  <p>Siyosat o'zgarsa, shu sahifadagi sana yangilanadi; muhim o'zgarishlar haqida bildirishnoma yuboriladi.</p>
+  <div class="huq-eslatma"><i class="fas fa-envelope" style="color:var(--accent-matn, var(--accent));"></i>
+    {% if aloqa %}Savollar uchun: <b>{{ aloqa }}</b>{% else %}Savollar va so'rovlar uchun: Sozlamalar → Ma'lumotlarim bo'limi.{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+[Unit]
+Description=Savdoyim Telegram bot (hisobot + avto-hisobot rejalashtiruvchisi)
+After=network-online.target postgresql.service savdoyim.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=savdoyim
+Group=savdoyim
+WorkingDirectory=/srv/savdoyim/app
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# Sayt bilan bir xil sozlamalar (settings.py ham .env ni o'qiydi; bu systemd darajasida ham beradi)
+EnvironmentFile=-/srv/savdoyim/app/.env
+ExecStart=/srv/savdoyim/venv/bin/python manage.py telegram_bot
+# Internet uzilsa yoki Telegram javob bermasa — o'zi qayta ulanadi
+Restart=always
+RestartSec=10
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/savdoyim/app/logs /srv/savdoyim/app/.cache
+
+[Install]
+WantedBy=multi-user.target

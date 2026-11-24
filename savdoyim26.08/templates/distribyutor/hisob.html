@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load savdo_extras %}
+{% block title %}Do'konlar hisobi{% endblock %}
+{% block page_title %}Do'konlar hisobi{% endblock %}
+{% block page_sub %}Nasiya va to'lovlar — kim qancha qarz{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card warn">
+    <div class="stat-label"><i class="fas fa-hand-holding-dollar"></i> Jami qarz</div>
+    <div class="stat-value">{{ jami_qarz|pul }}</div>
+    <div class="stat-sub">so'm — do'konlardan olinadigan</div>
+  </div>
+  <div class="stat-card {% if jami_muddati_otgan %}warn{% else %}green{% endif %}">
+    <div class="stat-label"><i class="fas fa-clock"></i> Muddati o'tgan</div>
+    <div class="stat-value" {% if jami_muddati_otgan %}style="color:var(--danger);"{% endif %}>{{ jami_muddati_otgan|pul }}</div>
+    <div class="stat-sub">so'm — darhol undirish kerak</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label"><i class="fas fa-store"></i> Qarzdor do'konlar</div>
+    <div class="stat-value">{{ qarzdorlar_soni }}</div>
+    <div class="stat-sub">{{ qatorlar|length }} ta mijoz do'kondan</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><i class="fas fa-store"></i> Mijoz do'konlar</div>
+  <input type="search" class="form-control" aria-label="Do'kon qidirish" placeholder="Do'kon qidirish..." oninput="filtr(this.value)" style="margin-bottom:12px;max-width:320px;">
+  <div class="table-wrap">
+    <table id="hisobJadval">
+      <tr><th>Do'kon</th><th>Olgan tovar</th><th>To'lagan</th><th>Qarz</th><th>Muddati o'tgan</th><th></th></tr>
+      {% for q in qatorlar %}
+      <tr data-nomi="{{ q.dokon.dokon_nomi|lower }}">
+        <td>
+          <div style="font-weight:700;">{{ q.dokon.dokon_nomi }}</div>
+          {% if q.dokon.manzil %}<div style="font-size:11px;color:var(--text3);">{{ q.dokon.manzil|truncatechars:50 }}</div>{% endif %}
+        </td>
+        <td>{{ q.olgan|pul }}</td>
+        <td style="color:var(--accent3);">{{ q.tolagan|pul }}</td>
+        <td>
+          {% if q.qarz > 0 %}<span class="status status-red">{{ q.qarz|pul }}</span>
+          {% elif q.qarz < 0 %}<span class="status status-blue" title="Oldindan to'langan">Avans {{ q.qarz|pul|cut:"-" }}</span>
+          {% else %}<span class="status status-green"><i class="fas fa-check"></i> Hisob toza</span>{% endif %}
+        </td>
+        <td>{% if q.muddati_otgan %}<span class="status status-red">{{ q.muddati_otgan|pul }}</span>{% else %}<span style="color:var(--text3);">—</span>{% endif %}
+          {% if q.limit and q.qarz > q.limit %}<div style="font-size:11px;color:var(--danger);">limitdan oshgan</div>{% endif %}</td>
+        <td><a href="{% url 'distribyutor_hisob_dokon' q.dokon.id %}" class="btn btn-outline btn-sm"><i class="fas fa-file-invoice"></i> Akt-sverka</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;padding:50px;color:var(--text3);">
+        <i class="fas fa-store" style="font-size:36px;display:block;margin-bottom:12px;opacity:.3;"></i>
+        Hali mijoz do'kon yo'q. Do'konlar sizga buyurtma bergach yoki jo'natma qabul qilgach shu yerda chiqadi.
+      </td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+<script>
+function filtr(q) {
+  q = q.trim().toLowerCase();
+  document.querySelectorAll('#hisobJadval tr[data-nomi]').forEach(tr => {
+    tr.style.display = !q || tr.dataset.nomi.includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

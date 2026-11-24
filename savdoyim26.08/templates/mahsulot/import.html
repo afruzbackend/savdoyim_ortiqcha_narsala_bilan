@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Excel import{% endblock %}
+{% block page_title %}Excel / CSV import{% endblock %}
+{% block page_sub %}Mahsulotlarni bir yo'la qo'shish{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:620px;">
+  <div class="card-title"><i class="fas fa-file-excel" style="color:var(--accent3);"></i> Fayldan mahsulot qo'shish</div>
+
+  <p style="font-size:13.5px;color:var(--text2);margin-bottom:14px;line-height:1.6;">
+    Excel (.xlsx) yoki CSV fayl yuklang. <b>Birinchi qator — sarlavha</b> bo'lishi kerak.
+    Ustunlar (tartib muhim emas, nom bo'yicha topiladi):
+  </p>
+
+  <div style="overflow-x:auto;margin-bottom:16px;">
+    <table style="font-size:12.5px;">
+      <tr>
+        <th>nomi *</th><th>narx *</th><th>tannarx</th><th>soni</th><th>barkod</th><th>kategoriya</th><th>birlik</th><th>plu</th>
+      </tr>
+      <tr>
+        <td>Coca-Cola 0.5L</td><td>8000</td><td>6500</td><td>50</td><td>4780069000154</td><td>ichimliklar</td><td>dona</td><td></td>
+      </tr>
+      <tr>
+        <td>Non</td><td>3000</td><td>2500</td><td>100</td><td></td><td>non</td><td>dona</td><td></td>
+      </tr>
+      <tr>
+        <td>Olma</td><td>18000</td><td>14000</td><td>40</td><td></td><td>meva</td><td>kg</td><td>111</td>
+      </tr>
+    </table>
+  </div>
+  <div style="font-size:12px;color:var(--text3);margin-bottom:18px;">
+    <i class="fas fa-circle-info"></i> Faqat <b>nomi</b> va <b>narx</b> majburiy. Kategoriya bo'sh bo'lsa —
+    nomdan avtomatik aniqlanadi. Barkod bo'lsa — umumiy katalogga ham tushadi.<br>
+    <i class="fas fa-rotate"></i> <b>Faylni qayta yuklasangiz</b> — bor tovarlar (barkod yoki nom bo'yicha) <b>yangilanadi</b>,
+    takror yaratilmaydi. Narx ro'yxatini har hafta shu yo'l bilan yangilash mumkin.<br>
+    <i class="fas fa-scale-balanced"></i> <b>plu</b> — kg/litr tovarning tarozi raqami (bo'sh bo'lsa avtomatik beriladi).
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label">Excel yoki CSV fayl</label>
+      <input type="file" name="fayl" class="form-control" accept=".xlsx,.xls,.csv" required>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> Yuklash va qo'shish</button>
+      <a href="{% url 'mahsulot_royxat' %}" class="btn btn-outline">Bekor qilish</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

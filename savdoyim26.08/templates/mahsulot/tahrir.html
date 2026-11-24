@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% load savdo_extras static %}
+{% block title %}{{ mahsulot.nomi }} — tahrir{% endblock %}
+{% block page_title %}Mahsulotni tahrirlash{% endblock %}
+{% block page_sub %}{{ mahsulot.nomi }}{% endblock %}
+{% block content %}
+<style>
+.th-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media(max-width:560px){ .th-grid{ grid-template-columns:1fr; } }
+.th-full{ grid-column:1/-1; }
+.margin-box{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  margin-top:4px; padding:13px 16px; border-radius:12px; border:1px solid var(--border); background:var(--bg3); }
+.margin-box .m-lbl{ font-size:12.5px; color:var(--text3); }
+.margin-box .m-val{ font-size:18px; font-weight:800; }
+.m-up{ color:var(--accent3); } .m-down{ color:var(--danger); } .m-zero{ color:var(--text3); }
+.faol-row{ display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px solid var(--border);
+  border-radius:10px; background:var(--bg3); }
+.faol-row input{ width:18px; height:18px; accent-color:var(--accent); }
+.nt-up{ color:var(--danger); font-weight:700; } .nt-down{ color:var(--accent3); font-weight:700; }
+.th-rasm{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+.th-rasm-kor{ width:96px; height:96px; border-radius:14px; overflow:hidden; background:var(--bg3); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; color:var(--text3); font-size:28px; flex-shrink:0; }
+.th-rasm-kor img{ width:100%; height:100%; object-fit:cover; }
+/* Flatpickr — sayt mavzusiga moslangan sana tanlagich */
+.flatpickr-calendar{ background:var(--card) !important; border:1px solid var(--border) !important; box-shadow:var(--shadow-lg) !important; border-radius:14px !important; font-family:inherit; }
+.flatpickr-calendar:before, .flatpickr-calendar:after{ display:none; }
+.flatpickr-month, .flatpickr-current-month .flatpickr-monthDropdown-months, .flatpickr-current-month input.cur-year{ color:var(--text) !important; fill:var(--text) !important; }
+.flatpickr-current-month .flatpickr-monthDropdown-months{ background:transparent; }
+.flatpickr-weekday{ color:var(--text3) !important; background:transparent !important; }
+.flatpickr-day{ color:var(--text2) !important; border-radius:8px !important; }
+.flatpickr-day.today{ border-color:var(--accent) !important; }
+.flatpickr-day:hover{ background:var(--bg3) !important; }
+.flatpickr-day.selected, .flatpickr-day.selected:hover{ background:var(--accent) !important; border-color:var(--accent) !important; color:#fff !important; }
+.flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay{ color:var(--text3) !important; opacity:.35; }
+.flatpickr-time{ border-top:1px solid var(--border) !important; }
+.flatpickr-time input, .flatpickr-time .flatpickr-time-separator{ color:var(--text) !important; }
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .margin-box .m-lbl { font-size: 13.5px; }
+}
+/* /telefon */
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" integrity="sha512-MQXduO8IQnJVq1qmySpN87QQkiR1bZHtorbJBD0tzy7/0U9+YIC93QWHeGTEoojMVHWWNkoCp8V6OzVSYrX0oQ==" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+<div class="card" style="max-width:680px;">
+  <form method="post" action="{% url 'mahsulot_tahrir' mahsulot.id %}" enctype="multipart/form-data" id="thForm">
+    {% csrf_token %}
+    <div class="th-grid">
+      <div class="form-group th-full">
+        <label class="form-label" for="nomiInp">Mahsulot nomi</label>
+        <input type="text" name="nomi" id="nomiInp" class="form-control" value="{{ mahsulot.nomi }}" required maxlength="200">
+      </div>
+
+      <!-- Birlik birinchi: miqdor va narx shu birlikda -->
+      <div class="form-group">
+        <label class="form-label" for="thBirlik">O'lchov birligi</label>
+        <select name="birlik" id="thBirlik" class="form-control" data-birlik-tanlov onchange="birlikYoz(this.value)">
+          {% for kod, nom in birlik_tanlovlari %}
+          <option value="{{ kod }}" {% if mahsulot.birlik == kod %}selected{% endif %}>{{ nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% if not mahsulot.dokon_id %}
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-box" style="color:var(--accent-matn, var(--accent));"></i> 1 ta blok/quti/qopda nechta dona</label>
+        <input type="number" name="qadoqdagi_soni" class="form-control" min="1" max="10000" step="1" value="{{ mahsulot.qadoqdagi_soni }}">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Faqat birlik blok/quti/qop bo'lsa ishlatiladi — do'kon qabul qilganda donaga aylantiriladi.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-boxes-stacked" style="color:var(--accent-matn, var(--accent));"></i> Ombordagi miqdori <span class="birlik-yoz" data-shakl="({b})">({{ mahsulot.birlik|default:'dona' }})</span></label>
+        <input type="number" name="soni" class="form-control" data-miqdor min="0" step="any" value="{{ mahsulot.soni|son }}">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">Kirim uchun "Kirim" bo'limidan foydalaning — tannarx tarixi saqlanadi.</div>
+      </div>
+      {% endif %}
+      {% if mahsulot.dokon_id %}
+      <div class="form-group">
+        <label class="form-label"><i class="fas fa-scale-balanced" style="color:var(--accent2);"></i> Tarozi raqami (PLU) <span style="color:var(--text3);font-weight:400;">— faqat kg/litr</span></label>
+        <input type="text" name="plu" class="form-control" inputmode="numeric" maxlength="5"
+               value="{{ mahsulot.plu|default:'' }}" placeholder="Avtomatik" oninput="this.value=this.value.replace(/\D/g,'')">
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label class="form-label">Minimum <span class="birlik-yoz" data-shakl="({b})">({{ mahsulot.birlik|default:'dona' }})</span> — kam qolsa ogohlantiradi</label>
+        <input type="number" name="minimum_son" class="form-control" data-miqdor min="0" step="any" value="{{ mahsulot.minimum_son|son }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="narxInp">Sotuv narxi <span class="birlik-yoz" data-shakl="— 1 {b}">— 1 {{ mahsulot.birlik|default:'dona' }}</span>, UZS</label>
+        <input type="number" name="narx" id="narxInp" class="form-control" min="0" step="any"
+               value="{{ mahsulot.narx|floatformat:0 }}" oninput="marginHisob()">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="sotibInp">Tannarx / sotib olish (UZS)</label>
+        <input type="number" name="sotib_olish_narxi" id="sotibInp" class="form-control" min="0" step="any"
+               value="{{ mahsulot.sotib_olish_narxi|floatformat:0 }}" oninput="marginHisob()">
+      </div>
+
+      <div class="th-full">
+        <div class="margin-box">
+          <div>
+            <div class="m-lbl">Bir <span class="birlik-yoz" data-shakl="{b}">{{ mahsulot.birlik|default:'dona' }}</span> foyda</div>
+            <div class="m-val" id="foydaVal">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="m-lbl">Ustama (margin)</div>
+            <div class="m-val" id="marginVal">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Avval turi, keyin shu turga mos hajm (ichimlik: 0.25 / 0.33 / 0.5 / 1 L ...) -->
+      <div class="form-group th-full">
+        <label class="form-label" for="katSel">Mahsulot turi</label>
+        <select name="kategoriya" id="katSel" class="form-control">
+          <option value="">— Tanlanmagan —</option>
+          {% for k in kategoriyalar %}<option value="{{ k.nomi }}" {% if mahsulot.kategoriya_id == k.id %}selected{% endif %}>{{ k }}</option>{% endfor %}
+        </select>
+        <div id="hajmBox" hidden style="margin-top:10px;">
+          <div style="font-size:12.5px;color:var(--text3);">Hajmi — tanlasangiz nomga yoziladi, boshqasini bossangiz almashadi:</div>
+          <div class="hajm-chiplar" id="hajmChiplar"></div>
+        </div>
+      </div>
+
+      <div class="form-group th-full">
+        <label class="form-label" for="barkodInp">Barkod{% if not mahsulot.dokon_id %} <span style="color:var(--danger);">*</span>{% endif %}</label>
+        <input type="text" name="barkod" id="barkodInp" class="form-control" value="{{ mahsulot.barkod|default:'' }}"
+               placeholder="4870000000000" maxlength="50" autocomplete="off" {% if not mahsulot.dokon_id %}required{% endif %}
+               onkeydown="if(event.key==='Enter'){event.preventDefault();}">
+        {% if not mahsulot.dokon_id and not mahsulot.barkod %}<div style="font-size:12px;color:var(--danger);margin-top:5px;"><i class="fas fa-triangle-exclamation"></i> Barkodsiz tovarni jo'natib bo'lmaydi — barkodni skanerlang yoki yozing.</div>{% endif %}
+      </div>
+
+      <div class="form-group th-full">
+        <label class="form-label">Rasm</label>
+        <div class="th-rasm">
+          <div class="th-rasm-kor" id="rasmKor">{% if mahsulot.rasm %}<img src="{{ mahsulot.rasm.url }}" alt="">{% else %}<i class="fas fa-image"></i>{% endif %}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;"><i class="fas fa-camera"></i> {% if mahsulot.rasm %}Almashtirish{% else %}Rasm qo'shish{% endif %}
+              <input type="file" name="rasm" id="rasmInp" accept="image/*" hidden></label>
+            {% if mahsulot.rasm %}<button type="button" class="btn btn-outline btn-sm" id="rasmOchirBtn" style="color:var(--danger);"><i class="fas fa-trash"></i> O'chirish</button>{% endif %}
+            <input type="hidden" name="rasm_ochir" id="rasmOchir" value="">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">IKPU (MXIK) kodi <span style="color:var(--text3);font-weight:400;">— 17 raqam</span></label>
+        <input type="text" name="ikpu" class="form-control" maxlength="17" inputmode="numeric"
+               value="{{ mahsulot.ikpu }}" placeholder="tasnif.soliq.uz dan">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="yaroqInp">Yaroqlilik muddati <span style="color:var(--text3);font-weight:400;">— bo'sh = cheksiz</span></label>
+        <input type="text" name="yaroqlilik_muddati" id="yaroqInp" class="form-control" autocomplete="off" readonly
+               value="{% if mahsulot.yaroqlilik_muddati %}{{ mahsulot.yaroqlilik_muddati|date:'Y-m-d\TH:i' }}{% endif %}" placeholder="Sana tanlang">
+      </div>
+
+      <div class="form-group th-full">
+        <label class="faol-row">
+          <input type="checkbox" name="faol" {% if mahsulot.faol %}checked{% endif %}>
+          <span>Faol (kassada va do'konda ko'rinadi)</span>
+        </label>
+      </div>
+
+      <div class="th-full" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i> Saqlash</button>
+        <a href="{% url 'mahsulot_royxat' %}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Ro'yxatga</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Narx tarixi -->
+<div class="card" style="max-width:680px;">
+  <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Narx tarixi</div>
+  {% if tarix %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Sana</th><th>Sotuv narxi</th><th>Tannarx</th><th>Kim</th></tr>
+      {% for t in tarix %}
+      <tr>
+        <td style="white-space:nowrap;color:var(--text3);font-size:13px;">{{ t.sana|date:"d.m.Y H:i" }}</td>
+        <td>
+          {% if t.narx_ozgardi %}
+            <span style="color:var(--text3);">{{ t.eski_narx|pul }}</span>
+            <i class="fas fa-arrow-right" style="font-size:10px;color:var(--text3);"></i>
+            <span class="{% if t.yangi_narx > t.eski_narx %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_narx|pul }}</span>
+          {% else %}
+            <span style="color:var(--text3);">{{ t.yangi_narx|pul }}</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if t.sotib_ozgardi %}
+            <span style="color:var(--text3);">{{ t.eski_sotib|pul }}</span>
+            <i class="fas fa-arrow-right" style="font-size:10px;color:var(--text3);"></i>
+            <span class="{% if t.yangi_sotib > t.eski_sotib %}nt-up{% else %}nt-down{% endif %}">{{ t.yangi_sotib|pul }}</span>
+          {% else %}
+            <span style="color:var(--text3);">{{ t.yangi_sotib|pul }}</span>
+          {% endif %}
+        </td>
+        <td style="font-size:13px;color:var(--text2);">{% if t.kim %}{{ t.kim.first_name|default:t.kim.username }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:26px;color:var(--text3);">
+    <i class="fas fa-tag" style="font-size:26px;opacity:.5;"></i>
+    <div style="margin-top:8px;">Hali narx o'zgartirilmagan.</div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js" integrity="sha512-K/oyQtMXpxI4+K0W7H25UopjM8pzq0yrVdFdG21Fh5dBe91I40pDd9A4lzNlHPHBIP2cwZuoxaUSX0GJSObvGA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{% static 'hajm.js' %}?v=20261103"></script>
+<script>
+function birlikYoz(v){
+  document.querySelectorAll('.birlik-yoz').forEach(el => { el.textContent = el.dataset.shakl.replace('{b}', v || 'dona'); });
+}
+// Turi -> hajm chiplari (nomdagi hajm almashtiriladi: "Pepsi 1 L" -> "Pepsi 0.5 L")
+const nomiInp = document.getElementById('nomiInp'), katSel = document.getElementById('katSel');
+function hajmYangila(){
+  hajmChiplar(document.getElementById('hajmChiplar'), katSel.value, nomdanHajm(nomiInp.value), h => { nomiInp.value = nomgaHajm(nomiInp.value, h); });
+  document.getElementById('hajmBox').hidden = !(SV_HAJMLAR[katSel.value] || []).length;
+}
+katSel.addEventListener('change', hajmYangila);
+nomiInp.addEventListener('input', hajmYangila);
+hajmYangila();
+
+// Rasm: tanlanganda darhol ko'rinadi; "O'chirish" — saqlaganda rasm olib tashlanadi
+document.getElementById('rasmInp').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  document.getElementById('rasmOchir').value = '';
+  document.getElementById('rasmKor').innerHTML = `<img src="${escHtml(URL.createObjectURL(f))}" alt="">`;
+});
+const rasmOchirBtn = document.getElementById('rasmOchirBtn');
+if (rasmOchirBtn) rasmOchirBtn.addEventListener('click', () => {
+  document.getElementById('rasmOchir').value = '1';
+  document.getElementById('rasmInp').value = '';
+  document.getElementById('rasmKor').innerHTML = '<i class="fas fa-image"></i>';
+  showToast("Saqlaganingizda rasm o'chiriladi", 'info');
+});
+
+flatpickr('#yaroqInp', {
+  enableTime: true, time_24hr: true, dateFormat: 'Y-m-dTH:i', altInput: true, altFormat: 'd.m.Y — H:i',
+  altInputClass: 'form-control',
+  locale: {
+    weekdays: {shorthand: ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'],
+               longhand: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba']},
+    months: {shorthand: ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyun', 'Iyul', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'],
+             longhand: ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr']},
+    firstDayOfWeek: 1,
+  },
+  onReady: (_, __, fp) => {
+    // Muddatni olib tashlash tugmasi
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-outline btn-sm'; b.style.margin = '8px';
+    b.innerHTML = '<i class="fas fa-xmark"></i> Muddatsiz';
+    b.addEventListener('click', () => { fp.clear(); fp.close(); });
+    fp.calendarContainer.appendChild(b);
+  },
+});
+
+function marginHisob(){
+  var narx = parseFloat(document.getElementById('narxInp').value) || 0;
+  var sotib = parseFloat(document.getElementById('sotibInp').value) || 0;
+  var foyda = narx - sotib;
+  var fv = document.getElementById('foydaVal');
+  var mv = document.getElementById('marginVal');
+  fv.textContent = foyda.toLocaleString('ru-RU') + ' UZS';
+  fv.className = 'm-val ' + (foyda > 0 ? 'm-up' : (foyda < 0 ? 'm-down' : 'm-zero'));
+  if(sotib > 0){
+    var m = foyda / sotib * 100;
+    mv.textContent = (m > 0 ? '+' : '') + m.toFixed(1) + '%';
+    mv.className = 'm-val ' + (m > 0 ? 'm-up' : (m < 0 ? 'm-down' : 'm-zero'));
+  } else {
+    mv.textContent = '—'; mv.className = 'm-val m-zero';
+  }
+}
+marginHisob();
+</script>
+{% endblock %}

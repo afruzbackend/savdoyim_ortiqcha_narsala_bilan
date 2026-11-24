@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Karta bog'lash{% endblock %}
+{% block page_title %}Karta bog'lash{% endblock %}
+{% block page_sub %}Obuna har oy shu kartadan avtomatik to'lanadi{% endblock %}
+{% block content %}
+{% include 'obuna/_uslub.html' %}
+<div class="card" style="max-width:520px;">
+  {% if not payme_ulangan %}
+  <div class="alert alert-info"><i class="fas fa-info-circle"></i> Karta bog'lash hali ulanmagan. Administrator bilan bog'laning.</div>
+  {% else %}
+  {% if obuna.karta_bor %}<div style="font-size:13px;color:var(--text2);margin-bottom:14px;">Hozirgi karta: <b>{{ obuna.karta_raqam }}</b> — yangi karta bog'lansa, u almashtiriladi.</div>{% endif %}
+  {% url 'obuna' as keyingi %}
+  {% include 'obuna/_karta_forma.html' with keyingi=keyingi %}
+  {% endif %}
+  <a href="{% url 'obuna' %}" class="btn btn-outline btn-sm" style="margin-top:14px;"><i class="fas fa-arrow-left"></i> Obunaga qaytish</a>
+</div>
+{% endblock %}

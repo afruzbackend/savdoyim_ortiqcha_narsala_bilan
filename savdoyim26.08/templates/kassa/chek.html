@@ -1,0 +1,261 @@
+{% load static %}
+{% load savdo_extras %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+<title>Chek #{{ chek.id }} — Savdoyim</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:#eef2f8; color:#0f172a;
+         min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:20px; }
+  .chek { background:#fff; width:100%; max-width:400px; border-radius:16px;
+          box-shadow:0 10px 40px rgba(0,0,0,0.12); overflow:hidden; }
+  .chek-top { background:linear-gradient(135deg,#e8701a,#c06318); color:#fff; padding:22px 20px; text-align:center; }
+  .chek-top .logo { font-size:22px; font-weight:800; letter-spacing:-0.5px; }
+  .chek-top .dokon { font-size:14px; opacity:0.92; margin-top:4px; }
+  .chek-top .meta { font-size:12px; opacity:0.8; margin-top:8px; }
+  .chek-body { padding:18px 20px; }
+  .row { display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+         padding:8px 0; border-bottom:1px dashed #e2e8f0; font-size:14px; }
+  .row .nomi { flex:1; }
+  .row .qty { color:#64748b; font-size:12px; }
+  .row .summa { font-weight:700; white-space:nowrap; }
+  .totals { margin-top:12px; padding-top:12px; border-top:2px solid #0f172a; }
+  .totals .t { display:flex; justify-content:space-between; font-size:14px; padding:4px 0; }
+  .totals .grand { font-size:19px; font-weight:800; color:#e8701a; padding-top:6px; }
+  .pay { display:inline-block; margin-top:10px; padding:5px 14px; border-radius:20px;
+         font-size:13px; font-weight:700; background:#fff1e6; color:#e8701a; }
+  .qr-box { text-align:center; padding:18px 20px; background:#f8fafc; border-top:1px solid #e2e8f0; }
+  .qr-box img { width:170px; height:170px; }
+  .qr-box .qr-txt { font-size:12.5px; color:#475569; margin-top:8px; line-height:1.5; }
+  .soliq { font-size:11.5px; color:#94a3b8; margin-top:6px; }
+  .actions { display:flex; gap:10px; padding:16px 20px; }
+  .btn { flex:1; text-align:center; padding:11px; border-radius:10px; text-decoration:none;
+         font-weight:600; font-size:14px; cursor:pointer; border:none; font-family:inherit; }
+  .btn-p { background:#e8701a; color:#fff; }
+  .btn-o { background:#eef2f8; color:#334155; border:1px solid #d1daf0; }
+  .foot { text-align:center; font-size:11px; color:#94a3b8; padding:0 20px 18px; }
+  .olcham { display:flex; gap:6px; justify-content:center; padding:0 20px 12px; font-size:12.5px; color:#475569; align-items:center; }
+  .olcham button { border:1px solid #d1daf0; background:#fff; border-radius:8px; padding:5px 12px; cursor:pointer; font-family:inherit; }
+  .olcham button.on { background:#e8701a; color:#fff; border-color:#e8701a; }
+
+  /* ── Termal printer cheki (58/80 mm) — faqat chop etishda ko'rinadi ── */
+  .termal { display:none; }
+  @media print {
+    body { background:#fff; padding:0; display:block; min-height:0; }
+    .chek { display:none; }
+    .termal { display:block; width:var(--chek-en, 72mm); margin:0 auto; color:#000;
+              font-family:'Courier New',monospace; font-size:var(--chek-shrift, 12px); line-height:1.3; }
+    .termal .m { text-align:center; }
+    .termal .b { font-weight:700; }
+    .termal .katta { font-size:1.35em; }
+    .termal .chiz { border-top:1px dashed #000; margin:4px 0; }
+    .termal .q { display:flex; justify-content:space-between; gap:6px; }
+    .termal .q span:last-child { white-space:nowrap; }
+    .termal .ikpu { font-size:.85em; }
+    .termal img { width:28mm; height:28mm; display:block; margin:4px auto; }
+  }
+  /* Til tanlagich (i18n.js) — chekda ixcham; chop etishda ko'rinmaydi */
+  .lang-switch { position:fixed; top:12px; right:12px; z-index:50; display:inline-flex; gap:3px; padding:3px;
+                 background:#fff; border:1px solid #e3e6ec; border-radius:999px; box-shadow:0 4px 14px rgba(0,0,0,.10); }
+  .lang-btn { display:inline-flex; align-items:center; gap:5px; padding:4px 8px 4px 6px; border:none; background:transparent;
+              border-radius:999px; cursor:pointer; font:700 11px inherit; color:#555; }
+  .lang-btn.active { background:#e8701a; color:#fff; }
+  .lang-flag { display:inline-flex; line-height:0; border-radius:3px; overflow:hidden; }
+  @media print { .lang-switch { display:none !important; } }
+</style>
+</head>
+<body>
+<div class="chek">
+  <div class="chek-top">
+    <div class="logo">🧾 Savdoyim</div>
+    <div class="dokon">{{ chek.dokon.dokon_nomi|default:"Do'kon" }}</div>
+    <div class="meta">Chek #{{ chek.id }} · {{ chek.yaratilgan|date:"d.m.Y H:i" }}</div>
+  </div>
+
+  <div class="chek-body">
+    {% for item in items %}
+    <div class="row">
+      <div>
+        <div class="nomi">{{ item.mahsulot_nomi }}</div>
+        <div class="qty">{{ item.soni|son }}{% if item.mahsulot and item.mahsulot.kasrli %} {{ item.mahsulot.birlik }}{% endif %} × {{ item.narx|pul }} so'm</div>
+      </div>
+      <div class="summa">{{ item.jami|pul }}</div>
+    </div>
+    {% endfor %}
+
+    <div class="totals">
+      {% if chek.chegirma %}
+      <div class="t"><span>Chegirma</span><span>−{{ chek.chegirma|pul }} so'm</span></div>
+      {% endif %}
+      <div class="t grand"><span>JAMI</span><span>{{ chek.jami|pul }} so'm</span></div>
+      {% if chek.qaytim %}
+      <div class="t"><span>Qaytim</span><span>{{ chek.qaytim|pul }} so'm</span></div>
+      {% endif %}
+      {% if chek.qaytarilgan_summa %}
+      <div class="t" style="color:#dc2626;font-weight:600;"><span>↩️ Qaytarilgan</span><span>−{{ chek.qaytarilgan_summa|pul }} so'm</span></div>
+      {% endif %}
+      <span class="pay">{{ chek.get_tolash_turi_display }}</span>
+      {% if chek.qaytarish_holati == 'toliq' %}
+      <span class="pay" style="background:#fee2e2;color:#dc2626;">To'liq qaytarilgan</span>
+      {% elif chek.qaytarish_holati == 'qisman' %}
+      <span class="pay" style="background:#fef3c7;color:#b45309;">Qisman qaytarilgan</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="qr-box">
+    {% if qr %}
+    <img src="{{ qr }}" alt="QR chek">
+    <div class="qr-txt">Chekni saqlash uchun QR kodni skanerlang</div>
+    {% endif %}
+    <div class="soliq">Bu FISKAL CHEK EMAS. Rasmiy soliq cheki do'konning onlayn kassasidan beriladi.</div>
+  </div>
+
+  <div class="olcham">
+    Printer eni:
+    <button type="button" data-en="58" onclick="chekEn(58)">58 mm</button>
+    <button type="button" data-en="80" onclick="chekEn(80)">80 mm</button>
+  </div>
+
+  <div class="actions" style="display:flex;flex-direction:column;gap:8px;">
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-p" onclick="window.print()"><i class="fas fa-print"></i> Chop etish</button>
+      <button class="btn" style="background:#2563eb;color:#fff;" onclick="bluetoothChopEt()"><i class="fas fa-bluetooth"></i> Bluetooth</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-o" onclick="chekUlash()"><i class="fas fa-share-nodes"></i> Chekni ulashish (Telegram)</button>
+      <a class="btn btn-o" href="{% url 'kassa' %}">Yangi savdo</a>
+    </div>
+  </div>
+
+  <div class="foot">© 2026 Savdoyim · raqamli chek</div>
+</div>
+
+<!-- ═══ Termal chek (58/80 mm) — chop etish uchun ═══ -->
+<div class="termal">
+  <div class="m b katta">{{ chek.dokon.dokon_nomi|default:"Do'kon" }}</div>
+  {% if chek.dokon.manzil %}<div class="m">{{ chek.dokon.manzil }}</div>{% endif %}
+  {% if chek.dokon.soliq_raqami %}<div class="m">STIR: {{ chek.dokon.soliq_raqami }}</div>{% endif %}
+  <div class="chiz"></div>
+  <div class="q"><span>Chek #{{ chek.id }}</span><span>{{ chek.yaratilgan|date:"d.m.Y H:i" }}</span></div>
+  {% if chek.sotuvchi %}<div>Kassir: {{ chek.sotuvchi.first_name|default:chek.sotuvchi.username }}</div>{% endif %}
+  <div class="chiz"></div>
+  {% for item in items %}
+  <div>{{ item.mahsulot_nomi }}</div>
+  {% if item.ikpu %}<div class="ikpu">IKPU: {{ item.ikpu }}</div>{% endif %}
+  <div class="q"><span>{{ item.soni|son }}{% if item.mahsulot and item.mahsulot.kasrli %} {{ item.mahsulot.birlik }}{% endif %} x {{ item.narx|pul }}</span><span>{{ item.jami|pul }}</span></div>
+  {% endfor %}
+  <div class="chiz"></div>
+  {% if chek.chegirma %}<div class="q"><span>Chegirma</span><span>-{{ chek.chegirma|pul }}</span></div>{% endif %}
+  <div class="q b katta"><span>JAMI</span><span>{{ chek.jami|pul }} so'm</span></div>
+  <div class="q"><span>To'lov</span><span>{{ chek.get_tolash_turi_display }}</span></div>
+  {% if chek.qaytim %}<div class="q"><span>Qaytim</span><span>{{ chek.qaytim|pul }}</span></div>{% endif %}
+  {% if chek.qaytarilgan_summa %}<div class="q"><span>Qaytarilgan</span><span>-{{ chek.qaytarilgan_summa|pul }}</span></div>{% endif %}
+  <div class="chiz"></div>
+  {% if qr %}<img src="{{ qr }}" alt="QR">{% endif %}
+  <div class="m b">FISKAL CHEK EMAS</div>
+  <div class="m">Rasmiy soliq cheki onlayn kassadan beriladi</div>
+  <div class="m">Xaridingiz uchun rahmat!</div>
+</div>
+
+<script>
+// Printer eni (58/80 mm) — qurilmada eslab qolinadi
+function chekEn(en){
+  en = (en === 58) ? 58 : 80;
+  try { localStorage.setItem('chek_en', en); } catch(e) {}
+  let st = document.getElementById('chekPage');
+  if(!st){ st = document.createElement('style'); st.id = 'chekPage'; document.head.appendChild(st); }
+  // Qog'oz eni 58 mm -> chop maydoni ~48 mm; 80 mm -> ~72 mm
+  st.textContent = '@page{size:' + en + 'mm auto;margin:2mm 3mm;} :root{--chek-en:' + (en === 58 ? '48mm' : '72mm') +
+                   ';--chek-shrift:' + (en === 58 ? '10.5px' : '12px') + ';}';
+  document.querySelectorAll('.olcham button').forEach(b => b.classList.toggle('on', Number(b.dataset.en) === en));
+}
+let _en = 80;
+try { _en = Number(localStorage.getItem('chek_en')) || 80; } catch(e) {}
+chekEn(_en);
+
+// Chekni Telegram yoki boshqa ilovalarga matn sifatida ulashish (bepul)
+function chekUlash(){
+  const matn = `🧾 SAVDOYIM CHEK #{{ chek.id }}
+🏪 {{ chek.dokon.dokon_nomi|default:"Do'kon" }}
+📅 {{ chek.yaratilgan|date:"d.m.Y H:i" }}
+--------------------------------
+{% for item in items %}• {{ item.mahsulot_nomi }}: {{ item.soni|son }} x {{ item.narx|pul }} = {{ item.jami|pul }} so'm
+{% endfor %}--------------------------------
+JAMI: {{ chek.jami|pul }} so'm
+To'lov: {{ chek.get_tolash_turi_display }}
+{% if chek.qaytim %}Qaytim: {{ chek.qaytim|pul }} so'm
+{% endif %}
+Xaridingiz uchun rahmat!`;
+
+  if(navigator.share){
+    navigator.share({title: "Chek #{{ chek.id }}", text: matn}).catch(() => {});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(matn).then(() => alert("Chek matni nusxalandi! Telegramga qo'yishingiz mumkin."));
+  } else {
+    alert("Chek:\n" + matn);
+  }
+}
+
+// Bluetooth termal printerga to'g'ridan-to'g'ri chop etish (ESC/POS)
+async function bluetoothChopEt(){
+  if(!navigator.bluetooth){
+    alert("Ushbu brauzerda to'g'ridan-to'g'ri Bluetooth qo'llab-quvvatlanmaydi. Tepadagi 'Chop etish' tugmasidan foydalaning.");
+    window.print();
+    return;
+  }
+  try{
+    const qurilma = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [
+        '000018f0-0000-1000-8000-00805f9b34fb', // Standard POS printer service
+        'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+      ]
+    });
+    const server = await qurilma.gatt.connect();
+    // Hizmatlarni olish
+    let service, char;
+    for(const sId of ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '49535343-fe7d-4ae5-8fa9-9fafd205e455']){
+      try{ service = await server.getPrimaryService(sId); if(service) break; }catch(_){}
+    }
+    if(service){
+      const chars = await service.getCharacteristics();
+      char = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
+    }
+    if(!char){
+      alert("Bluetooth printer xizmati topilmadi. Tizim orqali chop etilmoqda.");
+      window.print();
+      return;
+    }
+    // ESC/POS buyruqlarini yig'ish (UTF-8)
+    const enc = new TextEncoder();
+    const init = new Uint8Array([0x1B, 0x40, 0x1B, 0x61, 0x01]); // Reset + Center
+    const cut = new Uint8Array([0x1D, 0x56, 0x41, 0x03]);        // Cut paper
+    const matnBytes = enc.encode("\n" + "{{ chek.dokon.dokon_nomi|default:'Savdoyim' }}\n" +
+                                 "Chek #{{ chek.id }} · {{ chek.yaratilgan|date:'d.m.Y H:i' }}\n" +
+                                 "--------------------------------\n" +
+                                 "{% for item in items %}{{ item.mahsulot_nomi }}\n  {{ item.soni|son }} x {{ item.narx|pul }} = {{ item.jami|pul }}\n{% endfor %}" +
+                                 "--------------------------------\n" +
+                                 "JAMI: {{ chek.jami|pul }} UZS\n\n\n");
+    await char.writeValue(init);
+    await char.writeValue(matnBytes);
+    await char.writeValue(cut);
+    alert("Chek Bluetooth printerga yuborildi!");
+  }catch(e){
+    if(e.name !== 'NotFoundError'){
+      alert("Bluetooth xatosi: " + e.message + "\nTizim orqali chop etiladi.");
+      window.print();
+    }
+  }
+}
+// ?print=1 bo'lsa darhol chop etish oynasi (kassadan avtomatik chop uchun)
+if (new URLSearchParams(location.search).get('print') === '1') window.addEventListener('load', () => setTimeout(() => window.print(), 300));
+</script>
+<script src="{% static 'i18n.js' %}" defer></script>
+</body>
+</html>

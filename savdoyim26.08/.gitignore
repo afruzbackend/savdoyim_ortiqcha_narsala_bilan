@@ -1,0 +1,49 @@
+# Maxfiy sozlamalar — HECH QACHON git'ga tushmasin (SECRET_KEY, DB parol,
+# bot token, Payme/Click/MyID kalitlari shu faylda)
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Ma'lumotlar bazasi / media / statik
+db.sqlite3
+/media/
+/staticfiles/
+backups/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Fayl kesh (login/kod cheklovlari)
+.cache/
+
+# Loglar
+logs/
+*.log
+
+# Lokal zaxira/vaqtinchalik
+*.sqlite3-journal
+*.bak
+
+# .env zaxiralari (deploy/postgres_lokal.py yaratadi)
+.env.*
+!.env.example
+
+# Lokal sinov akkauntlari (python manage.py test_akkauntlar)
+TEST_AKKAUNTLAR.txt
+
+# Katta CSV ma'lumotlar bazasi (serverda yuklanadi, git hajmini shishirmaslik uchun)
+barkodlar/*.csv
+
+# Promokodlar ro'yxati (maxfiy: bepul obuna beradi)
+PROMOKOD*.txt

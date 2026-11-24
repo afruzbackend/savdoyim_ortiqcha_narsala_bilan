@@ -1,0 +1,204 @@
+{% load static savdo_extras %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+<title>To'lov — {{ dokon_nomi }}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#eef2f8;color:#0f172a;min-height:100vh;
+       display:flex;justify-content:center;align-items:flex-start;padding:16px;}
+  .kt{background:#fff;width:100%;max-width:420px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.12);overflow:hidden;}
+  .kt-top{background:linear-gradient(135deg,#e8701a,#c06318);color:#fff;padding:18px 20px;text-align:center;}
+  .kt-top .dokon{font-size:15px;font-weight:700;opacity:.95;}
+  .kt-top .s-yorliq{font-size:12px;opacity:.85;margin-top:10px;letter-spacing:.6px;text-transform:uppercase;}
+  .kt-top .summa{font-size:34px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .kt-top .summa span{font-size:16px;font-weight:600;opacity:.85;}
+  .kt-body{padding:18px 20px 20px;}
+  .blok{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:12px;}
+  .blok .yorliq{font-size:12px;color:#64748b;font-weight:600;display:flex;justify-content:space-between;align-items:center;}
+  .blok .tur{font-size:11.5px;font-weight:700;color:#e8701a;background:#fff1e6;padding:2px 9px;border-radius:999px;}
+  .qator{display:flex;align-items:center;gap:10px;margin-top:6px;}
+  .qiymat{flex:1;min-width:0;font-size:clamp(16px,5.2vw,21px);font-weight:800;letter-spacing:.3px;
+          font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .egasi{font-size:15px;font-weight:700;margin-top:8px;}
+  .nusxa{flex:0 0 auto;border:1px solid #d1daf0;background:#eef2f8;color:#334155;border-radius:10px;padding:9px 12px;
+         font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;min-height:40px;}
+  .nusxa.ok{background:#dcfce7;border-color:#86efac;color:#15803d;}
+  .qadamlar{font-size:13.5px;color:#334155;line-height:1.65;margin:4px 0 14px 18px;}
+  .qadamlar b{color:#0f172a;}
+  .ilovalar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .ilova{display:flex;align-items:center;justify-content:center;height:52px;border:1px solid #e2e8f0;border-radius:12px;
+         background:#fff;text-decoration:none;cursor:pointer;}
+  .ilova img{height:26px;width:auto;display:block;}
+  .btn{display:block;width:100%;text-align:center;padding:14px;border-radius:12px;border:none;cursor:pointer;
+       font-family:inherit;font-weight:700;font-size:16px;}
+  .btn-p{background:#e8701a;color:#fff;}
+  .btn-p:disabled{opacity:.6;cursor:default;}
+  .btn-o{background:#eef2f8;color:#334155;border:1px solid #d1daf0;font-weight:600;font-size:14.5px;}
+  .tasdiq{display:none;border:1px solid #fed7aa;background:#fff7ed;border-radius:14px;padding:14px;margin-top:10px;}
+  .tasdiq.ochiq{display:block;}
+  .tasdiq p{font-size:14px;line-height:1.5;margin-bottom:12px;}
+  .tasdiq .ikki{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .holat{text-align:center;padding:22px 16px;border-radius:14px;margin-bottom:12px;}
+  .holat .ikon{font-size:38px;line-height:1;}
+  .holat h2{font-size:18px;margin:10px 0 6px;}
+  .holat p{font-size:13.5px;color:#475569;line-height:1.55;}
+  .holat.kut{background:#fff7ed;}
+  .holat.ok{background:#ecfdf5;}
+  .holat.xato{background:#fef2f2;}
+  .ayl{width:34px;height:34px;margin:0 auto;border-radius:50%;border:3px solid #e8701a;border-right-color:transparent;
+       animation:ayl .9s linear infinite;}
+  @keyframes ayl{to{transform:rotate(360deg);}}
+  @media (prefers-reduced-motion:reduce){.ayl{animation:none;}}
+  .ogoh{font-size:12.5px;color:#64748b;line-height:1.55;margin-top:12px;}
+  .xabar{background:#fef2f2;color:#b91c1c;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;}
+  .foot{text-align:center;font-size:11px;color:#94a3b8;padding:0 20px 16px;}
+  [hidden]{display:none !important;}
+
+/* telefon: mayda shriftlar kattalashtirildi (avto) */
+@media (max-width: 768px) {
+  .kt-top .s-yorliq { font-size: 13.5px; }
+  .blok .yorliq { font-size: 13.5px; }
+  .blok .tur { font-size: 13px; }
+  .ogoh { font-size: 13.5px; }
+  .foot { font-size: 13px; }
+}
+/* /telefon */
+</style>
+</head>
+<body>
+<div class="kt">
+  <div class="kt-top">
+    <div class="dokon">{{ dokon_nomi }}</div>
+    <div class="s-yorliq">To'lanadigan summa</div>
+    <div class="summa">{{ t.summa|pul }} <span>so'm</span></div>
+  </div>
+
+  <div class="kt-body">
+    {% if xato %}<div class="xabar" role="alert">{{ xato }}</div>{% endif %}
+
+    {# ── Holat bloklari (JS ham shularni almashtiradi) ── #}
+    <div class="holat kut" id="hTekshir" {% if t.holat != 'tekshirilmoqda' %}hidden{% endif %} role="status" aria-live="polite">
+      <div class="ayl" aria-hidden="true"></div>
+      <h2>Rahmat! Do'kon pulni tekshiryapti</h2>
+      <p>Sotuvchi pul kartaga tushganini ko'rishi bilan xaridingiz yakunlanadi. Sahifani yopmasangiz ham bo'ladi.</p>
+    </div>
+    <div class="holat ok" id="hTolandi" {% if t.holat != 'tolandi' %}hidden{% endif %}>
+      <div class="ikon" aria-hidden="true">✅</div>
+      <h2>To'lov qabul qilindi</h2>
+      <p>Do'kon pulingiz tushganini tasdiqladi. Xaridingiz uchun rahmat!</p>
+    </div>
+    <div class="holat xato" id="hBekor" {% if t.holat != 'bekor' %}hidden{% endif %}>
+      <div class="ikon" aria-hidden="true">✖️</div>
+      <h2>To'lov bekor qilindi</h2>
+      <p>Agar pul o'tkazgan bo'lsangiz — kassirga ayting va o'tkazma chekini ko'rsating.</p>
+    </div>
+    {% if muddati_otgan %}
+    <div class="holat xato">
+      <div class="ikon" aria-hidden="true">⏱</div>
+      <h2>To'lov muddati o'tdi</h2>
+      <p>Kassirdan yangi QR kod so'rang. Pul o'tkazgan bo'lsangiz — kassirga o'tkazma chekini ko'rsating.</p>
+    </div>
+    {% endif %}
+
+    {# ── To'lov ma'lumotlari: faqat to'lov kutilayotganda ── #}
+    <div id="tolovQism" {% if t.holat != 'kutilmoqda' or muddati_otgan %}hidden{% endif %}>
+      <div class="blok">
+        <div class="yorliq"><span>Karta raqami</span><span class="tur">{{ karta_turi }}</span></div>
+        <div class="qator">
+          <div class="qiymat" id="kartaMatn">{{ karta }}</div>
+          <button type="button" class="nusxa" data-nusxa="{{ karta_toza }}">Nusxa</button>
+        </div>
+        <div class="egasi">{{ t.karta_egasi }}</div>
+      </div>
+      <div class="blok">
+        <div class="yorliq"><span>Aniq summa</span></div>
+        <div class="qator">
+          <div class="qiymat">{{ t.summa|pul }} so'm</div>
+          <button type="button" class="nusxa" data-nusxa="{{ summa_toza }}">Nusxa</button>
+        </div>
+      </div>
+
+      <ol class="qadamlar">
+        <li>Karta raqamini <b>nusxa</b> qiling.</li>
+        <li>Payme, Click yoki bank ilovangizda <b>«Kartaga o'tkazma»</b> ni oching.</li>
+        <li>Raqamni qo'ying va ilova ko'rsatgan ism <b>{{ t.karta_egasi }}</b> ekanini tekshiring.</li>
+        <li>Aynan <b>{{ t.summa|pul }} so'm</b> o'tkazing, so'ng pastdagi <b>«To'ladim»</b> ni bosing.</li>
+      </ol>
+
+      <div class="ilovalar">
+        <a class="ilova" href="https://payme.uz/" data-ilova rel="noopener noreferrer" aria-label="Karta raqamini nusxalab Payme'ni ochish">
+          <img src="{% static 'img/tolov/payme-light.png' %}" alt="Payme"></a>
+        <a class="ilova" href="https://click.uz/" data-ilova rel="noopener noreferrer" aria-label="Karta raqamini nusxalab Click'ni ochish">
+          <img src="{% static 'img/tolov/click-light.svg' %}" alt="Click"></a>
+      </div>
+
+      <form method="post" id="toladimForma">{% csrf_token %}
+        <button type="button" class="btn btn-p" id="toladimBtn">To'ladim</button>
+        <div class="tasdiq" id="tasdiqQuti" role="alertdialog" aria-labelledby="tasdiqMatn">
+          <p id="tasdiqMatn">Haqiqatan ham <b>{{ t.summa|pul }} so'm</b> ni <b>{{ t.karta_egasi }}</b> kartasiga o'tkazdingizmi?
+            Do'kon pul tushganini tekshiradi.</p>
+          <div class="ikki">
+            <button type="submit" class="btn btn-p" id="haBtn">Ha, o'tkazdim</button>
+            <button type="button" class="btn btn-o" id="yoqBtn">Hali yo'q</button>
+          </div>
+        </div>
+      </form>
+      <div class="ogoh">Bu sahifa {{ muddat_daqiqa }} daqiqa amal qiladi. Pul to'g'ridan-to'g'ri do'kon kartasiga tushadi —
+        Savdoyim pulingizni ushlab turmaydi. Mablag'ni faqat shu sahifadagi kartaga o'tkazing.</div>
+    </div>
+  </div>
+  <div class="foot">Savdoyim · do'kon kassasi</div>
+</div>
+
+<script>
+(function(){
+  // Nusxa tugmalari (karta raqami / summa)
+  function nusxala(matn, btn){
+    const tayyor = () => { if (!btn) return; const eski = btn.textContent; btn.textContent = 'Nusxa olindi';
+      btn.classList.add('ok'); setTimeout(() => { btn.textContent = eski; btn.classList.remove('ok'); }, 1800); };
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(matn).then(tayyor).catch(() => {});
+    const ta = document.createElement('textarea');       // HTTP (lokal tarmoq) uchun zaxira usul
+    ta.value = matn; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); tayyor(); } catch (e) {}
+    ta.remove();
+  }
+  document.querySelectorAll('[data-nusxa]').forEach(b => b.addEventListener('click', () => nusxala(b.dataset.nusxa, b)));
+  // Ilova tugmasi: avval karta raqami nusxalanadi, keyin ilova/sayt ochiladi
+  document.querySelectorAll('[data-ilova]').forEach(a => a.addEventListener('click', () =>
+    nusxala('{{ karta_toza }}', document.querySelector('[data-nusxa]'))));
+
+  // "To'ladim" -> sahifa ichidagi tasdiq (brauzerning confirm oynasi emas)
+  const quti = document.getElementById('tasdiqQuti'), btn = document.getElementById('toladimBtn');
+  if (btn){
+    btn.addEventListener('click', () => { quti.classList.add('ochiq'); btn.hidden = true; document.getElementById('haBtn').focus(); });
+    document.getElementById('yoqBtn').addEventListener('click', () => { quti.classList.remove('ochiq'); btn.hidden = false; btn.focus(); });
+    document.getElementById('toladimForma').addEventListener('submit', () => { document.getElementById('haBtn').disabled = true; });
+  }
+
+  // Holatni kuzatish: do'kon tasdiqlasa/bekor qilsa — sahifa o'zi yangilanadi
+  let holat = '{{ t.holat }}';
+  function korsat(h){
+    holat = h;
+    document.getElementById('hTekshir').hidden = h !== 'tekshirilmoqda';
+    document.getElementById('hTolandi').hidden = h !== 'tolandi';
+    document.getElementById('hBekor').hidden = h !== 'bekor';
+    const q = document.getElementById('tolovQism'); if (q && h !== 'kutilmoqda') q.hidden = true;
+  }
+  async function tekshir(){
+    if (holat === 'tolandi' || holat === 'bekor' || document.hidden) return;
+    try {
+      const r = await fetch(location.pathname + '?json=1', {cache: 'no-store'}).then(x => x.json());
+      if (r && r.holat && r.holat !== holat) korsat(r.holat);
+    } catch (e) {}
+  }
+  {% if not muddati_otgan %}setInterval(tekshir, 4000);{% endif %}
+})();
+</script>
+</body>
+</html>

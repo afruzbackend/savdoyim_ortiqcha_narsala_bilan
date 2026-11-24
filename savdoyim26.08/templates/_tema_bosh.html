@@ -1,0 +1,56 @@
+<script>
+/* Kunduzgi / tungi rejim — sahifa chizilishidan OLDIN (lip bo'lmaydi). Barcha sahifalar shu bitta skriptni ishlatadi.
+   Standart — AVTOMATIK: qurilmaning haqiqiy mahalliy vaqti va quyosh chiqishi/botishi (O'zbekiston kengligi ~41°,
+   yil fasliga qarab: yozda ~20:00 gacha kunduzgi, qishda ~17:00 dan tungi). Sahifa ochiq turganda ham o'zi almashadi.
+   localStorage:
+     sv-tema            'light' | 'dark' — Sozlamalarda doimiy tanlangan; yo'q — avtomatik
+     sv-tema-vaqtincha  {m, gacha} — tepadagi ☀️/🌙 tugmasi avtomatik rejimda: keyingi quyosh chiqishi/botishigacha */
+(function () {
+  var D = document.documentElement, K = 'sv-tema', V = 'sv-tema-vaqtincha', R = Math.PI / 180;
+  function ol(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function yoz(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function quyosh(sana) {                    // [chiqish, botish] — mahalliy vaqt (Date)
+    var b = new Date(sana.getFullYear(), sana.getMonth(), sana.getDate());
+    var N = Math.round((b - new Date(sana.getFullYear(), 0, 0)) / 864e5);
+    var tz = -b.getTimezoneOffset(), lon = tz === 300 ? 67 : tz / 4, lat = 41.3 * R;   // UTC+5 — O'zbekiston o'rtasi
+    var dek = -23.44 * R * Math.cos(2 * Math.PI * (N + 10) / 365);
+    var B = 2 * Math.PI * (N - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    var c = (Math.sin(-0.833 * R) - Math.sin(lat) * Math.sin(dek)) / (Math.cos(lat) * Math.cos(dek));
+    var yarim = Math.acos(Math.max(-1, Math.min(1, c))) / R * 4;          // kunning yarmi, daqiqa
+    var peshin = 720 - 4 * lon + tz - eot;
+    return [new Date(+b + (peshin - yarim) * 6e4), new Date(+b + (peshin + yarim) * 6e4)];
+  }
+  function vaqtRejimi(t) { var q = quyosh(t); return t >= q[0] && t < q[1] ? 'light' : 'dark'; }
+  function keyingiChegara(t) {
+    var q = quyosh(t);
+    if (t < q[0]) return q[0];
+    if (t < q[1]) return q[1];
+    var e = new Date(t); e.setDate(e.getDate() + 1); return quyosh(e)[0];
+  }
+  function tanlov() { var s = ol(K); return s === 'light' || s === 'dark' ? s : 'auto'; }
+  function hisobla() {
+    var s = tanlov(); if (s !== 'auto') return s;
+    var t = new Date(), v = null;
+    try { v = JSON.parse(ol(V) || 'null'); } catch (e) {}
+    if (v && (v.m === 'light' || v.m === 'dark') && +t < v.gacha) return v.m;
+    if (v) yoz(V, null);
+    return vaqtRejimi(t);
+  }
+  function qol() { var m = hisobla(); if (D.getAttribute('data-theme') !== m) D.setAttribute('data-theme', m); return m; }
+  window.svTema = {
+    tanlov: tanlov, qol: qol, quyosh: quyosh,
+    ornat: function (s) { yoz(V, null); yoz(K, s === 'light' || s === 'dark' ? s : null); return qol(); },
+    almashtir: function () {
+      var yangi = D.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      if (tanlov() === 'auto') yoz(V, JSON.stringify({m: yangi, gacha: +keyingiChegara(new Date())}));
+      else yoz(K, yangi);
+      return qol();
+    }
+  };
+  yoz('dt-theme', null);                     // eski (doimiy) kalit — endi avtomatik rejim standart
+  qol();
+  setInterval(qol, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) qol(); });
+  window.addEventListener('storage', function (e) { if (e.key === K || e.key === V) qol(); });
+})();
+</script>
