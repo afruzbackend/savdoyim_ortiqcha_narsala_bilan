@@ -1,0 +1,17 @@
+# Maxfiy kalitlar va shaxsiy ma'lumotlar bu omborga ham tushmaydi
+.env
+*.env
+!.env.example
+db.sqlite3
+backups/
+TEST_AKKAUNTLAR.txt
+# Avtomatik yaratiladigan narsalar
+__pycache__/
+*.pyc
+.venv/
+build/
+.dart_tool/
+.cache/
+logs/
+staticfiles/
+*.apk
