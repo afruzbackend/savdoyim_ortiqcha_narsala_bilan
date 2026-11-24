@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ochilish ekrani: sayt foni + logotip. Tungi rejimda drawable-night* dagi variant ishlaydi -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/sv_fon" />
+    <item
+        android:width="200dp"
+        android:height="90dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo_kun" />
+</layer-list>
